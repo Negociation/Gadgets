@@ -1,0 +1,1135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Action_PlayAlert" xml:space="preserve">
+    <value>Tocar alerta</value>
+  </data>
+  <data name="Action_StopAlert" xml:space="preserve">
+    <value>Parar alerta</value>
+  </data>
+  <data name="AddDevice_Empty" xml:space="preserve">
+    <value>Nenhum acessório Nokia próximo foi encontrado. Ligue o aparelho e tente de novo.</value>
+  </data>
+  <data name="AddDevice_Pairing" xml:space="preserve">
+    <value>Emparelhando...</value>
+  </data>
+  <data name="AddDevice_Refresh" xml:space="preserve">
+    <value>Procurar de novo</value>
+  </data>
+  <data name="AddDevice_Scanning" xml:space="preserve">
+    <value>Procurando acessórios próximos...</value>
+  </data>
+  <data name="AddDevice_Title" xml:space="preserve">
+    <value>Adicionar dispositivo</value>
+  </data>
+  <data name="AddDevice_WindowsSettings" xml:space="preserve">
+    <value>Abrir configurações de Bluetooth do Windows</value>
+  </data>
+  <data name="App_Title" xml:space="preserve">
+    <value>Nokia Gadgets</value>
+  </data>
+  <data name="Bluetooth_OffDialogClose" xml:space="preserve">
+    <value>Agora não</value>
+  </data>
+  <data name="Bluetooth_OffDialogMessage" xml:space="preserve">
+    <value>Não é possível conectar este acessório com o Bluetooth desligado.</value>
+  </data>
+  <data name="Bluetooth_OffDialogTitle" xml:space="preserve">
+    <value>Bluetooth desligado</value>
+  </data>
+  <data name="Bluetooth_OffMessage" xml:space="preserve">
+    <value>Ligue o Bluetooth para ver e conectar seus acessórios.</value>
+  </data>
+  <data name="Bluetooth_OffTitle" xml:space="preserve">
+    <value>O Bluetooth está desligado</value>
+  </data>
+  <data name="Bluetooth_TurnOn" xml:space="preserve">
+    <value>Ligar Bluetooth</value>
+  </data>
+  <data name="Charging_Charging" xml:space="preserve">
+    <value>Seu telefone está carregando.</value>
+  </data>
+  <data name="Charging_Full" xml:space="preserve">
+    <value>Seu telefone está carregado.</value>
+  </data>
+  <data name="Charging_Ready" xml:space="preserve">
+    <value>Pronto para carregar.</value>
+  </data>
+  <data name="Charging_Remaining" xml:space="preserve">
+    <value>bateria restante</value>
+  </data>
+  <data name="Charging_UntilFull" xml:space="preserve">
+    <value>até que esteja completamente carregado</value>
+  </data>
+  <data name="Choice_Backpack" xml:space="preserve">
+    <value>Mochila</value>
+  </data>
+  <data name="Choice_Bag" xml:space="preserve">
+    <value>Bolsa</value>
+  </data>
+  <data name="Choice_Bicycle" xml:space="preserve">
+    <value>Bicicleta</value>
+  </data>
+  <data name="Choice_Call" xml:space="preserve">
+    <value>Chamar</value>
+  </data>
+  <data name="Choice_Car" xml:space="preserve">
+    <value>Carro</value>
+  </data>
+  <data name="Choice_Chinese" xml:space="preserve">
+    <value>Chinês</value>
+  </data>
+  <data name="Choice_Custom" xml:space="preserve">
+    <value>Personalizado</value>
+  </data>
+  <data name="Choice_Default" xml:space="preserve">
+    <value>Padrão</value>
+  </data>
+  <data name="Choice_DialLast" xml:space="preserve">
+    <value>Discar último número</value>
+  </data>
+  <data name="Choice_Emoji" xml:space="preserve">
+    <value>Emoji</value>
+  </data>
+  <data name="Choice_English" xml:space="preserve">
+    <value>Inglês</value>
+  </data>
+  <data name="Choice_Heart" xml:space="preserve">
+    <value>Coração</value>
+  </data>
+  <data name="Choice_High" xml:space="preserve">
+    <value>Alto</value>
+  </data>
+  <data name="Choice_JblAmbientAware" xml:space="preserve">
+    <value>Ambient Aware</value>
+  </data>
+  <data name="Choice_JblBass1" xml:space="preserve">
+    <value>Nível 1</value>
+  </data>
+  <data name="Choice_JblBass2" xml:space="preserve">
+    <value>Nível 2</value>
+  </data>
+  <data name="Choice_JblBassOff" xml:space="preserve">
+    <value>Desligado</value>
+  </data>
+  <data name="Choice_JblLightClub" xml:space="preserve">
+    <value>Club</value>
+  </data>
+  <data name="Choice_JblLightFlow" xml:space="preserve">
+    <value>Flow</value>
+  </data>
+  <data name="Choice_JblLightNeon" xml:space="preserve">
+    <value>Neon</value>
+  </data>
+  <data name="Choice_JblLightOff" xml:space="preserve">
+    <value>Desligado</value>
+  </data>
+  <data name="Choice_JblLightRock" xml:space="preserve">
+    <value>Rock</value>
+  </data>
+  <data name="Choice_JblNoiseCancelling" xml:space="preserve">
+    <value>Cancelamento de ruído</value>
+  </data>
+  <data name="Choice_JblNoiseOff" xml:space="preserve">
+    <value>Desligado</value>
+  </data>
+  <data name="Choice_JblTalkThru" xml:space="preserve">
+    <value>TalkThru</value>
+  </data>
+  <data name="Choice_Keys" xml:space="preserve">
+    <value>Chaves</value>
+  </data>
+  <data name="Choice_Low" xml:space="preserve">
+    <value>Baixo</value>
+  </data>
+  <data name="Choice_Medium" xml:space="preserve">
+    <value>Médio</value>
+  </data>
+  <data name="Choice_Off" xml:space="preserve">
+    <value>Desligado</value>
+  </data>
+  <data name="Choice_Other" xml:space="preserve">
+    <value>Outro</value>
+  </data>
+  <data name="Choice_Star" xml:space="preserve">
+    <value>Estrela</value>
+  </data>
+  <data name="Choice_Suitcase" xml:space="preserve">
+    <value>Mala</value>
+  </data>
+  <data name="Choice_Toy" xml:space="preserve">
+    <value>Brinquedo</value>
+  </data>
+  <data name="Choice_Umbrella" xml:space="preserve">
+    <value>Guarda-chuva</value>
+  </data>
+  <data name="Choice_VoiceCommand" xml:space="preserve">
+    <value>Comando de voz</value>
+  </data>
+  <data name="Choice_Wallet" xml:space="preserve">
+    <value>Carteira</value>
+  </data>
+  <data name="Choice_WindowsKey" xml:space="preserve">
+    <value>Tecla Windows</value>
+  </data>
+  <data name="Content" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="Customize_AccessoryName" xml:space="preserve">
+    <value>Nome do acessório</value>
+  </data>
+  <data name="Customize_AccessoryNameDescription" xml:space="preserve">
+    <value>Nome exibido neste aplicativo.</value>
+  </data>
+  <data name="Customize_BatteryLowBlink" xml:space="preserve">
+    <value>Piscar com bateria fraca</value>
+  </data>
+  <data name="Customize_BatteryLowBlinkDescription" xml:space="preserve">
+    <value>Liga o pisca do carregador quando a bateria do aparelho estiver baixa.</value>
+  </data>
+  <data name="Customize_ButtonHint" xml:space="preserve">
+    <value>Pressione o botão do sensor para fazer tocar seu telefone quando o perder.</value>
+  </data>
+  <data name="Customize_DayBrightness" xml:space="preserve">
+    <value>Brilho de luz diurno</value>
+  </data>
+  <data name="Customize_DayBrightnessDescription" xml:space="preserve">
+    <value>Intervalos do carregador: desligado, baixo, médio ou alto.</value>
+  </data>
+  <data name="Customize_JblBassBoost" xml:space="preserve">
+    <value>Bass boost</value>
+  </data>
+  <data name="Customize_JblBassBoostDescription" xml:space="preserve">
+    <value>Desligado, nível 1 ou nível 2.</value>
+  </data>
+  <data name="Customize_JblEqualizer" xml:space="preserve">
+    <value>Equalizador</value>
+  </data>
+  <data name="Customize_JblEqualizerAdvanced" xml:space="preserve">
+    <value>Avançado</value>
+  </data>
+  <data name="Customize_JblEqualizerApply" xml:space="preserve">
+    <value>Aplicar equalizador</value>
+  </data>
+  <data name="Customize_JblEqualizerDescription" xml:space="preserve">
+    <value>Ajuste a curva e envie ao alto-falante JBL.</value>
+  </data>
+  <data name="Customize_JblFeedbackTone" xml:space="preserve">
+    <value>Tons de feedback</value>
+  </data>
+  <data name="Customize_JblFeedbackToneDescription" xml:space="preserve">
+    <value>Liga ou desliga os tons do alto-falante.</value>
+  </data>
+  <data name="Customize_JblLightPattern" xml:space="preserve">
+    <value>Padrão de luz</value>
+  </data>
+  <data name="Customize_JblLightPatternDescription" xml:space="preserve">
+    <value>Padrão do show de luzes.</value>
+  </data>
+  <data name="Customize_JblLights" xml:space="preserve">
+    <value>Luzes</value>
+  </data>
+  <data name="Customize_JblLightsDescription" xml:space="preserve">
+    <value>Liga ou desliga o show de luzes.</value>
+  </data>
+  <data name="Customize_JblLockPanel" xml:space="preserve">
+    <value>Travar painel</value>
+  </data>
+  <data name="Customize_JblLockPanelDescription" xml:space="preserve">
+    <value>Trava os botões do painel superior.</value>
+  </data>
+  <data name="Customize_JblMute" xml:space="preserve">
+    <value>Mudo</value>
+  </data>
+  <data name="Customize_JblMuteDescription" xml:space="preserve">
+    <value>Silencia o PartyBox.</value>
+  </data>
+  <data name="Customize_JblNoiseControl" xml:space="preserve">
+    <value>Controle de ruído</value>
+  </data>
+  <data name="Customize_JblNoiseControlDescription" xml:space="preserve">
+    <value>Desligado, cancelamento, Ambient Aware ou TalkThru nos modelos Harman.</value>
+  </data>
+  <data name="Customize_JblVolume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Customize_JblVolumeBoost" xml:space="preserve">
+    <value>Volume boost</value>
+  </data>
+  <data name="Customize_JblVolumeBoostDescription" xml:space="preserve">
+    <value>Aumenta o volume máximo do PartyBox.</value>
+  </data>
+  <data name="Customize_JblVolumeDescription" xml:space="preserve">
+    <value>Volume do PartyBox de 0 a 32.</value>
+  </data>
+  <data name="Customize_KeyboardEmojiKey" xml:space="preserve">
+    <value>Tecla de emoji</value>
+  </data>
+  <data name="Customize_KeyboardEmojiKeyDescription" xml:space="preserve">
+    <value>Escolhe se a tecla abre o painel de emoji ou o menu Iniciar.</value>
+  </data>
+  <data name="Customize_KeyboardReset" xml:space="preserve">
+    <value>Restaurar padrões</value>
+  </data>
+  <data name="Customize_KeyboardResetDescription" xml:space="preserve">
+    <value>Restaura a tecla de emoji deste teclado.</value>
+  </data>
+  <data name="Customize_LinkLoss" xml:space="preserve">
+    <value>Alerta de perda de conexão</value>
+  </data>
+  <data name="Customize_LinkLossDescription" xml:space="preserve">
+    <value>Grava o nível de alerta no serviço Link Loss.</value>
+  </data>
+  <data name="Customize_MenuDouble" xml:space="preserve">
+    <value>Toque duplo no botão menu</value>
+  </data>
+  <data name="Customize_MenuDoubleDescription" xml:space="preserve">
+    <value>Ação configurada no Device Hub para o botão de menu.</value>
+  </data>
+  <data name="Customize_MenuLong" xml:space="preserve">
+    <value>Toque longo no botão menu</value>
+  </data>
+  <data name="Customize_MenuLongDescription" xml:space="preserve">
+    <value>Ação configurada no Device Hub para o botão de menu.</value>
+  </data>
+  <data name="Customize_MotionDetection" xml:space="preserve">
+    <value>Detecção de movimento</value>
+  </data>
+  <data name="Customize_MotionDetectionDescription" xml:space="preserve">
+    <value>Altera o bit 8 da característica Valora Settings.</value>
+  </data>
+  <data name="Customize_MotionThreshold" xml:space="preserve">
+    <value>Sensibilidade do movimento</value>
+  </data>
+  <data name="Customize_MotionThresholdDescription" xml:space="preserve">
+    <value>Limiar do sensor de movimento do Treasure Tag Plus.</value>
+  </data>
+  <data name="Customize_MouseButtonAssignment" xml:space="preserve">
+    <value>Botão de ação</value>
+  </data>
+  <data name="Customize_MouseButtonAssignmentDescription" xml:space="preserve">
+    <value>Ação do botão extra deste mouse.</value>
+  </data>
+  <data name="Customize_MouseDpi" xml:space="preserve">
+    <value>DPI</value>
+  </data>
+  <data name="Customize_MouseDpiDescription" xml:space="preserve">
+    <value>Sensibilidade do ponteiro. O valor vai de 400 a 2400, em passos de 200.</value>
+  </data>
+  <data name="Customize_MouseReset" xml:space="preserve">
+    <value>Restaurar padrões</value>
+  </data>
+  <data name="Customize_MouseResetDescription" xml:space="preserve">
+    <value>Restaura DPI, roda e botões deste mouse.</value>
+  </data>
+  <data name="Customize_MouseReverseWheel" xml:space="preserve">
+    <value>Inverter a roda</value>
+  </data>
+  <data name="Customize_MouseReverseWheelDescription" xml:space="preserve">
+    <value>Inverte a direção da rolagem.</value>
+  </data>
+  <data name="Customize_MultiConnection" xml:space="preserve">
+    <value>Conexão múltipla</value>
+  </data>
+  <data name="Customize_MultiConnectionDescription" xml:space="preserve">
+    <value>Permite parear o acessório com mais de um aparelho. No Device Hub isso ia por RPC.</value>
+  </data>
+  <data name="Customize_NightBrightness" xml:space="preserve">
+    <value>Brilho de luz noturno</value>
+  </data>
+  <data name="Customize_NightBrightnessDescription" xml:space="preserve">
+    <value>Nível usado no intervalo noturno. O hardware tem uma única luz; o app troca o valor pelo horário.</value>
+  </data>
+  <data name="Customize_NightEnd" xml:space="preserve">
+    <value>Fim da noite</value>
+  </data>
+  <data name="Customize_NightEndDescription" xml:space="preserve">
+    <value>Horário em que o brilho diurno volta a valer.</value>
+  </data>
+  <data name="Customize_NightStart" xml:space="preserve">
+    <value>Início da noite</value>
+  </data>
+  <data name="Customize_NightStartDescription" xml:space="preserve">
+    <value>Horário em que o brilho noturno passa a valer.</value>
+  </data>
+  <data name="Customize_PairFreeStatus" xml:space="preserve">
+    <value>Protocolo da marca</value>
+  </data>
+  <data name="Customize_PairFreeStatusDescription" xml:space="preserve">
+    <value>Ícone genérico por enquanto. Bateria BLE padrão quando o aparelho expõe 0x180F. ANC e equalizer da marca ainda não foram portados.</value>
+  </data>
+  <data name="Customize_PenPressure" xml:space="preserve">
+    <value>Sensibilidade à pressão</value>
+  </data>
+  <data name="Customize_PenPressureAdvanced" xml:space="preserve">
+    <value>Avançado</value>
+  </data>
+  <data name="Customize_PenPressureDescription" xml:space="preserve">
+    <value>Baixa exige mais força para uma linha espessa; alta exige menos força.</value>
+  </data>
+  <data name="Customize_ProximityAudio" xml:space="preserve">
+    <value>Áudio de proximidade</value>
+  </data>
+  <data name="Customize_ProximityAudioDescription" xml:space="preserve">
+    <value>Liga ou desliga o áudio de proximidade do Treasure Tag.</value>
+  </data>
+  <data name="Customize_QuietZone" xml:space="preserve">
+    <value>Zonas de silêncio</value>
+  </data>
+  <data name="Customize_QuietZoneDescription" xml:space="preserve">
+    <value>Desativa os alertas quando o PC estiver ligado a redes Wi-Fi selecionadas.</value>
+  </data>
+  <data name="Customize_ReminderIcon" xml:space="preserve">
+    <value>Ícone do lembrete</value>
+  </data>
+  <data name="Customize_ReminderIconDescription" xml:space="preserve">
+    <value>Ícone local usado para identificar o tag.</value>
+  </data>
+  <data name="Customize_Rssi" xml:space="preserve">
+    <value>Distância do alerta</value>
+  </data>
+  <data name="Customize_RssiDescription" xml:space="preserve">
+    <value>Limiar RSSI usado pelo Device Hub para o alerta de afastamento.</value>
+  </data>
+  <data name="Customize_SendDouble" xml:space="preserve">
+    <value>Toque duplo no botão enviar</value>
+  </data>
+  <data name="Customize_SendDoubleDescription" xml:space="preserve">
+    <value>Ação configurada no Device Hub para o botão de envio.</value>
+  </data>
+  <data name="Customize_SendLong" xml:space="preserve">
+    <value>Toque longo no botão enviar</value>
+  </data>
+  <data name="Customize_SendLongDescription" xml:space="preserve">
+    <value>Ação configurada no Device Hub para o botão de envio.</value>
+  </data>
+  <data name="Customize_VoiceLanguage" xml:space="preserve">
+    <value>Idioma da orientação por voz</value>
+  </data>
+  <data name="Customize_VoiceLanguageDescription" xml:space="preserve">
+    <value>Opção do Device Hub enviada por RFCOMM/GAIA, sem comando GATT.</value>
+  </data>
+  <data name="Device_ActionSent" xml:space="preserve">
+    <value>{0} enviado.</value>
+  </data>
+  <data name="Device_Address" xml:space="preserve">
+    <value>Endereço {0}</value>
+  </data>
+  <data name="Device_AddressConnected" xml:space="preserve">
+    <value>Endereço {0}. Conectado.</value>
+  </data>
+  <data name="Device_Apply" xml:space="preserve">
+    <value>Aplicar</value>
+  </data>
+  <data name="Device_BatteryHealth" xml:space="preserve">
+    <value>Saúde da bateria</value>
+  </data>
+  <data name="Device_BatteryHealthCycles" xml:space="preserve">
+    <value>Saúde da bateria • {0} ciclos</value>
+  </data>
+  <data name="Device_Bluetooth" xml:space="preserve">
+    <value>Bluetooth</value>
+  </data>
+  <data name="Device_BluetoothClassic" xml:space="preserve">
+    <value>Bluetooth clássico</value>
+  </data>
+  <data name="Device_BluetoothLe" xml:space="preserve">
+    <value>Bluetooth LE</value>
+  </data>
+  <data name="Device_Brightness" xml:space="preserve">
+    <value>Luminosidade: {0}</value>
+  </data>
+  <data name="Device_Connect" xml:space="preserve">
+    <value>Conectar</value>
+  </data>
+  <data name="Device_ConnectRequested" xml:space="preserve">
+    <value>Pedido de conexão enviado.</value>
+  </data>
+  <data name="Device_Connecting" xml:space="preserve">
+    <value>Conectando...</value>
+  </data>
+  <data name="Device_Customize" xml:space="preserve">
+    <value>Personalizar</value>
+  </data>
+  <data name="Device_CustomizeEmptyDescription" xml:space="preserve">
+    <value>Ajustes disponíveis para este aparelho.</value>
+  </data>
+  <data name="Device_CustomizeWithOptionsDescription" xml:space="preserve">
+    <value>Nome, alertas e demais ajustes deste aparelho.</value>
+  </data>
+  <data name="Device_Disconnect" xml:space="preserve">
+    <value>Desconectar</value>
+  </data>
+  <data name="Device_Disconnected" xml:space="preserve">
+    <value>Acessório desconectado.</value>
+  </data>
+  <data name="Device_Disconnecting" xml:space="preserve">
+    <value>Desconectando...</value>
+  </data>
+  <data name="Device_ExclusionBlink" xml:space="preserve">
+    <value>Piscar</value>
+  </data>
+  <data name="Device_ExclusionBlock" xml:space="preserve">
+    <value>Bloquear</value>
+  </data>
+  <data name="Device_ExclusionDialogClose" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
+  <data name="Device_ExclusionDialogPackage" xml:space="preserve">
+    <value>Pacote</value>
+  </data>
+  <data name="Device_ExclusionDialogSince" xml:space="preserve">
+    <value>Desde {0}</value>
+  </data>
+  <data name="Device_ExclusionDialogSinceUnknown" xml:space="preserve">
+    <value>Sem data de bloqueio</value>
+  </data>
+  <data name="Device_ExclusionDialogStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Device_ExclusionEmpty" xml:space="preserve">
+    <value>Nenhum aplicativo notificou ainda. Quando chegar um toast, o Monitor grava o ID e o nome aqui.</value>
+  </data>
+  <data name="Device_ExclusionHelp" xml:space="preserve">
+    <value>Os aplicativos desta lista não farão o DT-903 piscar. O Monitor envia o ID e, quando o Windows permitir, o nome do aplicativo.</value>
+  </data>
+  <data name="Device_ExclusionIgnoredMany" xml:space="preserve">
+    <value>{0} notificações ignoradas</value>
+  </data>
+  <data name="Device_ExclusionIgnoredOne" xml:space="preserve">
+    <value>1 notificação ignorada</value>
+  </data>
+  <data name="Device_ExclusionMonitorFallback" xml:space="preserve">
+    <value>Sem acesso direto no aplicativo. A lista abaixo veio do Monitor, com ID e nome quando disponíveis.</value>
+  </data>
+  <data name="Device_ExclusionMore" xml:space="preserve">
+    <value>Mais</value>
+  </data>
+  <data name="Device_ExclusionNoAccess" xml:space="preserve">
+    <value>Sem acesso às notificações. Ative o acesso para o Nokia Gadgets nas configurações de privacidade do Windows.</value>
+  </data>
+  <data name="Device_ExclusionRequesting" xml:space="preserve">
+    <value>Pedindo acesso às notificações do Windows...</value>
+  </data>
+  <data name="Device_ExclusionSearchPlaceholder" xml:space="preserve">
+    <value>Localizar um aplicativo</value>
+  </data>
+  <data name="Device_ExclusionStatusBlinking" xml:space="preserve">
+    <value>Piscando</value>
+  </data>
+  <data name="Device_ExclusionStatusBlocked" xml:space="preserve">
+    <value>Bloqueado</value>
+  </data>
+  <data name="Device_Find" xml:space="preserve">
+    <value>Encontrar</value>
+  </data>
+  <data name="Device_FindEmpty" xml:space="preserve">
+    <value>Este aparelho não tem comando de alerta.</value>
+  </data>
+  <data name="Device_FindEmptyDescription" xml:space="preserve">
+    <value>Última conexão conhecida deste aparelho.</value>
+  </data>
+  <data name="Device_FindWithAlertDescription" xml:space="preserve">
+    <value>Localize o aparelho e toque o alerta quando ele estiver conectado.</value>
+  </data>
+  <data name="Device_Firmware" xml:space="preserve">
+    <value>Firmware {0}</value>
+  </data>
+  <data name="Device_GattInfo" xml:space="preserve">
+    <value>Informações GATT</value>
+  </data>
+  <data name="Device_GattSent" xml:space="preserve">
+    <value>Comando GATT enviado: {0}</value>
+  </data>
+  <data name="Device_InUse" xml:space="preserve">
+    <value>Em Uso</value>
+  </data>
+  <data name="Device_LastLocationMap" xml:space="preserve">
+    <value>Mapa da última localização</value>
+  </data>
+  <data name="Device_MouseKeyboardCenterDescription" xml:space="preserve">
+    <value>Abre o Mouse and Keyboard Center para personalizar este mouse.</value>
+  </data>
+  <data name="Device_MouseKeyboardCenterTitle" xml:space="preserve">
+    <value>Mouse and Keyboard Center</value>
+  </data>
+  <data name="Device_MuteActive" xml:space="preserve">
+    <value>Ativo</value>
+  </data>
+  <data name="Device_MuteSilenced" xml:space="preserve">
+    <value>Silenciado</value>
+  </data>
+  <data name="Device_Nfc" xml:space="preserve">
+    <value>NFC</value>
+  </data>
+  <data name="Device_NoGattAction" xml:space="preserve">
+    <value>Esta ação não tem comando GATT.</value>
+  </data>
+  <data name="Device_NotificationSaved" xml:space="preserve">
+    <value>Opção de notificação salva.</value>
+  </data>
+  <data name="Device_OptionSavedNoGatt" xml:space="preserve">
+    <value>Opção salva neste PC. Este aparelho não expõe comando GATT para essa configuração.</value>
+  </data>
+  <data name="Device_OptionUpdated" xml:space="preserve">
+    <value>Opção atualizada.</value>
+  </data>
+  <data name="Device_PinDescription" xml:space="preserve">
+    <value>Fixa ou desafixa a Live Tile deste gadget na tela Inicial.</value>
+  </data>
+  <data name="Device_PinHome" xml:space="preserve">
+    <value>Fixar no Início</value>
+  </data>
+  <data name="Device_PlaySound" xml:space="preserve">
+    <value>Reproduzir som</value>
+  </data>
+  <data name="Device_PlaySoundDescription" xml:space="preserve">
+    <value>Toque o alerta do sensor para encontrá-lo.</value>
+  </data>
+  <data name="Device_PlayingSound" xml:space="preserve">
+    <value>Reproduzindo som...</value>
+  </data>
+  <data name="Device_Serial" xml:space="preserve">
+    <value>Número de série {0}</value>
+  </data>
+  <data name="Device_Software" xml:space="preserve">
+    <value>Software {0}</value>
+  </data>
+  <data name="Device_TileNotPinned" xml:space="preserve">
+    <value>A Live Tile não foi fixada.</value>
+  </data>
+  <data name="Device_TilePinned" xml:space="preserve">
+    <value>Live Tile fixada na tela Inicial.</value>
+  </data>
+  <data name="Device_TileUnpinned" xml:space="preserve">
+    <value>Live Tile desafixada.</value>
+  </data>
+  <data name="Device_Unknown" xml:space="preserve">
+    <value>Dispositivo</value>
+  </data>
+  <data name="Device_Use" xml:space="preserve">
+    <value>Usar</value>
+  </data>
+  <data name="Device_UseConnectedDescription" xml:space="preserve">
+    <value>Este acessório está conectado. Desconectá-lo agora?</value>
+  </data>
+  <data name="Device_UseDisconnectedDescription" xml:space="preserve">
+    <value>Esse acessório não está conectado ou não está em uso. Conectá-lo agora?</value>
+  </data>
+  <data name="Device_UseNfcDescription" xml:space="preserve">
+    <value>Este acessório entra no aplicativo quando a tag NFC é lida.</value>
+  </data>
+  <data name="Device_UseWiredConnectedDescription" xml:space="preserve">
+    <value>Este áudio com fio está conectado ao computador.</value>
+  </data>
+  <data name="Device_UseWiredDisconnectedDescription" xml:space="preserve">
+    <value>Conecte o cabo ou o USB deste áudio para usá-lo.</value>
+  </data>
+  <data name="Device_WindowsInkSettingsDescription" xml:space="preserve">
+    <value>Abre as configurações de Caneta e Windows Ink.</value>
+  </data>
+  <data name="Device_WindowsInkSettingsTitle" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="Device_WindowsKeyboardSettingsDescription" xml:space="preserve">
+    <value>Abre as configurações de digitação do Windows.</value>
+  </data>
+  <data name="Device_WindowsKeyboardSettingsTitle" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="Device_WindowsMouseSettingsDescription" xml:space="preserve">
+    <value>Abre as configurações de mouse e touchpad do Windows.</value>
+  </data>
+  <data name="Device_WindowsMouseSettingsTitle" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="Device_Wired" xml:space="preserve">
+    <value>Com fio</value>
+  </data>
+  <data name="Duration_Hours" xml:space="preserve">
+    <value>{0} horas</value>
+  </data>
+  <data name="Duration_Minutes" xml:space="preserve">
+    <value>{0} minutos</value>
+  </data>
+  <data name="Duration_MoreThanDay" xml:space="preserve">
+    <value>Mais de um dia</value>
+  </data>
+  <data name="Duration_OneDay" xml:space="preserve">
+    <value>1 dia</value>
+  </data>
+  <data name="Duration_OneHour" xml:space="preserve">
+    <value>1 hora</value>
+  </data>
+  <data name="Duration_OneMinute" xml:space="preserve">
+    <value>1 minuto</value>
+  </data>
+  <data name="Gatt_Available" xml:space="preserve">
+    <value>GATT disponível.</value>
+  </data>
+  <data name="Gatt_Characteristic" xml:space="preserve">
+    <value>Característica: {0}</value>
+  </data>
+  <data name="Gatt_None" xml:space="preserve">
+    <value>Sem comando GATT.</value>
+  </data>
+  <data name="Gatt_NoneSummary" xml:space="preserve">
+    <value>Sem comando GATT</value>
+  </data>
+  <data name="Gatt_Service" xml:space="preserve">
+    <value>Serviço: {0}</value>
+  </data>
+  <data name="Gatt_Value" xml:space="preserve">
+    <value>Valor: {0}</value>
+  </data>
+  <data name="Listing_AddDevice" xml:space="preserve">
+    <value>Adicionar Dispositivo</value>
+  </data>
+  <data name="Listing_BluetoothFailed" xml:space="preserve">
+    <value>Falha ao ler Bluetooth: {0}</value>
+  </data>
+  <data name="Listing_Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="Listing_ConnectFailed" xml:space="preserve">
+    <value>Não foi possível conectar: {0}</value>
+  </data>
+  <data name="Listing_ConnectedMany" xml:space="preserve">
+    <value>{0} dispositivos conectados</value>
+  </data>
+  <data name="Listing_ConnectedOne" xml:space="preserve">
+    <value>1 dispositivo conectado</value>
+  </data>
+  <data name="Listing_Details" xml:space="preserve">
+    <value>Detalhes</value>
+  </data>
+  <data name="Listing_DetailsBattery" xml:space="preserve">
+    <value>Bateria</value>
+  </data>
+  <data name="Listing_DetailsClose" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
+  <data name="Listing_DetailsHardwareName" xml:space="preserve">
+    <value>Nome do aparelho</value>
+  </data>
+  <data name="Listing_DisconnectFailed" xml:space="preserve">
+    <value>Não foi possível desconectar: {0}</value>
+  </data>
+  <data name="Listing_HeroDescription" xml:space="preserve">
+    <value>Fones, carregadores e acessórios reunidos neste aplicativo, com conexão, bateria e uso de cada gadget.</value>
+  </data>
+  <data name="Listing_HeroTitle" xml:space="preserve">
+    <value>Todos os seus dispositivos Nokia e Microsoft em um só lugar</value>
+  </data>
+  <data name="Listing_LastLocation" xml:space="preserve">
+    <value>Última localização</value>
+  </data>
+  <data name="Listing_Loading" xml:space="preserve">
+    <value>Lendo dispositivos Bluetooth...</value>
+  </data>
+  <data name="Listing_More" xml:space="preserve">
+    <value>Mais</value>
+  </data>
+  <data name="Listing_Pin" xml:space="preserve">
+    <value>Fixar na Tela Inicial</value>
+  </data>
+  <data name="Listing_PinnedStatus" xml:space="preserve">
+    <value>{0} fixado na tela Inicial.</value>
+  </data>
+  <data name="Listing_Refresh" xml:space="preserve">
+    <value>Atualizar</value>
+  </data>
+  <data name="Listing_Remove" xml:space="preserve">
+    <value>Remover</value>
+  </data>
+  <data name="Listing_RemoveBody" xml:space="preserve">
+    <value>Remover {0} desta lista? O pareamento do Windows permanece.</value>
+  </data>
+  <data name="Listing_RemoveDevice" xml:space="preserve">
+    <value>Remover dispositivo</value>
+  </data>
+  <data name="Listing_RemoveTitle" xml:space="preserve">
+    <value>Remover dispositivo</value>
+  </data>
+  <data name="Listing_SectionTitle" xml:space="preserve">
+    <value>Seus Dispositivos</value>
+  </data>
+  <data name="Listing_TileFailed" xml:space="preserve">
+    <value>Não foi possível atualizar a Live Tile: {0}</value>
+  </data>
+  <data name="Listing_TileNotPinned" xml:space="preserve">
+    <value>A Live Tile não foi fixada.</value>
+  </data>
+  <data name="Listing_Unpin" xml:space="preserve">
+    <value>Desafixar da Tela Inicial</value>
+  </data>
+  <data name="Listing_UnpinnedStatus" xml:space="preserve">
+    <value>{0} desafixado da tela Inicial.</value>
+  </data>
+  <data name="Listing_Wizard" xml:space="preserve">
+    <value>Wizard</value>
+  </data>
+  <data name="Notifications_BatteryDescription" xml:space="preserve">
+    <value>Escolha o que o aplicativo faz quando a bateria deste acessório estiver baixa.</value>
+  </data>
+  <data name="Notifications_BatteryTitle" xml:space="preserve">
+    <value>Quando a bateria deste acessório estiver fraca</value>
+  </data>
+  <data name="Notifications_CategoryTitle" xml:space="preserve">
+    <value>Notificações</value>
+  </data>
+  <data name="Notifications_ConnectDescription" xml:space="preserve">
+    <value>Escolha o que o aplicativo faz quando este acessório se conectar ou desconectar.</value>
+  </data>
+  <data name="Notifications_ConnectTitle" xml:space="preserve">
+    <value>Quando eu conectar ou desconectar este acessório</value>
+  </data>
+  <data name="Notifications_ExclusionsDescription" xml:space="preserve">
+    <value>Escolha quais aplicativos não devem piscar o carregador.</value>
+  </data>
+  <data name="Notifications_ExclusionsTitle" xml:space="preserve">
+    <value>Exclusões</value>
+  </data>
+  <data name="Notifications_LedDescription" xml:space="preserve">
+    <value>Liga o pisca do carregador para notificações.</value>
+  </data>
+  <data name="Notifications_LedTitle" xml:space="preserve">
+    <value>Ativar Notificação LED no dispositivo</value>
+  </data>
+  <data name="Notifications_MuteDescription" xml:space="preserve">
+    <value>Quando ligado, o Treasure Tag não toca se a conexão cair.</value>
+  </data>
+  <data name="Notifications_MuteTitle" xml:space="preserve">
+    <value>Silenciar o alerta de afastamento</value>
+  </data>
+  <data name="Notifications_NoAction" xml:space="preserve">
+    <value>Nenhuma Ação</value>
+  </data>
+  <data name="Notifications_Show" xml:space="preserve">
+    <value>Mostrar Notificação</value>
+  </data>
+  <data name="PairingError_ChargerHowToReset" xml:space="preserve">
+    <value>Como restaurar</value>
+  </data>
+  <data name="PairingError_ChargerReset" xml:space="preserve">
+    <value>Mantenha o botão na lateral inferior da placa pressionado por seis segundos até que a luz pisque.</value>
+  </data>
+  <data name="PairingError_ChargerResetTitle" xml:space="preserve">
+    <value>Restaurar o carregador sem fio</value>
+  </data>
+  <data name="PairingError_ChargerSomeonePaired" xml:space="preserve">
+    <value>Parece que outra pessoa está usando este carregador sem fio. Tente reiniciar e emparelhar novamente.</value>
+  </data>
+  <data name="PairingError_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="PairingError_TagHoldButton" xml:space="preserve">
+    <value>2. Segure o botão do sensor enquanto substitui a bateria.</value>
+  </data>
+  <data name="PairingError_TagHowToReset" xml:space="preserve">
+    <value>Como reinicio o {0}?</value>
+  </data>
+  <data name="PairingError_TagRemoveBattery" xml:space="preserve">
+    <value>1. Abra a tampa traseira do sensor e remova a bateria.</value>
+  </data>
+  <data name="PairingError_TagReplaceBattery" xml:space="preserve">
+    <value>2. Substitua a bateria.</value>
+  </data>
+  <data name="PairingError_TagSomeonePaired" xml:space="preserve">
+    <value>Parece que outra pessoa está utilizando {0}. Peça para a outra pessoa desemparelhar para que você possa usá-lo.</value>
+  </data>
+  <data name="PairingError_TagTryAgain" xml:space="preserve">
+    <value>3. Tente emparelhar novamente.</value>
+  </data>
+  <data name="PairingError_TagYouCanReset" xml:space="preserve">
+    <value>Caso necessário, você também pode reiniciar o sensor.</value>
+  </data>
+  <data name="Pairing_Failed" xml:space="preserve">
+    <value>Não foi possível emparelhar.</value>
+  </data>
+  <data name="Pairing_TryAgainTitle" xml:space="preserve">
+    <value>Tentar novamente?</value>
+  </data>
+  <data name="Pin_Pinned" xml:space="preserve">
+    <value>Fixado</value>
+  </data>
+  <data name="Pin_Unpinned" xml:space="preserve">
+    <value>Desafixado</value>
+  </data>
+  <data name="QuietZone_ActiveMany" xml:space="preserve">
+    <value>{0} ativas.</value>
+  </data>
+  <data name="QuietZone_ActiveOne" xml:space="preserve">
+    <value>1 ativa.</value>
+  </data>
+  <data name="QuietZone_Add" xml:space="preserve">
+    <value>Escolher áreas de Wi-Fi</value>
+  </data>
+  <data name="QuietZone_Cancel" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="QuietZone_Edit" xml:space="preserve">
+    <value>Editar zonas de silêncio</value>
+  </data>
+  <data name="QuietZone_Help" xml:space="preserve">
+    <value>Os alertas ficam em silêncio quando o PC está ligado a uma destas redes Wi-Fi.</value>
+  </data>
+  <data name="QuietZone_InZone" xml:space="preserve">
+    <value>Você está em uma zona de silêncio. Os alertas desta tag ficam em silêncio.</value>
+  </data>
+  <data name="QuietZone_NoNetworks" xml:space="preserve">
+    <value>Nenhuma rede disponível.</value>
+  </data>
+  <data name="QuietZone_None" xml:space="preserve">
+    <value>Nenhuma zona de silêncio definida.</value>
+  </data>
+  <data name="QuietZone_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="QuietZone_Scanning" xml:space="preserve">
+    <value>Procurando redes Wi-Fi...</value>
+  </data>
+  <data name="QuietZone_SelectHelp" xml:space="preserve">
+    <value>Selecione as zonas de silêncio a partir dessas redes próximas.</value>
+  </data>
+  <data name="QuietZone_SelectTitle" xml:space="preserve">
+    <value>SELECIONAR REDES WI-FI</value>
+  </data>
+  <data name="QuietZone_WifiOff" xml:space="preserve">
+    <value>Ligue o Wi-Fi para configurar zonas de silêncio.</value>
+  </data>
+  <data name="QuietZone_WifiSettings" xml:space="preserve">
+    <value>Abrir configurações de Wi-Fi</value>
+  </data>
+  <data name="RelatedSupport_CategoryTitle" xml:space="preserve">
+    <value>Suporte relacionado</value>
+  </data>
+  <data name="RelatedSupport_HelpWithDevices" xml:space="preserve">
+    <value>Ajuda com dispositivos</value>
+  </data>
+  <data name="RelatedSupport_Link_Miracast" xml:space="preserve">
+    <value>Solução de problemas de conexão do Miracast</value>
+  </data>
+  <data name="RelatedSupport_Link_PairHeadphones" xml:space="preserve">
+    <value>Emparelhar novamente fones de ouvido Bluetooth para som estéreo</value>
+  </data>
+  <data name="RelatedSupport_Link_ReinstallDrivers" xml:space="preserve">
+    <value>Reinstalando drivers Bluetooth</value>
+  </data>
+  <data name="RelatedSupport_Link_ToggleBluetooth" xml:space="preserve">
+    <value>Alternar as configurações de Bluetooth com facilidade</value>
+  </data>
+  <data name="RelatedSupport_SearchSuffix" xml:space="preserve">
+    <value> no Windows</value>
+  </data>
+  <data name="Settings_About" xml:space="preserve">
+    <value>SOBRE</value>
+  </data>
+  <data name="Settings_AboutBody1" xml:space="preserve">
+    <value>Aplicativo Windows PC para listar acessórios Nokia Bluetooth, com tiles de bateria e a página de cada aparelho no estilo das Configurações do Windows 11.</value>
+  </data>
+  <data name="Settings_AboutBody2" xml:space="preserve">
+    <value>A persistência local usa SQLite. A interface usa WinUI 2, no mesmo estilo da versão Beta do Unison. As notificações usam o ícone de listagem de cada acessório.</value>
+  </data>
+  <data name="Settings_AutoWizardDescription" xml:space="preserve">
+    <value>Quando um acessório compatível se conectar, o app abre o assistente de configuração.</value>
+  </data>
+  <data name="Settings_AutoWizardTitle" xml:space="preserve">
+    <value>Iniciar Device Wizard automaticamente</value>
+  </data>
+  <data name="Settings_BackgroundDescription" xml:space="preserve">
+    <value>Mantém a extensão desktop escutando os gadgets e o aplicativo dispara as notificações mesmo fechado.</value>
+  </data>
+  <data name="Settings_BackgroundTitle" xml:space="preserve">
+    <value>Executar em segundo plano</value>
+  </data>
+  <data name="Settings_LanguageDescription" xml:space="preserve">
+    <value>No PC o aplicativo reinicia para aplicar o idioma. No celular, uma notificação pede para reiniciar.</value>
+  </data>
+  <data name="Settings_LanguageRestartBody" xml:space="preserve">
+    <value>Feche e abra o Nokia Gadgets para aplicar o novo idioma.</value>
+  </data>
+  <data name="Settings_LanguageRestartTitle" xml:space="preserve">
+    <value>Reinicie o aplicativo</value>
+  </data>
+  <data name="Settings_LanguageSystem" xml:space="preserve">
+    <value>Padrão do sistema</value>
+  </data>
+  <data name="Settings_LanguageTitle" xml:space="preserve">
+    <value>Idioma do aplicativo</value>
+  </data>
+  <data name="Settings_Off" xml:space="preserve">
+    <value>Desligado</value>
+  </data>
+  <data name="Settings_On" xml:space="preserve">
+    <value>Ligado</value>
+  </data>
+  <data name="Settings_TileLocationPreviewDescription" xml:space="preserve">
+    <value>Nas tiles grandes, o nome esmaece e mostra a última localização. Desligado, as tiles ficam só com nome e status; o mapa continua em Encontrar.</value>
+  </data>
+  <data name="Settings_TileLocationPreviewTitle" xml:space="preserve">
+    <value>Localização nas tiles</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>CONFIGURAÇÕES</value>
+  </data>
+  <data name="Settings_Version" xml:space="preserve">
+    <value>Versão {0}</value>
+  </data>
+  <data name="Shell_Devices" xml:space="preserve">
+    <value>Dispositivos</value>
+  </data>
+  <data name="Shell_SearchPlaceholder" xml:space="preserve">
+    <value>Localizar um gadget</value>
+  </data>
+  <data name="Shell_Settings" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="Status_Connected" xml:space="preserve">
+    <value>Conectado</value>
+  </data>
+  <data name="Status_Disconnected" xml:space="preserve">
+    <value>Desconectado</value>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>Em Uso</value>
+  </data>
+  <data name="Toast_BatteryLow" xml:space="preserve">
+    <value>A bateria de {0} está fraca ({1}%). Coloque para carregar.</value>
+  </data>
+  <data name="Toast_BatteryProgressStatus" xml:space="preserve">
+    <value>Bateria fraca. Coloque para carregar.</value>
+  </data>
+  <data name="Toast_Connected" xml:space="preserve">
+    <value>{0} conectado.</value>
+  </data>
+  <data name="Toast_Disconnected" xml:space="preserve">
+    <value>{0} desconectado.</value>
+  </data>
+  <data name="Toast_LeftBehind" xml:space="preserve">
+    <value>Você esqueceu {0}?</value>
+  </data>
+  <data name="Toast_MotionAlert" xml:space="preserve">
+    <value>{0} foi movido. Verifique-o agora.</value>
+  </data>
+  <data name="Toast_TagRinging" xml:space="preserve">
+    <value>Tocando de {0}.</value>
+  </data>
+  <data name="Wizard_BluetoothAccessory" xml:space="preserve">
+    <value>acessório Bluetooth</value>
+  </data>
+  <data name="Wizard_ChargerDefaultName" xml:space="preserve">
+    <value>Carregador sem fio</value>
+  </data>
+  <data name="Wizard_ChargerGreeting" xml:space="preserve">
+    <value>Você tem um novo carregador. Vamos configurá-lo e aprender mais sobre ele agora mesmo.</value>
+  </data>
+  <data name="Wizard_ChargerTipConfigure" xml:space="preserve">
+    <value>Dica: personalize as configurações de notificação luminosa aqui no Gadgets.</value>
+  </data>
+  <data name="Wizard_ChargerTipPulse" xml:space="preserve">
+    <value>Dica: você pode configurar seu carregador para piscar quando a bateria do seu dispositivo estiver fraca.</value>
+  </data>
+  <data name="Wizard_ClassicGreeting" xml:space="preserve">
+    <value>Você emparelhou com um {0}.</value>
+  </data>
+  <data name="Wizard_Done" xml:space="preserve">
+    <value>Concluído</value>
+  </data>
+  <data name="Wizard_MySensor" xml:space="preserve">
+    <value>Meu sensor {0}</value>
+  </data>
+  <data name="Wizard_NameTip" xml:space="preserve">
+    <value>Comece nomeando seu sensor para identificá-lo com mais facilidade.</value>
+  </data>
+  <data name="Wizard_Next" xml:space="preserve">
+    <value>Próximo</value>
+  </data>
+  <data name="Wizard_Previous" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="Wizard_TagFindPhone" xml:space="preserve">
+    <value>Se você perder seu telefone, pressione o botão no sensor para ajudá-lo a encontrar.</value>
+  </data>
+  <data name="Wizard_TagGreeting" xml:space="preserve">
+    <value>Você tem um novo Treasure Tag. Vamos configurá-lo e aprender mais sobre ele.</value>
+  </data>
+  <data name="Wizard_TagIconTip" xml:space="preserve">
+    <value>Em seguida, escolha um ícone para representar o item ao qual seu sensor está fixado.</value>
+  </data>
+  <data name="Wizard_TagLost" xml:space="preserve">
+    <value>Você será notificado se esquecer seu sensor ou seu telefone.</value>
+  </data>
+  <data name="Wizard_TagMiniLost" xml:space="preserve">
+    <value>Você será notificado se esquecer o seu sensor.</value>
+  </data>
+  <data name="Wizard_Title" xml:space="preserve">
+    <value>Novo dispositivo encontrado</value>
+  </data>
+  <data name="Notifications_TagAlertTitle" xml:space="preserve">
+    <value>Ativar alerta na tag para notificações</value>
+  </data>
+  <data name="Notifications_TagAlertDescription" xml:space="preserve">
+    <value>Liga o toque do Treasure Tag para as notificações do Windows.</value>
+  </data>
+  <data name="Notifications_InclusionsTitle" xml:space="preserve">
+    <value>Aplicativos</value>
+  </data>
+  <data name="Notifications_InclusionsDescription" xml:space="preserve">
+    <value>Os aplicativos começam desligados. Ative só os que devem tocar a tag.</value>
+  </data>
+  <data name="Notifications_FocusTitle" xml:space="preserve">
+    <value>Considerar o modo Foco</value>
+  </data>
+  <data name="Notifications_FocusDescription" xml:space="preserve">
+    <value>Quando ligado, o acessório fica quieto enquanto o Foco ou as Quiet Hours do Windows estiverem ativos.</value>
+  </data>
+  <data name="Device_InclusionHelp" xml:space="preserve">
+    <value>Os aplicativos desta lista começam desligados. Ative só os que devem fazer a Treasure Tag tocar.</value>
+  </data>
+  <data name="Device_InclusionAlert" xml:space="preserve">
+    <value>Tocar</value>
+  </data>
+  <data name="Device_InclusionSilent" xml:space="preserve">
+    <value>Silêncio</value>
+  </data>
+  <data name="Device_InclusionStatusAlerting" xml:space="preserve">
+    <value>Este aplicativo toca a Treasure Tag.</value>
+  </data>
+  <data name="Device_InclusionStatusSilent" xml:space="preserve">
+    <value>Este aplicativo não toca a Treasure Tag.</value>
+  </data>
+  <data name="Customize_QuietTime" xml:space="preserve">
+    <value>Quiet Time</value>
+  </data>
+  <data name="Customize_QuietTimeDescription" xml:space="preserve">
+    <value>Silencia os alertas da tag no horário programado.</value>
+  </data>
+  <data name="Customize_QuietTimeStart" xml:space="preserve">
+    <value>Início do Quiet Time</value>
+  </data>
+  <data name="Customize_QuietTimeStartDescription" xml:space="preserve">
+    <value>Horário em que o Quiet Time passa a valer.</value>
+  </data>
+  <data name="Customize_QuietTimeEnd" xml:space="preserve">
+    <value>Fim do Quiet Time</value>
+  </data>
+  <data name="Customize_QuietTimeEndDescription" xml:space="preserve">
+    <value>Horário em que os alertas da tag voltam a valer.</value>
+  </data>
+  <data name="Device_InclusionDisabledHelp" xml:space="preserve">
+    <value>Ative o alerta da tag para notificações para escolher quais aplicativos tocam a Treasure Tag.</value>
+  </data>
+</root>

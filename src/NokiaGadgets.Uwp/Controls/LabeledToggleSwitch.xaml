@@ -1,0 +1,22 @@
+<UserControl
+    x:Class="NokiaGadgets.Uwp.Controls.LabeledToggleSwitch"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+        <TextBlock
+            x:Name="StateLabel"
+            VerticalAlignment="Center"
+            Margin="0,0,8,0" />
+        <ToggleSwitch
+            x:Name="Switch"
+            VerticalAlignment="Center"
+            HorizontalAlignment="Right"
+            MinWidth="0"
+            Margin="0"
+            Header=""
+            OnContent=""
+            OffContent=""
+            Toggled="Switch_Toggled" />
+    </StackPanel>
+</UserControl>

@@ -1,0 +1,21 @@
+<local:DeviceCustomizeView
+    x:Class="NokiaGadgets.Uwp.Views.JblControlCustomizeView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:NokiaGadgets.Uwp.Views"
+    xmlns:controls="using:NokiaGadgets.Uwp.Controls">
+    <StackPanel x:Name="OptionsPanel">
+        <controls:CustomizeOptionCard OptionId="accessory-name" />
+        <controls:CustomizeOptionCard OptionId="jbl-volume" />
+        <controls:CustomizeOptionCard OptionId="jbl-mute" />
+        <controls:CustomizeOptionCard OptionId="jbl-bass-boost" />
+        <controls:CustomizeOptionCard OptionId="jbl-feedback-tone" />
+        <controls:CustomizeOptionCard OptionId="jbl-volume-boost" />
+        <controls:CustomizeOptionCard OptionId="jbl-lock-panel" />
+        <controls:CustomizeOptionCard OptionId="jbl-lights" />
+        <controls:CustomizeOptionCard OptionId="jbl-light-pattern" />
+        <controls:CustomizeOptionCard OptionId="jbl-noise-control" />
+        <controls:CustomizeOptionCard OptionId="jbl-equalizer" />
+        <StackPanel x:Name="EqualizerPanel" />
+    </StackPanel>
+</local:DeviceCustomizeView>

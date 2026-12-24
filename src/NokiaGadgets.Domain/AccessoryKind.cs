@@ -1,0 +1,37 @@
+namespace NokiaGadgets.Domain;
+
+public enum AccessoryKind
+{
+    Unknown,
+    WirelessCharger,
+    TreasureTag,
+    TreasureTagMini,
+    Valora,
+    Md12,
+    Bh121,
+    Bh907,
+    Bh940,
+    Bh222,
+    JblPlayUp,
+    JblPowerUp,
+    Dt910,
+    Cr200,
+    W820Bt,
+    SurfaceSlimPen2,
+    SurfaceSlimPen,
+    SurfacePen,
+    SurfaceHub2Pen,
+    SurfaceArcMouse,
+    SurfacePrecisionMouse,
+    SurfaceMobileMouse,
+    SurfaceMouse,
+    SurfaceKeyboard,
+    SurfaceErgonomicKeyboard,
+    SurfaceKeyboardFingerprint,
+    JblPortable,
+    JblPartyBox,
+    JblHeadphones,
+    PairFreeHeadset,
+    GenericAudioBluetooth,
+    GenericAudioWired
+}

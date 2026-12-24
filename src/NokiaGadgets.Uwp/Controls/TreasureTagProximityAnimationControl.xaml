@@ -1,0 +1,207 @@
+<UserControl
+    x:Class="NokiaGadgets.Uwp.Controls.TreasureTagProximityAnimationControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="AnimationRoot" x:Load="False" Width="480" Height="800">
+        <Grid.Resources>
+            <Storyboard x:Name="ProximityStoryboard" RepeatBehavior="Forever">
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="TagMusicNote" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleX)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:00" Value="0.957" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.4000000" Value="0.989246" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.7000000" Value="1" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="TagMusicNote" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleY)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:00" Value="0.957" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.4000000" Value="0.989246" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.7000000" Value="1" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="TagMusicNote" Storyboard.TargetProperty="(UIElement.Opacity)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:00" Value="0" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:00.5000000" Value="1" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.4000000" Value="1" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.7000000" Value="0" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="TagMusicNote" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateY)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.4000000" Value="-41.2455" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.7000000" Value="-55" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="PhoneMusicNote" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleX)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:00" Value="0.957" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:00.5000000" Value="0.957" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.7000000" Value="0.989246" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:02" Value="1" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="PhoneMusicNote" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.ScaleY)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:00" Value="0.957" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:00.5000000" Value="0.957" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.7000000" Value="0.989246" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:02" Value="1" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="PhoneMusicNote" Storyboard.TargetProperty="(UIElement.Opacity)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:00" Value="0" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:00.5000000" Value="0" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:00.8000000" Value="1" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.7000000" Value="1" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:02" Value="0" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="PhoneMusicNote" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateY)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:01.7000000" Value="-41.2455" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:02" Value="-55" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BrokenHeart" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.Rotation)">
+                    <SplineDoubleKeyFrame KeyTime="00:00:00" Value="0" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:00.2000000" Value="-15" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:00.4000000" Value="15" />
+                    <SplineDoubleKeyFrame KeyTime="00:00:00.6000000" Value="0" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:02.3000000" Value="0" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:02.5999999" Value="0" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BrokenHeart" Storyboard.TargetProperty="(UIElement.Opacity)">
+                    <SplineDoubleKeyFrame KeyTime="00:00:00" Value="1" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:02.3000000" Value="1" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:02.5999999" Value="0" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="PhoneImage" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateX)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:02.3000000" Value="0">
+                        <EasingDoubleKeyFrame.EasingFunction>
+                            <ExponentialEase EasingMode="EaseOut" Exponent="6" />
+                        </EasingDoubleKeyFrame.EasingFunction>
+                    </EasingDoubleKeyFrame>
+                    <EasingDoubleKeyFrame KeyTime="00:00:03" Value="-139">
+                        <EasingDoubleKeyFrame.EasingFunction>
+                            <ExponentialEase EasingMode="EaseOut" Exponent="6" />
+                        </EasingDoubleKeyFrame.EasingFunction>
+                    </EasingDoubleKeyFrame>
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="TagImage" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateX)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:02.3000000" Value="0">
+                        <EasingDoubleKeyFrame.EasingFunction>
+                            <ExponentialEase EasingMode="EaseOut" Exponent="6" />
+                        </EasingDoubleKeyFrame.EasingFunction>
+                    </EasingDoubleKeyFrame>
+                    <EasingDoubleKeyFrame KeyTime="00:00:03" Value="131">
+                        <EasingDoubleKeyFrame.EasingFunction>
+                            <ExponentialEase EasingMode="EaseOut" Exponent="6" />
+                        </EasingDoubleKeyFrame.EasingFunction>
+                    </EasingDoubleKeyFrame>
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Heart" Storyboard.TargetProperty="(UIElement.Opacity)">
+                    <SplineDoubleKeyFrame KeyTime="00:00:00" Value="0" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:03" Value="0" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:03.2000000" Value="1" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:03.8000000" Value="1" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:04" Value="0" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Heart" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateX)">
+                    <SplineDoubleKeyFrame KeyTime="00:00:00" Value="0.001" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:03" Value="0.001" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:04" Value="2" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Heart" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.TranslateY)">
+                    <SplineDoubleKeyFrame KeyTime="00:00:00" Value="-137.113" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:03" Value="-137.113" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:04" Value="-189" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Heart" Storyboard.TargetProperty="(UIElement.RenderTransform).(CompositeTransform.Rotation)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:00" Value="15" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:03" Value="15" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:03.2000000" Value="0" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="OutOfRange" Storyboard.TargetProperty="(UIElement.Opacity)">
+                    <EasingDoubleKeyFrame KeyTime="00:00:00" Value="0.4" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:02.4000001" Value="0.4" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:03.0999999" Value="0" />
+                </DoubleAnimationUsingKeyFrames>
+                <DoubleAnimationUsingKeyFrames Storyboard.TargetName="InRange" Storyboard.TargetProperty="(UIElement.Opacity)">
+                    <SplineDoubleKeyFrame KeyTime="00:00:00" Value="0" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:02.4000001" Value="0" />
+                    <EasingDoubleKeyFrame KeyTime="00:00:03.0999999" Value="1" />
+                </DoubleAnimationUsingKeyFrames>
+            </Storyboard>
+        </Grid.Resources>
+        <Image
+            x:Name="OutOfRange"
+            Margin="115,229,115,321"
+            Opacity="0.4"
+            RenderTransformOrigin="0.5,0.5"
+            Source="ms-appx:///Assets/Oobe/Tutorial_OutOfRange.png"
+            Stretch="Fill">
+            <Image.RenderTransform>
+                <CompositeTransform />
+            </Image.RenderTransform>
+        </Image>
+        <Image
+            x:Name="InRange"
+            Margin="115,229,115,321"
+            Opacity="0"
+            RenderTransformOrigin="0.5,0.5"
+            Source="ms-appx:///Assets/Oobe/Tutorial_InRange.png"
+            Stretch="Fill">
+            <Image.RenderTransform>
+                <CompositeTransform />
+            </Image.RenderTransform>
+        </Image>
+        <Image
+            x:Name="BrokenHeart"
+            Margin="215,334,216,421"
+            RenderTransformOrigin="0.483,0.487"
+            Source="ms-appx:///Assets/Oobe/Tutorial_BrokenHeart.png"
+            Stretch="Fill">
+            <Image.RenderTransform>
+                <CompositeTransform />
+            </Image.RenderTransform>
+        </Image>
+        <Image
+            x:Name="TagMusicNote"
+            Margin="45,289,411,486"
+            Opacity="0"
+            RenderTransformOrigin="0.5,0.5"
+            Source="ms-appx:///Assets/Oobe/Tutorial_MusicNote.png"
+            Stretch="Fill">
+            <Image.RenderTransform>
+                <CompositeTransform />
+            </Image.RenderTransform>
+        </Image>
+        <Image
+            x:Name="PhoneMusicNote"
+            Margin="412,248,44,527"
+            Opacity="0"
+            RenderTransformOrigin="0.5,0.5"
+            Source="ms-appx:///Assets/Oobe/Tutorial_MusicNote.png"
+            Stretch="Fill">
+            <Image.RenderTransform>
+                <CompositeTransform />
+            </Image.RenderTransform>
+        </Image>
+        <Image
+            x:Name="PhoneImage"
+            Margin="388,292,25,399"
+            RenderTransformOrigin="0.5,0.5"
+            Source="ms-appx:///Assets/Oobe/Tutorial_Phone_Medium.png"
+            Stretch="Fill">
+            <Image.RenderTransform>
+                <CompositeTransform />
+            </Image.RenderTransform>
+        </Image>
+        <Image
+            x:Name="TagImage"
+            Margin="22,315,373,399"
+            RenderTransformOrigin="0.385,0.605"
+            Stretch="Fill">
+            <Image.RenderTransform>
+                <CompositeTransform />
+            </Image.RenderTransform>
+        </Image>
+        <Image
+            x:Name="Heart"
+            Margin="219,315,212,442"
+            Opacity="0"
+            RenderTransformOrigin="0.5,0.5"
+            Source="ms-appx:///Assets/Oobe/Tutorial_Heart.png"
+            Stretch="Fill">
+            <Image.RenderTransform>
+                <CompositeTransform />
+            </Image.RenderTransform>
+        </Image>
+    </Grid>
+</UserControl>

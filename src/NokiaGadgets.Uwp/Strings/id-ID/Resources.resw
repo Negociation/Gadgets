@@ -1,0 +1,1135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Action_PlayAlert" xml:space="preserve">
+    <value>Putar peringatan</value>
+  </data>
+  <data name="Action_StopAlert" xml:space="preserve">
+    <value>Hentikan peringatan</value>
+  </data>
+  <data name="AddDevice_Empty" xml:space="preserve">
+    <value>Tidak ada aksesori Nokia di sekitar. Nyalakan perangkat lalu coba lagi.</value>
+  </data>
+  <data name="AddDevice_Pairing" xml:space="preserve">
+    <value>Memasangkan...</value>
+  </data>
+  <data name="AddDevice_Refresh" xml:space="preserve">
+    <value>Pindai lagi</value>
+  </data>
+  <data name="AddDevice_Scanning" xml:space="preserve">
+    <value>Mencari aksesori di sekitar...</value>
+  </data>
+  <data name="AddDevice_Title" xml:space="preserve">
+    <value>Tambah perangkat</value>
+  </data>
+  <data name="AddDevice_WindowsSettings" xml:space="preserve">
+    <value>Buka pengaturan Bluetooth Windows</value>
+  </data>
+  <data name="App_Title" xml:space="preserve">
+    <value>Nokia Gadgets</value>
+  </data>
+  <data name="Bluetooth_OffDialogClose" xml:space="preserve">
+    <value>Jangan sekarang</value>
+  </data>
+  <data name="Bluetooth_OffDialogMessage" xml:space="preserve">
+    <value>Aksesori ini tidak dapat tersambung saat Bluetooth nonaktif.</value>
+  </data>
+  <data name="Bluetooth_OffDialogTitle" xml:space="preserve">
+    <value>Bluetooth nonaktif</value>
+  </data>
+  <data name="Bluetooth_OffMessage" xml:space="preserve">
+    <value>Aktifkan Bluetooth untuk melihat dan menyambungkan aksesori Anda.</value>
+  </data>
+  <data name="Bluetooth_OffTitle" xml:space="preserve">
+    <value>Bluetooth nonaktif</value>
+  </data>
+  <data name="Bluetooth_TurnOn" xml:space="preserve">
+    <value>Aktifkan Bluetooth</value>
+  </data>
+  <data name="Charging_Charging" xml:space="preserve">
+    <value>Ponsel Anda sedang diisi.</value>
+  </data>
+  <data name="Charging_Full" xml:space="preserve">
+    <value>Ponsel Anda terisi penuh.</value>
+  </data>
+  <data name="Charging_Ready" xml:space="preserve">
+    <value>Siap mengisi daya.</value>
+  </data>
+  <data name="Charging_Remaining" xml:space="preserve">
+    <value>baterai tersisa</value>
+  </data>
+  <data name="Charging_UntilFull" xml:space="preserve">
+    <value>hingga terisi penuh</value>
+  </data>
+  <data name="Choice_Backpack" xml:space="preserve">
+    <value>Ransel</value>
+  </data>
+  <data name="Choice_Bag" xml:space="preserve">
+    <value>Tas</value>
+  </data>
+  <data name="Choice_Bicycle" xml:space="preserve">
+    <value>Sepeda</value>
+  </data>
+  <data name="Choice_Call" xml:space="preserve">
+    <value>Panggil</value>
+  </data>
+  <data name="Choice_Car" xml:space="preserve">
+    <value>Mobil</value>
+  </data>
+  <data name="Choice_Chinese" xml:space="preserve">
+    <value>Tionghoa</value>
+  </data>
+  <data name="Choice_Custom" xml:space="preserve">
+    <value>Khusus</value>
+  </data>
+  <data name="Choice_Default" xml:space="preserve">
+    <value>Bawaan</value>
+  </data>
+  <data name="Choice_DialLast" xml:space="preserve">
+    <value>Panggil nomor terakhir</value>
+  </data>
+  <data name="Choice_Emoji" xml:space="preserve">
+    <value>Emoji</value>
+  </data>
+  <data name="Choice_English" xml:space="preserve">
+    <value>Inggris</value>
+  </data>
+  <data name="Choice_Heart" xml:space="preserve">
+    <value>Hati</value>
+  </data>
+  <data name="Choice_High" xml:space="preserve">
+    <value>Tinggi</value>
+  </data>
+  <data name="Choice_JblAmbientAware" xml:space="preserve">
+    <value>Ambient Aware</value>
+  </data>
+  <data name="Choice_JblBass1" xml:space="preserve">
+    <value>Level 1</value>
+  </data>
+  <data name="Choice_JblBass2" xml:space="preserve">
+    <value>Level 2</value>
+  </data>
+  <data name="Choice_JblBassOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Choice_JblLightClub" xml:space="preserve">
+    <value>Club</value>
+  </data>
+  <data name="Choice_JblLightFlow" xml:space="preserve">
+    <value>Flow</value>
+  </data>
+  <data name="Choice_JblLightNeon" xml:space="preserve">
+    <value>Neon</value>
+  </data>
+  <data name="Choice_JblLightOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Choice_JblLightRock" xml:space="preserve">
+    <value>Rock</value>
+  </data>
+  <data name="Choice_JblNoiseCancelling" xml:space="preserve">
+    <value>Noise cancelling</value>
+  </data>
+  <data name="Choice_JblNoiseOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Choice_JblTalkThru" xml:space="preserve">
+    <value>TalkThru</value>
+  </data>
+  <data name="Choice_Keys" xml:space="preserve">
+    <value>Kunci</value>
+  </data>
+  <data name="Choice_Low" xml:space="preserve">
+    <value>Rendah</value>
+  </data>
+  <data name="Choice_Medium" xml:space="preserve">
+    <value>Sedang</value>
+  </data>
+  <data name="Choice_Off" xml:space="preserve">
+    <value>Nonaktif</value>
+  </data>
+  <data name="Choice_Other" xml:space="preserve">
+    <value>Lainnya</value>
+  </data>
+  <data name="Choice_Star" xml:space="preserve">
+    <value>Bintang</value>
+  </data>
+  <data name="Choice_Suitcase" xml:space="preserve">
+    <value>Koper</value>
+  </data>
+  <data name="Choice_Toy" xml:space="preserve">
+    <value>Mainan</value>
+  </data>
+  <data name="Choice_Umbrella" xml:space="preserve">
+    <value>Payung</value>
+  </data>
+  <data name="Choice_VoiceCommand" xml:space="preserve">
+    <value>Perintah suara</value>
+  </data>
+  <data name="Choice_Wallet" xml:space="preserve">
+    <value>Dompet</value>
+  </data>
+  <data name="Choice_WindowsKey" xml:space="preserve">
+    <value>Tombol Windows</value>
+  </data>
+  <data name="Content" xml:space="preserve">
+    <value>Sebelumnya</value>
+  </data>
+  <data name="Customize_AccessoryName" xml:space="preserve">
+    <value>Nama aksesori</value>
+  </data>
+  <data name="Customize_AccessoryNameDescription" xml:space="preserve">
+    <value>Nama yang ditampilkan di aplikasi ini.</value>
+  </data>
+  <data name="Customize_BatteryLowBlink" xml:space="preserve">
+    <value>Berkedip saat baterai lemah</value>
+  </data>
+  <data name="Customize_BatteryLowBlinkDescription" xml:space="preserve">
+    <value>Menyalakan kedipan pengisi daya saat baterai ponsel lemah.</value>
+  </data>
+  <data name="Customize_ButtonHint" xml:space="preserve">
+    <value>Tekan tombol sensor agar ponsel berbunyi saat hilang.</value>
+  </data>
+  <data name="Customize_DayBrightness" xml:space="preserve">
+    <value>Kecerahan lampu siang</value>
+  </data>
+  <data name="Customize_DayBrightnessDescription" xml:space="preserve">
+    <value>Tingkat pengisi daya: nonaktif, rendah, sedang, atau tinggi.</value>
+  </data>
+  <data name="Customize_JblBassBoost" xml:space="preserve">
+    <value>Bass boost</value>
+  </data>
+  <data name="Customize_JblBassBoostDescription" xml:space="preserve">
+    <value>Off, level 1, or level 2.</value>
+  </data>
+  <data name="Customize_JblEqualizer" xml:space="preserve">
+    <value>Equalizer</value>
+  </data>
+  <data name="Customize_JblEqualizerAdvanced" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
+  <data name="Customize_JblEqualizerApply" xml:space="preserve">
+    <value>Apply equalizer</value>
+  </data>
+  <data name="Customize_JblEqualizerDescription" xml:space="preserve">
+    <value>Adjust the curve and send it to the JBL speaker.</value>
+  </data>
+  <data name="Customize_JblFeedbackTone" xml:space="preserve">
+    <value>Feedback tones</value>
+  </data>
+  <data name="Customize_JblFeedbackToneDescription" xml:space="preserve">
+    <value>Turns the speaker feedback tones on or off.</value>
+  </data>
+  <data name="Customize_JblLightPattern" xml:space="preserve">
+    <value>Light pattern</value>
+  </data>
+  <data name="Customize_JblLightPatternDescription" xml:space="preserve">
+    <value>Light-show pattern.</value>
+  </data>
+  <data name="Customize_JblLights" xml:space="preserve">
+    <value>Lights</value>
+  </data>
+  <data name="Customize_JblLightsDescription" xml:space="preserve">
+    <value>Turns the light show on or off.</value>
+  </data>
+  <data name="Customize_JblLockPanel" xml:space="preserve">
+    <value>Lock panel</value>
+  </data>
+  <data name="Customize_JblLockPanelDescription" xml:space="preserve">
+    <value>Locks the top-panel buttons.</value>
+  </data>
+  <data name="Customize_JblMute" xml:space="preserve">
+    <value>Mute</value>
+  </data>
+  <data name="Customize_JblMuteDescription" xml:space="preserve">
+    <value>Mutes the PartyBox.</value>
+  </data>
+  <data name="Customize_JblNoiseControl" xml:space="preserve">
+    <value>Noise control</value>
+  </data>
+  <data name="Customize_JblNoiseControlDescription" xml:space="preserve">
+    <value>Off, noise cancelling, Ambient Aware, or TalkThru on Harman models.</value>
+  </data>
+  <data name="Customize_JblVolume" xml:space="preserve">
+    <value>Volume</value>
+  </data>
+  <data name="Customize_JblVolumeBoost" xml:space="preserve">
+    <value>Volume boost</value>
+  </data>
+  <data name="Customize_JblVolumeBoostDescription" xml:space="preserve">
+    <value>Raises the PartyBox maximum volume.</value>
+  </data>
+  <data name="Customize_JblVolumeDescription" xml:space="preserve">
+    <value>PartyBox volume from 0 to 32.</value>
+  </data>
+  <data name="Customize_KeyboardEmojiKey" xml:space="preserve">
+    <value>Tombol emoji</value>
+  </data>
+  <data name="Customize_KeyboardEmojiKeyDescription" xml:space="preserve">
+    <value>Memilih apakah tombol membuka panel emoji atau menu Mulai.</value>
+  </data>
+  <data name="Customize_KeyboardReset" xml:space="preserve">
+    <value>Pulihkan default</value>
+  </data>
+  <data name="Customize_KeyboardResetDescription" xml:space="preserve">
+    <value>Mengembalikan tombol emoji pada keyboard ini.</value>
+  </data>
+  <data name="Customize_LinkLoss" xml:space="preserve">
+    <value>Peringatan kehilangan koneksi</value>
+  </data>
+  <data name="Customize_LinkLossDescription" xml:space="preserve">
+    <value>Menulis tingkat peringatan ke layanan Link Loss.</value>
+  </data>
+  <data name="Customize_MenuDouble" xml:space="preserve">
+    <value>Ketuk dua kali tombol menu</value>
+  </data>
+  <data name="Customize_MenuDoubleDescription" xml:space="preserve">
+    <value>Tindakan yang diatur di Device Hub untuk tombol menu.</value>
+  </data>
+  <data name="Customize_MenuLong" xml:space="preserve">
+    <value>Tekan lama tombol menu</value>
+  </data>
+  <data name="Customize_MenuLongDescription" xml:space="preserve">
+    <value>Tindakan yang diatur di Device Hub untuk tombol menu.</value>
+  </data>
+  <data name="Customize_MotionDetection" xml:space="preserve">
+    <value>Deteksi gerakan</value>
+  </data>
+  <data name="Customize_MotionDetectionDescription" xml:space="preserve">
+    <value>Mengubah bit 8 karakteristik Valora Settings.</value>
+  </data>
+  <data name="Customize_MotionThreshold" xml:space="preserve">
+    <value>Sensitivitas gerakan</value>
+  </data>
+  <data name="Customize_MotionThresholdDescription" xml:space="preserve">
+    <value>Ambang sensor gerak Treasure Tag Plus.</value>
+  </data>
+  <data name="Customize_MouseButtonAssignment" xml:space="preserve">
+    <value>Tombol aksi</value>
+  </data>
+  <data name="Customize_MouseButtonAssignmentDescription" xml:space="preserve">
+    <value>Aksi tombol ekstra pada mouse ini.</value>
+  </data>
+  <data name="Customize_MouseDpi" xml:space="preserve">
+    <value>DPI</value>
+  </data>
+  <data name="Customize_MouseDpiDescription" xml:space="preserve">
+    <value>Sensitivitas penunjuk dari 400 hingga 2400, dengan langkah 200.</value>
+  </data>
+  <data name="Customize_MouseReset" xml:space="preserve">
+    <value>Pulihkan default</value>
+  </data>
+  <data name="Customize_MouseResetDescription" xml:space="preserve">
+    <value>Mengembalikan DPI, roda, dan tombol mouse ini.</value>
+  </data>
+  <data name="Customize_MouseReverseWheel" xml:space="preserve">
+    <value>Balik roda</value>
+  </data>
+  <data name="Customize_MouseReverseWheelDescription" xml:space="preserve">
+    <value>Membalik arah gulir.</value>
+  </data>
+  <data name="Customize_MultiConnection" xml:space="preserve">
+    <value>Koneksi ganda</value>
+  </data>
+  <data name="Customize_MultiConnectionDescription" xml:space="preserve">
+    <value>Memungkinkan aksesori dipasangkan dengan lebih dari satu perangkat. Di Device Hub ini dikirim lewat RPC.</value>
+  </data>
+  <data name="Customize_NightBrightness" xml:space="preserve">
+    <value>Kecerahan lampu malam</value>
+  </data>
+  <data name="Customize_NightBrightnessDescription" xml:space="preserve">
+    <value>Tingkat yang dipakai pada interval malam. Perangkat keras punya satu lampu; aplikasi mengganti nilainya menurut waktu.</value>
+  </data>
+  <data name="Customize_NightEnd" xml:space="preserve">
+    <value>Akhir malam</value>
+  </data>
+  <data name="Customize_NightEndDescription" xml:space="preserve">
+    <value>Waktu saat kecerahan siang kembali berlaku.</value>
+  </data>
+  <data name="Customize_NightStart" xml:space="preserve">
+    <value>Awal malam</value>
+  </data>
+  <data name="Customize_NightStartDescription" xml:space="preserve">
+    <value>Waktu saat kecerahan malam mulai berlaku.</value>
+  </data>
+  <data name="Customize_PairFreeStatus" xml:space="preserve">
+    <value>Brand protocol</value>
+  </data>
+  <data name="Customize_PairFreeStatusDescription" xml:space="preserve">
+    <value>Generic icon for now. Standard BLE battery when the device exposes 0x180F. Brand ANC and equalizer are not ported yet.</value>
+  </data>
+  <data name="Customize_PenPressure" xml:space="preserve">
+    <value>Sensitivitas tekanan</value>
+  </data>
+  <data name="Customize_PenPressureAdvanced" xml:space="preserve">
+    <value>Lanjutan</value>
+  </data>
+  <data name="Customize_PenPressureDescription" xml:space="preserve">
+    <value>Rendah membutuhkan lebih banyak tenaga untuk garis tebal; tinggi membutuhkan lebih sedikit.</value>
+  </data>
+  <data name="Customize_ProximityAudio" xml:space="preserve">
+    <value>Audio kedekatan</value>
+  </data>
+  <data name="Customize_ProximityAudioDescription" xml:space="preserve">
+    <value>Mengaktifkan atau menonaktifkan audio kedekatan Treasure Tag.</value>
+  </data>
+  <data name="Customize_QuietZone" xml:space="preserve">
+    <value>Zona senyap</value>
+  </data>
+  <data name="Customize_QuietZoneDescription" xml:space="preserve">
+    <value>Membisukan peringatan saat PC terhubung ke jaringan Wi-Fi yang dipilih.</value>
+  </data>
+  <data name="Customize_ReminderIcon" xml:space="preserve">
+    <value>Ikon pengingat</value>
+  </data>
+  <data name="Customize_ReminderIconDescription" xml:space="preserve">
+    <value>Ikon lokal untuk mengidentifikasi tag.</value>
+  </data>
+  <data name="Customize_Rssi" xml:space="preserve">
+    <value>Jarak peringatan</value>
+  </data>
+  <data name="Customize_RssiDescription" xml:space="preserve">
+    <value>Ambang RSSI yang digunakan Device Hub untuk peringatan menjauh.</value>
+  </data>
+  <data name="Customize_SendDouble" xml:space="preserve">
+    <value>Ketuk dua kali tombol kirim</value>
+  </data>
+  <data name="Customize_SendDoubleDescription" xml:space="preserve">
+    <value>Tindakan yang diatur di Device Hub untuk tombol kirim.</value>
+  </data>
+  <data name="Customize_SendLong" xml:space="preserve">
+    <value>Tekan lama tombol kirim</value>
+  </data>
+  <data name="Customize_SendLongDescription" xml:space="preserve">
+    <value>Tindakan yang diatur di Device Hub untuk tombol kirim.</value>
+  </data>
+  <data name="Customize_VoiceLanguage" xml:space="preserve">
+    <value>Bahasa panduan suara</value>
+  </data>
+  <data name="Customize_VoiceLanguageDescription" xml:space="preserve">
+    <value>Opsi Device Hub dikirim melalui RFCOMM/GAIA, tanpa perintah GATT.</value>
+  </data>
+  <data name="Device_ActionSent" xml:space="preserve">
+    <value>{0} terkirim.</value>
+  </data>
+  <data name="Device_Address" xml:space="preserve">
+    <value>Alamat {0}</value>
+  </data>
+  <data name="Device_AddressConnected" xml:space="preserve">
+    <value>Alamat {0}. Terhubung.</value>
+  </data>
+  <data name="Device_Apply" xml:space="preserve">
+    <value>Terapkan</value>
+  </data>
+  <data name="Device_BatteryHealth" xml:space="preserve">
+    <value>Kesehatan baterai</value>
+  </data>
+  <data name="Device_BatteryHealthCycles" xml:space="preserve">
+    <value>Kesehatan baterai • {0} siklus</value>
+  </data>
+  <data name="Device_Bluetooth" xml:space="preserve">
+    <value>Bluetooth</value>
+  </data>
+  <data name="Device_BluetoothClassic" xml:space="preserve">
+    <value>Bluetooth klasik</value>
+  </data>
+  <data name="Device_BluetoothLe" xml:space="preserve">
+    <value>Bluetooth LE</value>
+  </data>
+  <data name="Device_Brightness" xml:space="preserve">
+    <value>Kecerahan: {0}</value>
+  </data>
+  <data name="Device_Connect" xml:space="preserve">
+    <value>Hubungkan</value>
+  </data>
+  <data name="Device_ConnectRequested" xml:space="preserve">
+    <value>Permintaan koneksi terkirim.</value>
+  </data>
+  <data name="Device_Connecting" xml:space="preserve">
+    <value>Menghubungkan...</value>
+  </data>
+  <data name="Device_Customize" xml:space="preserve">
+    <value>Sesuaikan</value>
+  </data>
+  <data name="Device_CustomizeEmptyDescription" xml:space="preserve">
+    <value>Pengaturan yang tersedia untuk perangkat ini.</value>
+  </data>
+  <data name="Device_CustomizeWithOptionsDescription" xml:space="preserve">
+    <value>Nama, peringatan, dan pengaturan lain perangkat ini.</value>
+  </data>
+  <data name="Device_Disconnect" xml:space="preserve">
+    <value>Putuskan</value>
+  </data>
+  <data name="Device_Disconnected" xml:space="preserve">
+    <value>Aksesori terputus.</value>
+  </data>
+  <data name="Device_Disconnecting" xml:space="preserve">
+    <value>Memutuskan...</value>
+  </data>
+  <data name="Device_ExclusionBlink" xml:space="preserve">
+    <value>Berkedip</value>
+  </data>
+  <data name="Device_ExclusionBlock" xml:space="preserve">
+    <value>Blokir</value>
+  </data>
+  <data name="Device_ExclusionDialogClose" xml:space="preserve">
+    <value>Tutup</value>
+  </data>
+  <data name="Device_ExclusionDialogPackage" xml:space="preserve">
+    <value>Paket</value>
+  </data>
+  <data name="Device_ExclusionDialogSince" xml:space="preserve">
+    <value>Sejak {0}</value>
+  </data>
+  <data name="Device_ExclusionDialogSinceUnknown" xml:space="preserve">
+    <value>Tidak ada tanggal blokir</value>
+  </data>
+  <data name="Device_ExclusionDialogStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Device_ExclusionEmpty" xml:space="preserve">
+    <value>Belum ada aplikasi yang memberi tahu. Saat toast tiba, Monitor menyimpan ID dan nama di sini.</value>
+  </data>
+  <data name="Device_ExclusionHelp" xml:space="preserve">
+    <value>Aplikasi di daftar ini tidak akan membuat DT-903 berkedip. Monitor mengirim ID dan, jika Windows mengizinkan, nama aplikasi.</value>
+  </data>
+  <data name="Device_ExclusionIgnoredMany" xml:space="preserve">
+    <value>{0} notifikasi diabaikan</value>
+  </data>
+  <data name="Device_ExclusionIgnoredOne" xml:space="preserve">
+    <value>1 notifikasi diabaikan</value>
+  </data>
+  <data name="Device_ExclusionMonitorFallback" xml:space="preserve">
+    <value>Tidak ada akses langsung di aplikasi. Daftar di bawah berasal dari Monitor, dengan ID dan nama jika tersedia.</value>
+  </data>
+  <data name="Device_ExclusionMore" xml:space="preserve">
+    <value>Lainnya</value>
+  </data>
+  <data name="Device_ExclusionNoAccess" xml:space="preserve">
+    <value>Tidak ada akses ke notifikasi. Aktifkan akses Nokia Gadgets di pengaturan privasi Windows.</value>
+  </data>
+  <data name="Device_ExclusionRequesting" xml:space="preserve">
+    <value>Meminta akses ke notifikasi Windows...</value>
+  </data>
+  <data name="Device_ExclusionSearchPlaceholder" xml:space="preserve">
+    <value>Cari aplikasi</value>
+  </data>
+  <data name="Device_ExclusionStatusBlinking" xml:space="preserve">
+    <value>Berkedip</value>
+  </data>
+  <data name="Device_ExclusionStatusBlocked" xml:space="preserve">
+    <value>Diblokir</value>
+  </data>
+  <data name="Device_Find" xml:space="preserve">
+    <value>Temukan</value>
+  </data>
+  <data name="Device_FindEmpty" xml:space="preserve">
+    <value>Perangkat ini tidak memiliki perintah peringatan.</value>
+  </data>
+  <data name="Device_FindEmptyDescription" xml:space="preserve">
+    <value>Koneksi terakhir yang diketahui dari perangkat ini.</value>
+  </data>
+  <data name="Device_FindWithAlertDescription" xml:space="preserve">
+    <value>Temukan perangkat dan putar peringatan saat terhubung.</value>
+  </data>
+  <data name="Device_Firmware" xml:space="preserve">
+    <value>Firmware {0}</value>
+  </data>
+  <data name="Device_GattInfo" xml:space="preserve">
+    <value>Informasi GATT</value>
+  </data>
+  <data name="Device_GattSent" xml:space="preserve">
+    <value>Perintah GATT terkirim: {0}</value>
+  </data>
+  <data name="Device_InUse" xml:space="preserve">
+    <value>Sedang digunakan</value>
+  </data>
+  <data name="Device_LastLocationMap" xml:space="preserve">
+    <value>Peta lokasi terakhir</value>
+  </data>
+  <data name="Device_MouseKeyboardCenterDescription" xml:space="preserve">
+    <value>Membuka Mouse and Keyboard Center untuk menyesuaikan mouse ini.</value>
+  </data>
+  <data name="Device_MouseKeyboardCenterTitle" xml:space="preserve">
+    <value>Mouse and Keyboard Center</value>
+  </data>
+  <data name="Device_MuteActive" xml:space="preserve">
+    <value>Aktif</value>
+  </data>
+  <data name="Device_MuteSilenced" xml:space="preserve">
+    <value>Dibisukan</value>
+  </data>
+  <data name="Device_Nfc" xml:space="preserve">
+    <value>NFC</value>
+  </data>
+  <data name="Device_NoGattAction" xml:space="preserve">
+    <value>Tindakan ini tidak memiliki perintah GATT.</value>
+  </data>
+  <data name="Device_NotificationSaved" xml:space="preserve">
+    <value>Opsi notifikasi disimpan.</value>
+  </data>
+  <data name="Device_OptionSavedNoGatt" xml:space="preserve">
+    <value>Opsi disimpan di PC ini. Perangkat ini tidak menampilkan perintah GATT untuk pengaturan itu.</value>
+  </data>
+  <data name="Device_OptionUpdated" xml:space="preserve">
+    <value>Opsi diperbarui.</value>
+  </data>
+  <data name="Device_PinDescription" xml:space="preserve">
+    <value>Menyematkan atau melepas Live Tile gadget ini di Mulai.</value>
+  </data>
+  <data name="Device_PinHome" xml:space="preserve">
+    <value>Sematkan ke Mulai</value>
+  </data>
+  <data name="Device_PlaySound" xml:space="preserve">
+    <value>Putar suara</value>
+  </data>
+  <data name="Device_PlaySoundDescription" xml:space="preserve">
+    <value>Putar peringatan sensor untuk menemukannya.</value>
+  </data>
+  <data name="Device_PlayingSound" xml:space="preserve">
+    <value>Memutar suara...</value>
+  </data>
+  <data name="Device_Serial" xml:space="preserve">
+    <value>Nomor seri {0}</value>
+  </data>
+  <data name="Device_Software" xml:space="preserve">
+    <value>Perangkat lunak {0}</value>
+  </data>
+  <data name="Device_TileNotPinned" xml:space="preserve">
+    <value>Live Tile tidak disematkan.</value>
+  </data>
+  <data name="Device_TilePinned" xml:space="preserve">
+    <value>Live Tile disematkan ke Mulai.</value>
+  </data>
+  <data name="Device_TileUnpinned" xml:space="preserve">
+    <value>Live Tile dilepas.</value>
+  </data>
+  <data name="Device_Unknown" xml:space="preserve">
+    <value>Perangkat</value>
+  </data>
+  <data name="Device_Use" xml:space="preserve">
+    <value>Gunakan</value>
+  </data>
+  <data name="Device_UseConnectedDescription" xml:space="preserve">
+    <value>Aksesori ini terhubung. Putuskan sekarang?</value>
+  </data>
+  <data name="Device_UseDisconnectedDescription" xml:space="preserve">
+    <value>Aksesori ini tidak terhubung atau tidak digunakan. Hubungkan sekarang?</value>
+  </data>
+  <data name="Device_UseNfcDescription" xml:space="preserve">
+    <value>Aksesori ini masuk ke aplikasi saat tag NFC dibaca.</value>
+  </data>
+  <data name="Device_UseWiredConnectedDescription" xml:space="preserve">
+    <value>Audio berkabel ini terhubung ke komputer.</value>
+  </data>
+  <data name="Device_UseWiredDisconnectedDescription" xml:space="preserve">
+    <value>Colokkan kabel atau USB audio ini untuk menggunakannya.</value>
+  </data>
+  <data name="Device_WindowsInkSettingsDescription" xml:space="preserve">
+    <value>Membuka pengaturan Pena dan Windows Ink.</value>
+  </data>
+  <data name="Device_WindowsInkSettingsTitle" xml:space="preserve">
+    <value>Pengaturan</value>
+  </data>
+  <data name="Device_WindowsKeyboardSettingsDescription" xml:space="preserve">
+    <value>Membuka pengaturan pengetikan Windows.</value>
+  </data>
+  <data name="Device_WindowsKeyboardSettingsTitle" xml:space="preserve">
+    <value>Pengaturan</value>
+  </data>
+  <data name="Device_WindowsMouseSettingsDescription" xml:space="preserve">
+    <value>Membuka pengaturan mouse dan touchpad Windows.</value>
+  </data>
+  <data name="Device_WindowsMouseSettingsTitle" xml:space="preserve">
+    <value>Pengaturan</value>
+  </data>
+  <data name="Device_Wired" xml:space="preserve">
+    <value>Berkabel</value>
+  </data>
+  <data name="Duration_Hours" xml:space="preserve">
+    <value>{0} jam</value>
+  </data>
+  <data name="Duration_Minutes" xml:space="preserve">
+    <value>{0} menit</value>
+  </data>
+  <data name="Duration_MoreThanDay" xml:space="preserve">
+    <value>Lebih dari sehari</value>
+  </data>
+  <data name="Duration_OneDay" xml:space="preserve">
+    <value>1 hari</value>
+  </data>
+  <data name="Duration_OneHour" xml:space="preserve">
+    <value>1 jam</value>
+  </data>
+  <data name="Duration_OneMinute" xml:space="preserve">
+    <value>1 menit</value>
+  </data>
+  <data name="Gatt_Available" xml:space="preserve">
+    <value>GATT tersedia.</value>
+  </data>
+  <data name="Gatt_Characteristic" xml:space="preserve">
+    <value>Karakteristik: {0}</value>
+  </data>
+  <data name="Gatt_None" xml:space="preserve">
+    <value>Tidak ada perintah GATT.</value>
+  </data>
+  <data name="Gatt_NoneSummary" xml:space="preserve">
+    <value>Tidak ada perintah GATT</value>
+  </data>
+  <data name="Gatt_Service" xml:space="preserve">
+    <value>Layanan: {0}</value>
+  </data>
+  <data name="Gatt_Value" xml:space="preserve">
+    <value>Nilai: {0}</value>
+  </data>
+  <data name="Listing_AddDevice" xml:space="preserve">
+    <value>Tambahkan perangkat</value>
+  </data>
+  <data name="Listing_BluetoothFailed" xml:space="preserve">
+    <value>Gagal membaca Bluetooth: {0}</value>
+  </data>
+  <data name="Listing_Cancel" xml:space="preserve">
+    <value>Batal</value>
+  </data>
+  <data name="Listing_ConnectFailed" xml:space="preserve">
+    <value>Tidak dapat terhubung: {0}</value>
+  </data>
+  <data name="Listing_ConnectedMany" xml:space="preserve">
+    <value>{0} perangkat terhubung</value>
+  </data>
+  <data name="Listing_ConnectedOne" xml:space="preserve">
+    <value>1 perangkat terhubung</value>
+  </data>
+  <data name="Listing_Details" xml:space="preserve">
+    <value>Detail</value>
+  </data>
+  <data name="Listing_DetailsBattery" xml:space="preserve">
+    <value>Baterai</value>
+  </data>
+  <data name="Listing_DetailsClose" xml:space="preserve">
+    <value>Tutup</value>
+  </data>
+  <data name="Listing_DetailsHardwareName" xml:space="preserve">
+    <value>Nama perangkat</value>
+  </data>
+  <data name="Listing_DisconnectFailed" xml:space="preserve">
+    <value>Tidak dapat memutuskan: {0}</value>
+  </data>
+  <data name="Listing_HeroDescription" xml:space="preserve">
+    <value>Headphone, pengisi daya, dan aksesori dikumpulkan di aplikasi ini, dengan koneksi, baterai, dan penggunaan setiap gadget.</value>
+  </data>
+  <data name="Listing_HeroTitle" xml:space="preserve">
+    <value>Semua perangkat Nokia dan Microsoft Anda di satu tempat</value>
+  </data>
+  <data name="Listing_LastLocation" xml:space="preserve">
+    <value>Lokasi terakhir</value>
+  </data>
+  <data name="Listing_Loading" xml:space="preserve">
+    <value>Membaca perangkat Bluetooth...</value>
+  </data>
+  <data name="Listing_More" xml:space="preserve">
+    <value>Lainnya</value>
+  </data>
+  <data name="Listing_Pin" xml:space="preserve">
+    <value>Sematkan ke Mulai</value>
+  </data>
+  <data name="Listing_PinnedStatus" xml:space="preserve">
+    <value>{0} disematkan ke Mulai.</value>
+  </data>
+  <data name="Listing_Refresh" xml:space="preserve">
+    <value>Segarkan</value>
+  </data>
+  <data name="Listing_Remove" xml:space="preserve">
+    <value>Hapus</value>
+  </data>
+  <data name="Listing_RemoveBody" xml:space="preserve">
+    <value>Hapus {0} dari daftar ini? Pemasangan Windows tetap ada.</value>
+  </data>
+  <data name="Listing_RemoveDevice" xml:space="preserve">
+    <value>Hapus perangkat</value>
+  </data>
+  <data name="Listing_RemoveTitle" xml:space="preserve">
+    <value>Hapus perangkat</value>
+  </data>
+  <data name="Listing_SectionTitle" xml:space="preserve">
+    <value>Perangkat Anda</value>
+  </data>
+  <data name="Listing_TileFailed" xml:space="preserve">
+    <value>Tidak dapat memperbarui Live Tile: {0}</value>
+  </data>
+  <data name="Listing_TileNotPinned" xml:space="preserve">
+    <value>Live Tile tidak disematkan.</value>
+  </data>
+  <data name="Listing_Unpin" xml:space="preserve">
+    <value>Lepas dari Mulai</value>
+  </data>
+  <data name="Listing_UnpinnedStatus" xml:space="preserve">
+    <value>{0} dilepas dari Mulai.</value>
+  </data>
+  <data name="Listing_Wizard" xml:space="preserve">
+    <value>Wizard</value>
+  </data>
+  <data name="Notifications_BatteryDescription" xml:space="preserve">
+    <value>Pilih apa yang dilakukan aplikasi saat baterai aksesori ini lemah.</value>
+  </data>
+  <data name="Notifications_BatteryTitle" xml:space="preserve">
+    <value>Saat baterai aksesori ini lemah</value>
+  </data>
+  <data name="Notifications_CategoryTitle" xml:space="preserve">
+    <value>Notifikasi</value>
+  </data>
+  <data name="Notifications_ConnectDescription" xml:space="preserve">
+    <value>Pilih apa yang dilakukan aplikasi saat aksesori ini terhubung atau terputus.</value>
+  </data>
+  <data name="Notifications_ConnectTitle" xml:space="preserve">
+    <value>Saat saya menghubungkan atau memutuskan aksesori ini</value>
+  </data>
+  <data name="Notifications_ExclusionsDescription" xml:space="preserve">
+    <value>Pilih aplikasi mana yang tidak boleh membuat pengisi daya berkedip.</value>
+  </data>
+  <data name="Notifications_ExclusionsTitle" xml:space="preserve">
+    <value>Pengecualian</value>
+  </data>
+  <data name="Notifications_LedDescription" xml:space="preserve">
+    <value>Menyalakan kedipan pengisi daya untuk notifikasi.</value>
+  </data>
+  <data name="Notifications_LedTitle" xml:space="preserve">
+    <value>Aktifkan notifikasi LED di perangkat</value>
+  </data>
+  <data name="Notifications_MuteDescription" xml:space="preserve">
+    <value>Jika aktif, Treasure Tag tidak berbunyi saat koneksi terputus.</value>
+  </data>
+  <data name="Notifications_MuteTitle" xml:space="preserve">
+    <value>Bisukan peringatan jarak</value>
+  </data>
+  <data name="Notifications_NoAction" xml:space="preserve">
+    <value>Tidak ada tindakan</value>
+  </data>
+  <data name="Notifications_Show" xml:space="preserve">
+    <value>Tampilkan notifikasi</value>
+  </data>
+  <data name="PairingError_ChargerHowToReset" xml:space="preserve">
+    <value>Cara menyetel ulang</value>
+  </data>
+  <data name="PairingError_ChargerReset" xml:space="preserve">
+    <value>Tekan dan tahan tombol di bagian bawah pelat selama 6 detik hingga lampu berkedip.</value>
+  </data>
+  <data name="PairingError_ChargerResetTitle" xml:space="preserve">
+    <value>Reset pengisi daya nirkabel</value>
+  </data>
+  <data name="PairingError_ChargerSomeonePaired" xml:space="preserve">
+    <value>Tampaknya ada orang lain sedang menggunakan pengisi daya nirkabel. Cobalah mereset dan memasangkannya kembali.</value>
+  </data>
+  <data name="PairingError_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="PairingError_TagHoldButton" xml:space="preserve">
+    <value>2. Tekan tombol pada tag saat Anda mengganti baterai.</value>
+  </data>
+  <data name="PairingError_TagHowToReset" xml:space="preserve">
+    <value>Bagaimana saya mereset {0}?</value>
+  </data>
+  <data name="PairingError_TagRemoveBattery" xml:space="preserve">
+    <value>1. Buka tutup belakang tag dan lepaskan baterai.</value>
+  </data>
+  <data name="PairingError_TagReplaceBattery" xml:space="preserve">
+    <value>2. Ganti baterai.</value>
+  </data>
+  <data name="PairingError_TagSomeonePaired" xml:space="preserve">
+    <value>Tampaknya ada orang lain sedang menggunakan {0}. Minta mereka untuk melepas pemasangan sehingga Anda dapat menggunakannya.</value>
+  </data>
+  <data name="PairingError_TagTryAgain" xml:space="preserve">
+    <value>3. Coba pasangkan kembali.</value>
+  </data>
+  <data name="PairingError_TagYouCanReset" xml:space="preserve">
+    <value>Anda juga dapat mereset tag bila diperlukan.</value>
+  </data>
+  <data name="Pairing_Failed" xml:space="preserve">
+    <value>Tidak dapat memasangkan.</value>
+  </data>
+  <data name="Pairing_TryAgainTitle" xml:space="preserve">
+    <value>Coba lagi?</value>
+  </data>
+  <data name="Pin_Pinned" xml:space="preserve">
+    <value>Disematkan</value>
+  </data>
+  <data name="Pin_Unpinned" xml:space="preserve">
+    <value>Tidak disematkan</value>
+  </data>
+  <data name="QuietZone_ActiveMany" xml:space="preserve">
+    <value>{0} aktif.</value>
+  </data>
+  <data name="QuietZone_ActiveOne" xml:space="preserve">
+    <value>1 aktif.</value>
+  </data>
+  <data name="QuietZone_Add" xml:space="preserve">
+    <value>Pilih zona Wi-Fi</value>
+  </data>
+  <data name="QuietZone_Cancel" xml:space="preserve">
+    <value>Batal</value>
+  </data>
+  <data name="QuietZone_Edit" xml:space="preserve">
+    <value>Edit zona senyap</value>
+  </data>
+  <data name="QuietZone_Help" xml:space="preserve">
+    <value>Peringatan dibisukan saat PC terhubung ke salah satu jaringan Wi-Fi ini.</value>
+  </data>
+  <data name="QuietZone_InZone" xml:space="preserve">
+    <value>Anda sekarang berada di zona senyap. Peringatan dari tag ini dibisukan.</value>
+  </data>
+  <data name="QuietZone_NoNetworks" xml:space="preserve">
+    <value>Tidak ada jaringan yang tersedia.</value>
+  </data>
+  <data name="QuietZone_None" xml:space="preserve">
+    <value>Belum ada zona senyap.</value>
+  </data>
+  <data name="QuietZone_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="QuietZone_Scanning" xml:space="preserve">
+    <value>Mencari jaringan Wi-Fi...</value>
+  </data>
+  <data name="QuietZone_SelectHelp" xml:space="preserve">
+    <value>Pilih zona senyap dari jaringan terdekat ini.</value>
+  </data>
+  <data name="QuietZone_SelectTitle" xml:space="preserve">
+    <value>PILIH JARINGAN WI-FI</value>
+  </data>
+  <data name="QuietZone_WifiOff" xml:space="preserve">
+    <value>Nyalakan Wi-Fi untuk mengatur zona senyap.</value>
+  </data>
+  <data name="QuietZone_WifiSettings" xml:space="preserve">
+    <value>Buka pengaturan Wi-Fi</value>
+  </data>
+  <data name="RelatedSupport_CategoryTitle" xml:space="preserve">
+    <value>Dukungan terkait</value>
+  </data>
+  <data name="RelatedSupport_HelpWithDevices" xml:space="preserve">
+    <value>Bantuan perangkat</value>
+  </data>
+  <data name="RelatedSupport_Link_Miracast" xml:space="preserve">
+    <value>Mengatasi masalah koneksi Miracast</value>
+  </data>
+  <data name="RelatedSupport_Link_PairHeadphones" xml:space="preserve">
+    <value>Pasangkan lagi headphone Bluetooth untuk suara stereo</value>
+  </data>
+  <data name="RelatedSupport_Link_ReinstallDrivers" xml:space="preserve">
+    <value>Menginstal ulang driver Bluetooth</value>
+  </data>
+  <data name="RelatedSupport_Link_ToggleBluetooth" xml:space="preserve">
+    <value>Mengalihkan pengaturan Bluetooth dengan mudah</value>
+  </data>
+  <data name="RelatedSupport_SearchSuffix" xml:space="preserve">
+    <value> di Windows</value>
+  </data>
+  <data name="Settings_About" xml:space="preserve">
+    <value>TENTANG</value>
+  </data>
+  <data name="Settings_AboutBody1" xml:space="preserve">
+    <value>Aplikasi Windows PC untuk menampilkan aksesori Nokia Bluetooth, dengan ubin baterai dan halaman setiap perangkat bergaya Pengaturan Windows 11.</value>
+  </data>
+  <data name="Settings_AboutBody2" xml:space="preserve">
+    <value>Penyimpanan lokal memakai SQLite. Antarmuka memakai WinUI 2, dengan gaya yang sama seperti Unison Beta. Notifikasi memakai ikon daftar setiap aksesori.</value>
+  </data>
+  <data name="Settings_AutoWizardDescription" xml:space="preserve">
+    <value>Saat aksesori yang kompatibel terhubung, aplikasi membuka wizard penyiapan.</value>
+  </data>
+  <data name="Settings_AutoWizardTitle" xml:space="preserve">
+    <value>Mulai Device Wizard secara otomatis</value>
+  </data>
+  <data name="Settings_BackgroundDescription" xml:space="preserve">
+    <value>Menjaga ekstensi desktop tetap mendengarkan gadget sehingga aplikasi dapat menampilkan notifikasi meskipun ditutup.</value>
+  </data>
+  <data name="Settings_BackgroundTitle" xml:space="preserve">
+    <value>Jalankan di latar belakang</value>
+  </data>
+  <data name="Settings_LanguageDescription" xml:space="preserve">
+    <value>Di PC aplikasi dimulai ulang untuk menerapkan bahasa. Di ponsel, notifikasi meminta untuk memulai ulang.</value>
+  </data>
+  <data name="Settings_LanguageRestartBody" xml:space="preserve">
+    <value>Tutup dan buka kembali Nokia Gadgets untuk menerapkan bahasa baru.</value>
+  </data>
+  <data name="Settings_LanguageRestartTitle" xml:space="preserve">
+    <value>Mulai ulang aplikasi</value>
+  </data>
+  <data name="Settings_LanguageSystem" xml:space="preserve">
+    <value>Bawaan sistem</value>
+  </data>
+  <data name="Settings_LanguageTitle" xml:space="preserve">
+    <value>Bahasa aplikasi</value>
+  </data>
+  <data name="Settings_Off" xml:space="preserve">
+    <value>Nonaktif</value>
+  </data>
+  <data name="Settings_On" xml:space="preserve">
+    <value>Aktif</value>
+  </data>
+  <data name="Settings_TileLocationPreviewDescription" xml:space="preserve">
+    <value>Pada ubin besar, nama memudar ke lokasi terakhir. Jika dimatikan, ubin hanya menampilkan nama dan status; peta tetap di Temukan.</value>
+  </data>
+  <data name="Settings_TileLocationPreviewTitle" xml:space="preserve">
+    <value>Lokasi di ubin</value>
+  </data>
+  <data name="Settings_Title" xml:space="preserve">
+    <value>PENGATURAN</value>
+  </data>
+  <data name="Settings_Version" xml:space="preserve">
+    <value>Versi {0}</value>
+  </data>
+  <data name="Shell_Devices" xml:space="preserve">
+    <value>Perangkat</value>
+  </data>
+  <data name="Shell_SearchPlaceholder" xml:space="preserve">
+    <value>Cari gadget</value>
+  </data>
+  <data name="Shell_Settings" xml:space="preserve">
+    <value>Pengaturan</value>
+  </data>
+  <data name="Status_Connected" xml:space="preserve">
+    <value>Terhubung</value>
+  </data>
+  <data name="Status_Disconnected" xml:space="preserve">
+    <value>Terputus</value>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>Sedang digunakan</value>
+  </data>
+  <data name="Toast_BatteryLow" xml:space="preserve">
+    <value>Baterai {0} lemah ({1}%). Segera isi daya.</value>
+  </data>
+  <data name="Toast_BatteryProgressStatus" xml:space="preserve">
+    <value>Baterai lemah. Segera isi daya.</value>
+  </data>
+  <data name="Toast_Connected" xml:space="preserve">
+    <value>{0} terhubung.</value>
+  </data>
+  <data name="Toast_Disconnected" xml:space="preserve">
+    <value>{0} terputus.</value>
+  </data>
+  <data name="Toast_LeftBehind" xml:space="preserve">
+    <value>Apakah {0} Anda tertinggal?</value>
+  </data>
+  <data name="Toast_MotionAlert" xml:space="preserve">
+    <value>{0} telah dipindahkan. Anda sebaiknya memeriksanya sekarang.</value>
+  </data>
+  <data name="Toast_TagRinging" xml:space="preserve">
+    <value>Berdering dari {0}.</value>
+  </data>
+  <data name="Wizard_BluetoothAccessory" xml:space="preserve">
+    <value>aksesori Bluetooth</value>
+  </data>
+  <data name="Wizard_ChargerDefaultName" xml:space="preserve">
+    <value>Pengisi daya nirkabel</value>
+  </data>
+  <data name="Wizard_ChargerGreeting" xml:space="preserve">
+    <value>Anda memiliki pengisi daya baru. Mari siapkan dan pelajari lebih lanjut sekarang.</value>
+  </data>
+  <data name="Wizard_ChargerTipConfigure" xml:space="preserve">
+    <value>Tips: sesuaikan pengaturan notifikasi lampu di Gadgets.</value>
+  </data>
+  <data name="Wizard_ChargerTipPulse" xml:space="preserve">
+    <value>Tips: Anda dapat mengatur pengisi daya agar berkedip saat baterai perangkat lemah.</value>
+  </data>
+  <data name="Wizard_ClassicGreeting" xml:space="preserve">
+    <value>Anda memasangkan dengan {0}.</value>
+  </data>
+  <data name="Wizard_Done" xml:space="preserve">
+    <value>Selesai</value>
+  </data>
+  <data name="Wizard_MySensor" xml:space="preserve">
+    <value>Sensor {0} saya</value>
+  </data>
+  <data name="Wizard_NameTip" xml:space="preserve">
+    <value>Mulailah dengan menamai sensor agar lebih mudah dikenali.</value>
+  </data>
+  <data name="Wizard_Next" xml:space="preserve">
+    <value>Berikutnya</value>
+  </data>
+  <data name="Wizard_Previous" xml:space="preserve">
+    <value>Sebelumnya</value>
+  </data>
+  <data name="Wizard_TagFindPhone" xml:space="preserve">
+    <value>Jika ponsel hilang, tekan tombol pada sensor untuk membantu menemukannya.</value>
+  </data>
+  <data name="Wizard_TagGreeting" xml:space="preserve">
+    <value>Anda memiliki Treasure Tag baru. Mari siapkan dan pelajari lebih lanjut.</value>
+  </data>
+  <data name="Wizard_TagIconTip" xml:space="preserve">
+    <value>Selanjutnya, pilih ikon untuk mewakili benda tempat sensor Anda terpasang.</value>
+  </data>
+  <data name="Wizard_TagLost" xml:space="preserve">
+    <value>Anda akan diberi tahu jika lupa sensor atau ponsel.</value>
+  </data>
+  <data name="Wizard_TagMiniLost" xml:space="preserve">
+    <value>Anda akan diberi tahu jika lupa sensor.</value>
+  </data>
+  <data name="Wizard_Title" xml:space="preserve">
+    <value>Perangkat baru ditemukan</value>
+  </data>
+  <data name="Notifications_TagAlertTitle" xml:space="preserve">
+    <value>Aktifkan peringatan tag untuk notifikasi</value>
+  </data>
+  <data name="Notifications_TagAlertDescription" xml:space="preserve">
+    <value>Mengaktifkan bunyi Treasure Tag untuk notifikasi Windows.</value>
+  </data>
+  <data name="Notifications_InclusionsTitle" xml:space="preserve">
+    <value>Aplikasi</value>
+  </data>
+  <data name="Notifications_InclusionsDescription" xml:space="preserve">
+    <value>Aplikasi dimulai dalam keadaan nonaktif. Aktifkan hanya yang harus membunyikan tag.</value>
+  </data>
+  <data name="Notifications_FocusTitle" xml:space="preserve">
+    <value>Ikuti mode Fokus</value>
+  </data>
+  <data name="Notifications_FocusDescription" xml:space="preserve">
+    <value>Jika aktif, aksesori tetap senyap selama Fokus atau Jam tenang Windows aktif.</value>
+  </data>
+  <data name="Device_InclusionHelp" xml:space="preserve">
+    <value>Aplikasi dalam daftar ini dimulai nonaktif. Aktifkan hanya yang harus membunyikan Treasure Tag.</value>
+  </data>
+  <data name="Device_InclusionAlert" xml:space="preserve">
+    <value>Bunyi</value>
+  </data>
+  <data name="Device_InclusionSilent" xml:space="preserve">
+    <value>Senyap</value>
+  </data>
+  <data name="Device_InclusionStatusAlerting" xml:space="preserve">
+    <value>Aplikasi ini membunyikan Treasure Tag.</value>
+  </data>
+  <data name="Device_InclusionStatusSilent" xml:space="preserve">
+    <value>Aplikasi ini tidak membunyikan Treasure Tag.</value>
+  </data>
+  <data name="Customize_QuietTime" xml:space="preserve">
+    <value>Quiet Time</value>
+  </data>
+  <data name="Customize_QuietTimeDescription" xml:space="preserve">
+    <value>Membisukan peringatan tag pada jam yang dijadwalkan.</value>
+  </data>
+  <data name="Customize_QuietTimeStart" xml:space="preserve">
+    <value>Mulai Quiet Time</value>
+  </data>
+  <data name="Customize_QuietTimeStartDescription" xml:space="preserve">
+    <value>Waktu saat Quiet Time dimulai.</value>
+  </data>
+  <data name="Customize_QuietTimeEnd" xml:space="preserve">
+    <value>Akhir Quiet Time</value>
+  </data>
+  <data name="Customize_QuietTimeEndDescription" xml:space="preserve">
+    <value>Waktu saat peringatan tag kembali aktif.</value>
+  </data>
+  <data name="Device_InclusionDisabledHelp" xml:space="preserve">
+    <value>Aktifkan peringatan tag untuk notifikasi agar dapat memilih aplikasi yang membunyikan Treasure Tag.</value>
+  </data>
+</root>

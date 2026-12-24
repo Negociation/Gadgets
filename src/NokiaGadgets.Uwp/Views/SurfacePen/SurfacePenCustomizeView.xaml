@@ -1,0 +1,22 @@
+<local:DeviceCustomizeView
+    x:Class="NokiaGadgets.Uwp.Views.SurfacePenCustomizeView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:NokiaGadgets.Uwp.Views"
+    xmlns:controls="using:NokiaGadgets.Uwp.Controls">
+    <StackPanel x:Name="OptionsPanel">
+        <controls:CustomizeOptionCard OptionId="accessory-name" />
+        <controls:CustomizeOptionCard OptionId="pen-pressure" />
+        <controls:ExpandableBox
+            x:Name="PressureAdvancedBox"
+            IconGlyph="&#xE9D2;"
+            IsExpanded="True"
+            Margin="0,0,0,12">
+            <Image
+                x:Name="PressureCurveImage"
+                Stretch="Uniform"
+                HorizontalAlignment="Stretch"
+                Margin="0,8,0,0" />
+        </controls:ExpandableBox>
+    </StackPanel>
+</local:DeviceCustomizeView>

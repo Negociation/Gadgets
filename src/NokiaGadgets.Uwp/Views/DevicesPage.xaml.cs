@@ -1,0 +1,446 @@
+using System;
+using Microsoft.Extensions.DependencyInjection;
+using NokiaGadgets.Core;
+using NokiaGadgets.Domain;
+using NokiaGadgets.Uwp.Helpers;
+using NokiaGadgets.Uwp.Services;
+using NokiaGadgets.Uwp.ViewModels;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Navigation;
+
+namespace NokiaGadgets.Uwp.Views
+{
+    public sealed partial class DevicesPage : Page
+    {
+        private readonly INavigator _navigator;
+        private readonly IDialogService _dialogs;
+        private readonly IDeviceOptionSettings _settings;
+        private readonly DispatcherTimer _locationRotationTimer;
+        private bool _ignoreNextClick;
+        private bool _usesList;
+        private double _listWidth;
+
+        public DevicesPage()
+        {
+            ViewModel = App.Services.GetRequiredService<DevicesViewModel>();
+            InitializeComponent();
+            DataContext = ViewModel;
+            _navigator = App.Services.GetRequiredService<INavigator>();
+            _dialogs = App.Services.GetRequiredService<IDialogService>();
+            _settings = App.Services.GetRequiredService<IDeviceOptionSettings>();
+            ConnectedDeviceList.ItemsSource = ViewModel.Tiles;
+            ConnectedDeviceRows.ItemsSource = ViewModel.Tiles;
+            _locationRotationTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(50)
+            };
+            _locationRotationTimer.Tick += LocationRotationTimer_Tick;
+        }
+
+        public DevicesViewModel ViewModel { get; }
+
+        protected override async void OnNavigatedTo(NavigationEventArgs e)
+        {
+            base.OnNavigatedTo(e);
+            ApplyListingLayout();
+            ViewModel.StartLiveUpdates();
+            await ViewModel.RefreshAsync();
+            var shell = FindShell();
+            if (shell != null)
+            {
+                ApplySearch(shell.GadgetSearchQuery);
+            }
+
+            ApplyListingLayout();
+            StartLocationRotation();
+        }
+
+        protected override void OnNavigatedFrom(NavigationEventArgs e)
+        {
+            StopLocationRotation();
+            ViewModel.StopLiveUpdates();
+            base.OnNavigatedFrom(e);
+        }
+
+        public void ApplySearch(string query)
+        {
+            ViewModel.ApplySearch(query);
+        }
+
+        private void Page_Loaded(object sender, RoutedEventArgs e)
+        {
+            ApplyListingLayout();
+            StartLocationRotation();
+        }
+
+        private void LocationRotationTimer_Tick(object sender, object e)
+        {
+            ViewModel.ApplyLocationRotation();
+        }
+
+        private void StartLocationRotation()
+        {
+            if (!_locationRotationTimer.IsEnabled)
+            {
+                _locationRotationTimer.Start();
+            }
+
+            ViewModel.ApplyLocationRotation();
+        }
+
+        private void StopLocationRotation()
+        {
+            _locationRotationTimer.Stop();
+        }
+
+        private void Page_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            ApplyListingLayout();
+        }
+
+        private void ApplyListingLayout()
+        {
+            var windowWidth = ActualWidth > 0
+                ? ActualWidth
+                : Window.Current == null ? 0 : Window.Current.Bounds.Width;
+            var screenPadding = ContentLayout.ResolveScreenHorizontalPadding(windowWidth);
+            ApplyListingHeader(windowWidth);
+            ContentColumn.Padding = new Thickness(
+                screenPadding,
+                ListingHeaderLayout.ResolveSectionTopMargin(windowWidth),
+                screenPadding,
+                0);
+            CenteredContent.Apply(this, ContentColumn, ContentLayout.ResolveCenteredContentPadding(windowWidth));
+            var listingContentPadding = ContentLayout.ResolveCenteredContentPadding(windowWidth);
+            ContentColumn.MaxWidth = ListingLayout.MaxTileContentWidth;
+            ContentColumn.Width = ContentLayout.ResolveListingWidth(ActualWidth - listingContentPadding);
+            var inset = ContentLayout.ResolveListingInset(ActualWidth);
+            var usesList = ListingLayout.UsesList(windowWidth, DevicePlatform.IsDesktop);
+            VisualStateManager.GoToState(this, usesList ? "ListListing" : "TileListing", false);
+            var listingPadding = usesList
+                ? new Thickness(inset, ListingLayout.ListPadding, inset, ListingLayout.ListPadding)
+                : new Thickness(inset, 0, inset, 24);
+            ConnectedDeviceList.Padding = listingPadding;
+            ConnectedDeviceRows.Padding = listingPadding;
+            ConnectedDeviceList.Visibility = usesList ? Visibility.Collapsed : Visibility.Visible;
+            ConnectedDeviceRows.Visibility = usesList ? Visibility.Visible : Visibility.Collapsed;
+            ApplyListingItemContainer(usesList);
+            ApplyListingWrap(usesList, inset);
+            var listWidth = usesList ? ResolveListItemWidth() : TileLayout.MaxSize;
+            _usesList = usesList;
+            _listWidth = listWidth;
+            ViewModel.ApplyListing(usesList, listWidth);
+        }
+
+        private void ApplyListingHeader(double windowWidth)
+        {
+            var height = ListingHeaderLayout.ResolveHeight(windowWidth);
+            var headerWidth = ListingHeader.ActualWidth > 0 ? ListingHeader.ActualWidth : ActualWidth;
+            ListingHeader.Height = height;
+            HeaderTitle.FontSize = ListingHeaderLayout.ResolveTitleSize(windowWidth);
+            HeaderDescription.FontSize = ListingHeaderLayout.ResolveDescriptionSize(windowWidth);
+            HeaderTitle.MaxWidth = ListingHeaderLayout.ResolveCopyMaxWidth(windowWidth, headerWidth);
+            HeaderDescription.MaxWidth = ListingHeaderLayout.ResolveCopyMaxWidth(windowWidth, headerWidth);
+            ApplyHeaderScrim(windowWidth, headerWidth);
+            var copyPadding = ListingHeaderLayout.ResolveCopyPadding(windowWidth);
+            HeaderCopy.Padding = new Thickness(copyPadding, 0, copyPadding, 0);
+            var centersCopy = ListingHeaderLayout.CentersCopy(windowWidth);
+            HeaderCopy.HorizontalAlignment = centersCopy
+                ? HorizontalAlignment.Center
+                : HorizontalAlignment.Left;
+            var copyAlignment = centersCopy ? TextAlignment.Center : TextAlignment.Left;
+            HeaderTitle.TextAlignment = copyAlignment;
+            HeaderDescription.TextAlignment = copyAlignment;
+            ListingHeader.Clip = new Windows.UI.Xaml.Media.RectangleGeometry
+            {
+                Rect = new Windows.Foundation.Rect(0, 0, headerWidth, height)
+            };
+        }
+
+        private void ApplyHeaderScrim(double windowWidth, double headerWidth)
+        {
+            var scrim = ListingHeaderLayout.ResolveScrim(windowWidth, headerWidth);
+            HeaderScrimHold.Offset = scrim.HoldOffset;
+            HeaderScrimHold.Color = Windows.UI.Color.FromArgb(scrim.HoldAlpha, 0x14, 0x14, 0x14);
+            HeaderScrimEnd.Color = Windows.UI.Color.FromArgb(scrim.EndAlpha, 0x14, 0x14, 0x14);
+        }
+
+        private void ApplyListingItemContainer(bool usesList)
+        {
+            ConnectedDeviceList.ItemContainerStyle = (Style)Resources["TileItemContainerStyle"];
+            if (usesList)
+            {
+                ConnectedDeviceRows.ItemContainerStyle = (Style)Resources["ListItemContainerStyle"];
+            }
+        }
+
+        private void ApplyListingWrap(bool usesList, double inset)
+        {
+            var wrap = FindItemsWrapGrid(ConnectedDeviceList);
+            if (wrap == null)
+            {
+                return;
+            }
+
+            if (usesList)
+            {
+                wrap.Orientation = Orientation.Vertical;
+                wrap.ItemWidth = ResolveListItemWidth();
+                wrap.ItemHeight = ListingLayout.ListItemSlotHeight;
+                return;
+            }
+
+            wrap.Orientation = Orientation.Horizontal;
+            wrap.MaximumRowsOrColumns = ListingLayout.MaxTileColumns;
+            wrap.ItemWidth = ListingLayout.TileSlotWidth;
+            wrap.ItemHeight = ListingLayout.TileSlotWidth;
+        }
+
+        private static ItemsWrapGrid FindItemsWrapGrid(DependencyObject root)
+        {
+            if (root == null)
+            {
+                return null;
+            }
+
+            var count = Windows.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root);
+            for (var i = 0; i < count; i++)
+            {
+                var child = Windows.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
+                var wrap = child as ItemsWrapGrid;
+                if (wrap != null)
+                {
+                    return wrap;
+                }
+
+                var nested = FindItemsWrapGrid(child);
+                if (nested != null)
+                {
+                    return nested;
+                }
+            }
+
+            return null;
+        }
+
+        private static ScrollViewer FindScrollViewer(DependencyObject root)
+        {
+            if (root == null)
+            {
+                return null;
+            }
+
+            var count = Windows.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root);
+            for (var i = 0; i < count; i++)
+            {
+                var child = Windows.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
+                var scroll = child as ScrollViewer;
+                if (scroll != null)
+                {
+                    return scroll;
+                }
+
+                var nested = FindScrollViewer(child);
+                if (nested != null)
+                {
+                    return nested;
+                }
+            }
+
+            return null;
+        }
+
+        private async void ConnectedDeviceList_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            if (_ignoreNextClick)
+            {
+                _ignoreNextClick = false;
+                return;
+            }
+
+            await ViewModel.OpenTileAsync(e.ClickedItem as DeviceTileViewModel);
+        }
+
+        private void Tile_PointerEntered(object sender, PointerRoutedEventArgs e)
+        {
+            SetOverflow(sender, Visibility.Visible);
+        }
+
+        private void Tile_PointerExited(object sender, PointerRoutedEventArgs e)
+        {
+            SetOverflow(sender, Visibility.Collapsed);
+        }
+
+        private void Tile_Holding(object sender, HoldingRoutedEventArgs e)
+        {
+            ShowMenu(sender as FrameworkElement);
+        }
+
+        private void Tile_RightTapped(object sender, RightTappedRoutedEventArgs e)
+        {
+            ShowMenu(sender as FrameworkElement);
+        }
+
+        private void OverflowButton_Click(object sender, RoutedEventArgs e)
+        {
+            _ignoreNextClick = true;
+            ShowMenu(sender as FrameworkElement);
+        }
+
+        private static void SetOverflow(object sender, Visibility visibility)
+        {
+            var tile = FindTile(sender);
+            if (tile == null || tile.IsAddDevice)
+            {
+                return;
+            }
+
+            if (tile.UsesList)
+            {
+                visibility = Visibility.Visible;
+            }
+
+            tile.OverflowVisibility = visibility;
+        }
+
+        private void ShowMenu(FrameworkElement element)
+        {
+            var tile = FindTile(element);
+            if (tile == null || tile.IsAddDevice)
+            {
+                return;
+            }
+
+            _ = ShowMenuAsync(element, tile);
+        }
+
+        private async System.Threading.Tasks.Task ShowMenuAsync(FrameworkElement element, DeviceTileViewModel tile)
+        {
+            var isNfc = NokiaNfcUriParser.IsNfcDeviceId(tile.BluetoothAddress);
+            var isWired = GenericAudioDiscovery.IsWiredIdentity(tile.BluetoothAddress)
+                || tile.Kind == AccessoryKind.GenericAudioWired;
+            var pinned = await ViewModel.IsPinnedAsync(tile.BluetoothAddress);
+            var menu = new MenuFlyout();
+            foreach (var action in DeviceContextMenu.ActionsFor(
+                tile.IsConnected,
+                showsConnection: !isNfc && !isWired,
+                showsWizard: !isNfc,
+                isPinned: pinned))
+            {
+                var item = new MenuFlyoutItem
+                {
+                    Text = TitleFor(action.Id),
+                    Icon = CreateMenuIcon(action.Glyph)
+                };
+                item.Click += async (s, args) => await RunMenuActionAsync(action.Id, tile);
+                menu.Items.Add(item);
+            }
+
+            menu.Closed += (s, args) => _ignoreNextClick = false;
+            menu.ShowAt(element);
+        }
+
+        private async System.Threading.Tasks.Task RunMenuActionAsync(string actionId, DeviceTileViewModel tile)
+        {
+            switch (actionId)
+            {
+                case DeviceContextMenu.ConnectId:
+                    await ViewModel.ConnectAsync(tile);
+                    return;
+                case DeviceContextMenu.DisconnectId:
+                    await ViewModel.DisconnectAsync(tile);
+                    return;
+                case DeviceContextMenu.PinId:
+                case DeviceContextMenu.UnpinId:
+                    await ViewModel.TogglePinAsync(tile);
+                    return;
+                case DeviceContextMenu.WizardId:
+                    ViewModel.OpenWizard(tile);
+                    return;
+                case DeviceContextMenu.DetailsId:
+                    await _dialogs.ShowDeviceDetailsAsync(new DeviceListingDetailsViewModel(tile, _settings));
+                    return;
+                case DeviceContextMenu.RemoveId:
+                    await ConfirmRemoveAsync(tile);
+                    return;
+            }
+        }
+
+        private static string TitleFor(string actionId)
+        {
+            switch (actionId)
+            {
+                case DeviceContextMenu.ConnectId:
+                    return UiDeviceCopy.ActionTitle(DeviceUseAction.Connect);
+                case DeviceContextMenu.DisconnectId:
+                    return UiDeviceCopy.ActionTitle(DeviceUseAction.Disconnect);
+                case DeviceContextMenu.PinId:
+                    return UiCopy.Get(UiStringKeys.ListingPin);
+                case DeviceContextMenu.UnpinId:
+                    return UiCopy.Get(UiStringKeys.ListingUnpin);
+                case DeviceContextMenu.WizardId:
+                    return UiCopy.Get(UiStringKeys.ListingWizard);
+                case DeviceContextMenu.DetailsId:
+                    return UiCopy.Get(UiStringKeys.ListingDetails);
+                default:
+                    return UiCopy.Get(UiStringKeys.ListingRemoveDevice);
+            }
+        }
+
+        private static FontIcon CreateMenuIcon(string glyph)
+        {
+            return new FontIcon
+            {
+                Glyph = glyph,
+                FontFamily = (FontFamily)Application.Current.Resources["IconFont"]
+            };
+        }
+
+        private async System.Threading.Tasks.Task ConfirmRemoveAsync(DeviceTileViewModel tile)
+        {
+            var dialog = new ContentDialog
+            {
+                Title = UiCopy.Get(UiStringKeys.ListingRemoveTitle),
+                Content = UiCopy.Format(UiStringKeys.ListingRemoveBody, tile.DisplayName),
+                PrimaryButtonText = UiCopy.Get(UiStringKeys.ListingRemove),
+                CloseButtonText = UiCopy.Get(UiStringKeys.ListingCancel)
+            };
+            if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+            {
+                return;
+            }
+
+            await ViewModel.RemoveAsync(tile);
+        }
+
+        private static DeviceTileViewModel FindTile(object sender)
+        {
+            var element = sender as FrameworkElement;
+            return element == null ? null : element.DataContext as DeviceTileViewModel;
+        }
+
+        private double ResolveListItemWidth()
+        {
+            var listing = ConnectedDeviceRows.Visibility == Visibility.Visible
+                ? (FrameworkElement)ConnectedDeviceRows
+                : ConnectedDeviceList;
+            var scroll = FindScrollViewer(listing);
+            var width = scroll != null && scroll.ViewportWidth > 0
+                ? scroll.ViewportWidth
+                : listing.ActualWidth > 0 ? listing.ActualWidth : ActualWidth;
+            var padding = ConnectedDeviceRows.Visibility == Visibility.Visible
+                ? ConnectedDeviceRows.Padding
+                : ConnectedDeviceList.Padding;
+            return Math.Max(0, width - padding.Left - padding.Right);
+        }
+
+        private static ShellPage FindShell()
+        {
+            var root = Window.Current == null ? null : Window.Current.Content as Frame;
+            return root == null ? null : root.Content as ShellPage;
+        }
+    }
+}

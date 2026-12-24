@@ -1,0 +1,263 @@
+<Page
+    x:Class="NokiaGadgets.Uwp.Views.DeviceWizardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Transparent"
+    Loaded="Page_Loaded"
+    SizeChanged="Page_SizeChanged">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid
+            x:Name="WizardTitleBar"
+            Grid.Row="0"
+            Padding="8,0,0,0">
+            <Grid
+                x:Name="TitleBarDragRegion"
+                Background="Transparent" />
+            <Button
+                x:Name="TitleBarBackButton"
+                Width="40"
+                Height="32"
+                Padding="0"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                Background="Transparent"
+                BorderThickness="0"
+                Click="TitleBarBackButton_Click">
+                <TextBlock
+                    x:Name="TitleBarBackIcon"
+                    Text="&#xE72B;"
+                    FontFamily="{StaticResource IconFont}"
+                    FontSize="16"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center" />
+            </Button>
+        </Grid>
+
+        <Grid Grid.Row="1">
+        <Grid x:Name="CompactLayout" Padding="32,24,32,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <ScrollViewer
+                x:Name="CompactContentScroll"
+                Grid.Row="0"
+                Grid.RowSpan="2"
+                VerticalScrollBarVisibility="Auto"
+                VerticalScrollMode="Enabled"
+                HorizontalScrollBarVisibility="Disabled"
+                HorizontalScrollMode="Disabled"
+                SizeChanged="WizardScroll_SizeChanged">
+                <Grid x:Name="CompactContentHost">
+                    <StackPanel VerticalAlignment="Center">
+                        <StackPanel x:Name="CompactHeader">
+                            <TextBlock
+                                x:Name="CompactTitle"
+                                FontSize="32"
+                                FontWeight="Bold"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="CompactGreeting"
+                                FontSize="16"
+                                TextWrapping="Wrap"
+                                Margin="0,12,0,0"
+                                Opacity="0.9" />
+                        </StackPanel>
+                        <Image
+                            x:Name="CompactImage"
+                            MaxWidth="360"
+                            MaxHeight="360"
+                            Stretch="Uniform"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Margin="0,16,0,16" />
+                        <ProgressRing
+                            x:Name="CompactBusyBelowRing"
+                            Width="50"
+                            Height="50"
+                            Foreground="White"
+                            IsActive="False"
+                            HorizontalAlignment="Center"
+                            Visibility="Collapsed"
+                            Margin="0,8,0,0" />
+                        <TextBlock
+                            x:Name="CompactTip"
+                            FontSize="18"
+                            TextWrapping="Wrap"
+                            TextAlignment="Center" />
+                        <TextBox
+                            x:Name="CompactNameBox"
+                            MaxLength="40"
+                            Margin="0,16,0,0"
+                            HorizontalAlignment="Stretch"
+                            LostFocus="NameBox_LostFocus" />
+                        <Border
+                            x:Name="CompactIconPickerHost"
+                            x:Load="False"
+                            Visibility="Collapsed"
+                            Background="Transparent"
+                            CornerRadius="3"
+                            Padding="12"
+                            Margin="0,16,0,0"
+                            HorizontalAlignment="Stretch">
+                            <Grid x:Name="CompactIconGrid" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+
+            <Grid x:Name="CompactButtonRow" Grid.Row="2" Margin="0,16,0,0">
+                <Button
+                    x:Name="CompactBackButton"
+                    x:Uid="Uid_Wizard_Previous"
+                    Content="Anterior"
+                    HorizontalAlignment="Left"
+                    MinWidth="120"
+                    Click="BackButton_Click" />
+                <Button
+                    x:Name="CompactNextButton"
+                    HorizontalAlignment="Right"
+                    MinWidth="120"
+                    Click="NextButton_Click" />
+            </Grid>
+
+            <Grid
+                x:Name="CompactBusyRightHost"
+                Grid.RowSpan="3"
+                Visibility="Collapsed"
+                IsHitTestVisible="True"
+                Canvas.ZIndex="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ProgressRing
+                    x:Name="CompactBusyRightRing"
+                    Grid.Column="1"
+                    Width="50"
+                    Height="50"
+                    Foreground="White"
+                    IsActive="False"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center" />
+            </Grid>
+        </Grid>
+
+        <Grid x:Name="ExtendedLayout" Visibility="Collapsed" Padding="40,24,40,24">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Image
+                x:Name="ExtendedImage"
+                Grid.Column="0"
+                Stretch="Uniform"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Margin="0,0,24,0"
+                SizeChanged="ExtendedImage_SizeChanged" />
+
+            <Grid x:Name="ExtendedFormPanel" Grid.Column="1">
+                <ScrollViewer
+                    x:Name="ExtendedFormScroll"
+                    VerticalScrollBarVisibility="Auto"
+                    VerticalScrollMode="Enabled"
+                    HorizontalScrollBarVisibility="Disabled"
+                    HorizontalScrollMode="Disabled"
+                    SizeChanged="WizardScroll_SizeChanged">
+                    <Grid x:Name="ExtendedFormHost">
+                        <Grid
+                            x:Name="ExtendedTextPanel"
+                            VerticalAlignment="Top"
+                            Margin="24,0,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock
+                                x:Name="ExtendedTitle"
+                                FontSize="36"
+                                FontWeight="Bold"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                x:Name="ExtendedGreeting"
+                                Grid.Row="1"
+                                FontSize="18"
+                                TextWrapping="Wrap"
+                                Margin="0,16,0,0"
+                                Opacity="0.9" />
+                            <TextBlock
+                                x:Name="ExtendedTip"
+                                Grid.Row="2"
+                                FontSize="18"
+                                TextWrapping="Wrap"
+                                Margin="0,24,0,0" />
+                            <TextBox
+                                x:Name="ExtendedNameBox"
+                                Grid.Row="3"
+                                MaxLength="40"
+                                Margin="0,16,0,0"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Top"
+                                LostFocus="NameBox_LostFocus" />
+                            <Border
+                                x:Name="ExtendedIconPickerHost"
+                                x:Load="False"
+                                Grid.Row="4"
+                                Visibility="Collapsed"
+                                Background="#33FFFFFF"
+                                CornerRadius="3"
+                                Padding="12"
+                                Margin="0,16,0,0"
+                                HorizontalAlignment="Stretch"
+                                VerticalAlignment="Top">
+                                <Grid x:Name="ExtendedIconGrid" />
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </ScrollViewer>
+                <ProgressRing
+                    x:Name="ExtendedBusyRing"
+                    Width="50"
+                    Height="50"
+                    Foreground="White"
+                    IsActive="False"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed" />
+            </Grid>
+
+            <Grid x:Name="ExtendedButtonRow" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,24,0,0" Canvas.ZIndex="1">
+                <Button
+                    x:Name="ExtendedBackButton"
+                    x:Uid="Uid_Wizard_Previous"
+                    Content="Anterior"
+                    HorizontalAlignment="Left"
+                    MinWidth="120"
+                    Click="BackButton_Click" />
+                <Button
+                    x:Name="ExtendedNextButton"
+                    HorizontalAlignment="Right"
+                    MinWidth="120"
+                    Click="NextButton_Click" />
+            </Grid>
+        </Grid>
+        </Grid>
+    </Grid>
+</Page>

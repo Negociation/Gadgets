@@ -1,0 +1,51 @@
+<Page
+    x:Class="NokiaGadgets.Uwp.Views.PreWizardPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="Black"
+    Loaded="Page_Loaded">
+
+    <Grid x:Name="PreWizardRoot" Background="Black">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid
+            x:Name="TitleBarDragRegion"
+            Grid.Row="0"
+            Background="Transparent" />
+
+        <ScrollViewer
+            x:Name="LandingScroll"
+            Grid.Row="1"
+            VerticalScrollBarVisibility="Auto"
+            VerticalScrollMode="Enabled"
+            HorizontalScrollBarVisibility="Disabled"
+            HorizontalScrollMode="Disabled"
+            SizeChanged="LandingScroll_SizeChanged">
+            <Grid x:Name="LandingHost">
+                <StackPanel
+                    x:Name="LandingStack"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                    <Image
+                        x:Name="LandingImage"
+                        Source="ms-appx:///Assets/Oobe/Landing_EmptyState.png"
+                        MaxWidth="520"
+                        MaxHeight="420"
+                        Stretch="Uniform"
+                        HorizontalAlignment="Center" />
+                    <ProgressRing
+                        x:Name="LandingRing"
+                        Width="50"
+                        Height="50"
+                        Foreground="White"
+                        IsActive="True"
+                        HorizontalAlignment="Center"
+                        Margin="0,24,0,0" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Page>

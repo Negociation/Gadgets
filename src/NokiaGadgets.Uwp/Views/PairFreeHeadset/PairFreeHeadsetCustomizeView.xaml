@@ -1,0 +1,11 @@
+<local:DeviceCustomizeView
+    x:Class="NokiaGadgets.Uwp.Views.PairFreeHeadsetCustomizeView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:NokiaGadgets.Uwp.Views"
+    xmlns:controls="using:NokiaGadgets.Uwp.Controls">
+    <StackPanel x:Name="OptionsPanel">
+        <controls:CustomizeOptionCard OptionId="accessory-name" />
+        <controls:CustomizeOptionCard OptionId="pairfree-status" />
+    </StackPanel>
+</local:DeviceCustomizeView>

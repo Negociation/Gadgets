@@ -1,0 +1,645 @@
+<Page
+    x:Class="NokiaGadgets.Uwp.Views.DeviceDetailPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:NokiaGadgets.Uwp.Controls"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+    xmlns:toolkit="using:Microsoft.Toolkit.Uwp.UI.Controls"
+    Background="Transparent"
+    SizeChanged="Page_SizeChanged">
+
+    <Page.Resources>
+        <DataTemplate x:Key="OptionOverviewTemplate">
+            <Border
+                Background="{ThemeResource SettingsSurfaceBrush}"
+                CornerRadius="3"
+                MinHeight="64"
+                Padding="16,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        Text="{Binding Title}"
+                        FontSize="16"
+                        FontWeight="SemiBold" />
+                    <TextBlock
+                        Grid.Row="1"
+                        Text="{Binding Description}"
+                        Opacity="0.7"
+                        TextWrapping="Wrap"
+                        Margin="0,4,12,0"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        Grid.RowSpan="2"
+                        Grid.Column="1"
+                        Text="&#xE76C;"
+                        FontFamily="Segoe MDL2 Assets"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Opacity="0.7"
+                        Margin="12,0,0,0"
+                        Visibility="{Binding ChevronVisibility}" />
+                    <Button
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Margin="12,0,0,0"
+                        IsEnabled="{Binding ConnectEnabled}"
+                        Visibility="{Binding ConnectVisibility}"
+                        Click="InlineConnectButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock
+                                Text="{Binding ActionGlyph}"
+                                FontFamily="Segoe MDL2 Assets"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                Text="{Binding ActionTitle}"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <controls:LabeledToggleSwitch
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                        Margin="12,0,0,0"
+                        IsOn="{Binding IsPinned, Mode=TwoWay}"
+                        Visibility="{Binding PinVisibility}"
+                        Toggled="InlinePinToggle_Toggled" />
+                    <Button
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Margin="12,0,0,0"
+                        Background="#ED6950"
+                        Foreground="White"
+                        BorderBrush="#ED6950"
+                        IsEnabled="{Binding PlayEnabled}"
+                        Visibility="{Binding PlayVisibility}"
+                        Click="InlinePlayAlertButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock
+                                Text="{Binding ActionGlyph}"
+                                FontFamily="Segoe MDL2 Assets"
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                Text="{Binding ActionTitle}"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="ChargingOverviewTemplate">
+            <Border
+                Background="{ThemeResource SettingsSurfaceBrush}"
+                CornerRadius="3"
+                Padding="20,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Width="88" Height="88" VerticalAlignment="Center">
+                        <muxc:ProgressRing
+                            Width="88"
+                            Height="88"
+                            Minimum="0"
+                            Maximum="100"
+                            Value="{Binding BatteryPercentValue}"
+                            IsActive="True"
+                            IsIndeterminate="False" />
+                        <TextBlock
+                            Text="{Binding PercentText}"
+                            FontSize="20"
+                            FontWeight="SemiBold"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock
+                                Text="{Binding StatusGlyph}"
+                                FontFamily="Segoe MDL2 Assets"
+                                FontSize="20"
+                                Margin="0,0,10,0"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                Text="{Binding StatusText}"
+                                FontSize="16"
+                                FontWeight="SemiBold"
+                                TextWrapping="Wrap"
+                                VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel
+                        Grid.Row="1"
+                        Grid.ColumnSpan="2"
+                        Margin="0,16,0,0"
+                        Visibility="{Binding DurationVisibility}">
+                        <TextBlock Text="{Binding DurationText}" FontSize="22" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding DurationHelpText}" Opacity="0.7" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="SettingsLaunchOverviewTemplate">
+            <Border
+                Background="{ThemeResource SettingsSurfaceBrush}"
+                CornerRadius="3"
+                MinHeight="64"
+                Padding="16,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        Text="&#xE713;"
+                        FontFamily="{StaticResource IconFont}"
+                        FontSize="20"
+                        VerticalAlignment="Center"
+                        Margin="0,0,16,0"
+                        Opacity="0.9" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock
+                            Text="{Binding Title}"
+                            FontSize="16"
+                            FontWeight="SemiBold" />
+                        <TextBlock
+                            Text="{Binding Description}"
+                            Opacity="0.7"
+                            TextWrapping="Wrap"
+                            Margin="0,4,12,0" />
+                    </StackPanel>
+                    <TextBlock
+                        Grid.Column="2"
+                        Text="{Binding ActionGlyph}"
+                        FontFamily="{StaticResource IconFont}"
+                        FontSize="16"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center"
+                        Opacity="0.7"
+                        Margin="12,0,0,0" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="CategoryHeaderTemplate">
+            <TextBlock
+                Text="{Binding Title}"
+                FontSize="20"
+                FontWeight="SemiLight"
+                Margin="4,16,0,8" />
+        </DataTemplate>
+        <DataTemplate x:Key="NotificationChoiceTemplate">
+            <controls:NotificationChoiceOption ChoiceChanged="NotificationChoice_Changed" />
+        </DataTemplate>
+        <DataTemplate x:Key="NotificationToggleTemplate">
+            <controls:NotificationToggleOption Toggled="NotificationToggle_Toggled" />
+        </DataTemplate>
+        <DataTemplate x:Key="NotificationNavigateTemplate">
+            <controls:NotificationNavigateOption />
+        </DataTemplate>
+        <DataTemplate x:Key="RelatedSupportTemplate">
+            <controls:RelatedSupportSection ExpandedChanged="RelatedSupportSection_ExpandedChanged" />
+        </DataTemplate>
+        <controls:DeviceOverviewTemplateSelector
+            x:Key="DeviceOverviewSelector"
+            OptionTemplate="{StaticResource OptionOverviewTemplate}"
+            ChargingTemplate="{StaticResource ChargingOverviewTemplate}"
+            SettingsLaunchTemplate="{StaticResource SettingsLaunchOverviewTemplate}"
+            CategoryTemplate="{StaticResource CategoryHeaderTemplate}"
+            NotificationChoiceTemplate="{StaticResource NotificationChoiceTemplate}"
+            NotificationToggleTemplate="{StaticResource NotificationToggleTemplate}"
+            NotificationNavigateTemplate="{StaticResource NotificationNavigateTemplate}"
+            RelatedSupportTemplate="{StaticResource RelatedSupportTemplate}" />
+    </Page.Resources>
+
+    <Grid x:Name="DetailRoot" Padding="0,0,0,24">
+        <Grid>
+                <ScrollViewer
+                    x:Name="OverviewPane"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollMode="Disabled"
+                    VerticalScrollMode="Enabled"
+                    ViewChanged="OverviewPane_ViewChanged">
+                    <Grid
+                        x:Name="ContentColumn"
+                        HorizontalAlignment="Center"
+                        MaxWidth="800">
+                    <StackPanel x:Name="OverviewContent">
+                        <StackPanel x:Name="HeroBlock">
+                        <Grid
+                            x:Name="HeroIconHost"
+                            Width="128"
+                            Height="128"
+                            HorizontalAlignment="Center"
+                            Margin="0,28,0,16">
+                            <Image
+                                x:Name="HeroIcon"
+                                Width="128"
+                                Height="128"
+                                Stretch="Uniform"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+                            <Image
+                                x:Name="HeroOverlayIcon"
+                                Width="30"
+                                Height="30"
+                                Stretch="Uniform"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed" />
+                        </Grid>
+                        <TextBlock
+                            x:Name="HeroName"
+                            FontSize="28"
+                            FontWeight="SemiBold"
+                            TextAlignment="Center" />
+                        <ProgressBar
+                            x:Name="HeroProgress"
+                            IsIndeterminate="True"
+                            Margin="0,16,0,8"
+                            Visibility="Visible" />
+                        <StackPanel x:Name="HeroDetails" Visibility="Collapsed">
+                        <StackPanel
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            Margin="0,12,0,8">
+                            <TextBlock
+                                x:Name="ConnectionIcon"
+                                Text="&#xE73E;"
+                                FontFamily="Segoe MDL2 Assets"
+                                Foreground="#2E7D32"
+                                Margin="0,0,12,0"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                x:Name="BluetoothIcon"
+                                Text="&#xE702;"
+                                FontFamily="Segoe MDL2 Assets"
+                                Margin="0,0,12,0"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                x:Name="AudioIcon"
+                                Text="&#xE767;"
+                                FontFamily="Segoe MDL2 Assets"
+                                Margin="0,0,12,0"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed" />
+                            <TextBlock
+                                x:Name="MicrophoneIcon"
+                                Text="&#xE720;"
+                                FontFamily="Segoe MDL2 Assets"
+                                Margin="0,0,12,0"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed" />
+                            <TextBlock
+                                x:Name="MuteIcon"
+                                FontFamily="Segoe MDL2 Assets"
+                                Margin="0,0,12,0"
+                                VerticalAlignment="Center"
+                                Visibility="Collapsed" />
+                            <TextBlock
+                                x:Name="BatteryIcon"
+                                FontFamily="{StaticResource IconFont}"
+                                FontSize="22"
+                                Margin="0,0,6,0"
+                                VerticalAlignment="Center" />
+                            <TextBlock
+                                x:Name="BatteryValue"
+                                FontSize="16"
+                                VerticalAlignment="Center"
+                                Margin="0,0,12,0" />
+                        </StackPanel>
+                        <TextBlock
+                            x:Name="HeroTransport"
+                            TextAlignment="Center"
+                            Opacity="0.75"
+                            Margin="0,0,0,8" />
+                        <TextBlock
+                            x:Name="HeroInUse"
+                            x:Uid="Uid_Device_InUse"
+                            Text="Em Uso"
+                            TextAlignment="Center"
+                            FontWeight="SemiBold"
+                            Margin="0,0,0,8"
+                            Visibility="Collapsed" />
+                        <TextBlock
+                            x:Name="HeroSerial"
+                            TextAlignment="Center"
+                            Opacity="0.75"
+                            Margin="0,0,0,8"
+                            Visibility="Collapsed" />
+                        <TextBlock
+                            x:Name="HeroFirmware"
+                            TextAlignment="Center"
+                            Opacity="0.75"
+                            Margin="0,0,0,8"
+                            Visibility="Collapsed" />
+                        <TextBlock
+                            x:Name="HeroSoftware"
+                            TextAlignment="Center"
+                            Opacity="0.75"
+                            Margin="0,0,0,8"
+                            Visibility="Collapsed" />
+                        <TextBlock
+                            x:Name="HeroBatteryHealth"
+                            TextAlignment="Center"
+                            Opacity="0.75"
+                            Margin="0,0,0,32"
+                            Visibility="Collapsed" />
+                        </StackPanel>
+                        </StackPanel>
+
+                        <ListView
+                            x:Name="OptionList"
+                            Margin="0,40,0,0"
+                            VerticalAlignment="Top"
+                            IsItemClickEnabled="True"
+                            ItemClick="OptionList_ItemClick"
+                            ItemTemplateSelector="{StaticResource DeviceOverviewSelector}"
+                            SelectionMode="None"
+                            ScrollViewer.VerticalScrollMode="Disabled"
+                            ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                            ScrollViewer.HorizontalScrollMode="Disabled">
+                            <ListView.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel />
+                                </ItemsPanelTemplate>
+                            </ListView.ItemsPanel>
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Margin" Value="0,0,0,8" />
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="Background" Value="Transparent" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                        </ListView>
+                        <TextBlock
+                            x:Name="InlineActionStatus"
+                            TextWrapping="Wrap"
+                            Opacity="0.8"
+                            Margin="4,8,0,0" />
+                    </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+
+                <Grid x:Name="SectionPane" Visibility="Collapsed">
+                    <ScrollViewer
+                        x:Name="SectionScroll"
+                        HorizontalScrollBarVisibility="Disabled"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollMode="Disabled"
+                        VerticalScrollMode="Enabled">
+                        <Grid
+                            x:Name="SectionColumn"
+                            HorizontalAlignment="Center"
+                            MaxWidth="800">
+                        <StackPanel x:Name="SectionContent">
+                            <TextBlock x:Name="SectionTitle" FontSize="24" FontWeight="SemiLight" Margin="0,0,0,16" />
+                            <StackPanel x:Name="FindSection" Visibility="Collapsed">
+                                <TextBlock x:Name="FindStatusText" TextWrapping="Wrap" Margin="0,0,0,12" />
+                                <StackPanel x:Name="FindLocationPanel" Visibility="Collapsed" Margin="0,0,0,16">
+                                    <Border
+                                        x:Name="FindLocationMap"
+                                        x:Load="False"
+                                        CornerRadius="3"
+                                        Background="#FF2A2A2A"
+                                        HorizontalAlignment="Stretch"
+                                        Height="200"
+                                        SizeChanged="FindLocationMap_SizeChanged"
+                                        Tapped="FindLocationMap_Tapped">
+                                        <Grid>
+                                            <Canvas
+                                                x:Name="FindLocationTiles"
+                                                Height="200"
+                                                HorizontalAlignment="Stretch" />
+                                            <TextBlock
+                                                x:Name="FindLocationAttribution"
+                                                Text="© OpenStreetMap"
+                                                FontSize="10"
+                                                Opacity="0.75"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Bottom"
+                                                Margin="0,0,6,4"
+                                                IsHitTestVisible="False" />
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock
+                                        x:Name="FindLocationCaption"
+                                        Opacity="0.7"
+                                        FontSize="12"
+                                        Margin="0,10,0,0" />
+                                    <TextBlock
+                                        x:Name="FindLocationPlace"
+                                        FontSize="16"
+                                        FontWeight="SemiBold"
+                                        TextWrapping="WrapWholeWords"
+                                        Margin="0,4,0,0" />
+                                </StackPanel>
+                                <Border
+                                    x:Name="FindPlaySoundPanel"
+                                    Background="{ThemeResource SettingsSurfaceBrush}"
+                                    CornerRadius="3"
+                                    MinHeight="64"
+                                    Padding="16,12"
+                                    Margin="0,0,0,12"
+                                    Visibility="Collapsed">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock
+                                            x:Name="FindPlaySoundTitle"
+                                            FontSize="16"
+                                            FontWeight="SemiBold" />
+                                        <TextBlock
+                                            x:Name="FindPlaySoundDescription"
+                                            Grid.Row="1"
+                                            Opacity="0.7"
+                                            TextWrapping="Wrap"
+                                            Margin="0,4,12,0"
+                                            VerticalAlignment="Center" />
+                                        <Button
+                                            x:Name="FindPlaySoundButton"
+                                            Grid.Row="1"
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Margin="12,0,0,0"
+                                            Background="#ED6950"
+                                            Foreground="White"
+                                            BorderBrush="#ED6950"
+                                            Click="FindPlaySoundButton_Click" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel x:Name="FindActionsPanel" />
+                                <TextBlock x:Name="FindEmptyText" x:Uid="Uid_Device_FindEmpty" Text="Este aparelho não tem comando de alerta." Opacity="0.7" Visibility="Collapsed" />
+                                <TextBlock x:Name="FindStatusMessage" TextWrapping="Wrap" Opacity="0.8" Margin="0,8,0,0" />
+                            </StackPanel>
+                            <StackPanel x:Name="CustomizeSection" Visibility="Collapsed">
+                                <muxc:InfoBar
+                                    x:Name="CustomizeButtonHint"
+                                    IsOpen="False"
+                                    IsClosable="True"
+                                    Severity="Informational"
+                                    Margin="0,0,0,12"
+                                    Background="#ED6950"
+                                    Foreground="White" />
+                                <ContentControl x:Name="FamilyCustomizeHost" HorizontalContentAlignment="Stretch" />
+                                <TextBlock x:Name="CustomizeStatusMessage" TextWrapping="Wrap" Opacity="0.8" Margin="0,8,0,0" />
+                            </StackPanel>
+                            <StackPanel x:Name="QuietZoneSection" Visibility="Collapsed">
+                                <TextBlock
+                                    x:Name="QuietZoneHelpText"
+                                    TextWrapping="Wrap"
+                                    Opacity="0.75"
+                                    Margin="0,0,0,12" />
+                                <TextBlock x:Name="QuietZoneStatusText" TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,12" />
+                                <StackPanel x:Name="QuietZonePanel" />
+                                <Button
+                                    x:Name="QuietZoneAddButton"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,8,0,0"
+                                    Click="QuietZoneAddButton_Click" />
+                            </StackPanel>
+                            <StackPanel x:Name="AddQuietZoneSection" Visibility="Collapsed">
+                                <TextBlock
+                                    x:Name="AddQuietZoneHelpText"
+                                    TextWrapping="Wrap"
+                                    Opacity="0.75"
+                                    Margin="0,0,0,12" />
+                                <ProgressBar
+                                    x:Name="AddQuietZoneProgress"
+                                    IsIndeterminate="True"
+                                    Height="4"
+                                    Margin="0,0,0,12"
+                                    Visibility="Collapsed" />
+                                <TextBlock x:Name="AddQuietZoneStatusText" TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,12" />
+                                <StackPanel x:Name="AddQuietZonePanel" />
+                                <HyperlinkButton
+                                    x:Name="AddQuietZoneWifiSettingsLink"
+                                    Margin="0,8,0,12"
+                                    Click="AddQuietZoneWifiSettingsLink_Click" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button
+                                        x:Name="AddQuietZoneOkButton"
+                                        Margin="0,0,8,0"
+                                        Click="AddQuietZoneOkButton_Click" />
+                                    <Button
+                                        x:Name="AddQuietZoneCancelButton"
+                                        Click="AddQuietZoneCancelButton_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel x:Name="ExclusionSection" Visibility="Collapsed">
+                                <TextBlock
+                                    x:Name="ExclusionHelpText"
+                                    x:Uid="Uid_Device_ExclusionHelp"
+                                    Text="Os aplicativos desta lista não farão o DT-903 piscar. O Monitor envia o ID e, quando o Windows permitir, o nome do aplicativo."
+                                    TextWrapping="Wrap"
+                                    Opacity="0.75"
+                                    Margin="0,0,0,12" />
+                                <TextBlock x:Name="ExclusionStatusText" TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,12" />
+                                <AutoSuggestBox
+                                    x:Name="ExclusionSearch"
+                                    QueryIcon="Find"
+                                    Margin="0,0,0,12"
+                                    TextChanged="ExclusionSearch_TextChanged" />
+                                <StackPanel x:Name="ExclusionPanel" />
+                            </StackPanel>
+                        </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </Grid>
+
+                <toolkit:DropShadowPanel
+                    x:Name="CompactBarShadow"
+                    VerticalAlignment="Top"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    BlurRadius="12"
+                    OffsetX="0"
+                    OffsetY="4"
+                    ShadowOpacity="0"
+                    Color="Black"
+                    Opacity="0"
+                    Visibility="Collapsed"
+                    IsHitTestVisible="False"
+                    SizeChanged="CompactBarShadow_SizeChanged">
+                    <Border
+                        x:Name="CompactBar"
+                        Padding="24,10"
+                        SizeChanged="CompactBar_SizeChanged"
+                        Background="{StaticResource AppAcrylicBrush}">
+                        <Grid HorizontalAlignment="Left">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid
+                                x:Name="CompactIconHost"
+                                Width="48"
+                                Height="48"
+                                Margin="0,0,12,0"
+                                VerticalAlignment="Center">
+                                <Image
+                                    x:Name="CompactIcon"
+                                    Width="48"
+                                    Height="48"
+                                    Stretch="Uniform" />
+                                <Image
+                                    x:Name="CompactOverlayIcon"
+                                    Stretch="Uniform"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Visibility="Collapsed" />
+                            </Grid>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                <TextBlock x:Name="CompactName" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Left" />
+                                <ProgressBar
+                                    x:Name="CompactProgress"
+                                    IsIndeterminate="True"
+                                    Height="4"
+                                    MinWidth="160"
+                                    Margin="0,6,0,0"
+                                    HorizontalAlignment="Stretch"
+                                    Visibility="Collapsed" />
+                                <StackPanel x:Name="CompactDetails" Orientation="Vertical" Visibility="Collapsed">
+                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0" HorizontalAlignment="Left">
+                                        <TextBlock x:Name="CompactConnectionIcon" Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" Foreground="#2E7D32" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="CompactBluetoothIcon" Text="&#xE702;" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="CompactAudioIcon" Text="&#xE767;" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                                        <TextBlock x:Name="CompactMicrophoneIcon" Text="&#xE720;" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                                        <TextBlock x:Name="CompactMuteIcon" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0" VerticalAlignment="Center" Visibility="Collapsed" />
+                                        <TextBlock x:Name="CompactBatteryIcon" FontFamily="{StaticResource IconFont}" FontSize="16" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="CompactBatteryValue" FontSize="13" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="CompactTransport" Opacity="0.75" FontSize="12" HorizontalAlignment="Left" />
+                                    <TextBlock x:Name="CompactInUse" x:Uid="Uid_Device_InUse" Text="Em Uso" FontWeight="SemiBold" FontSize="12" HorizontalAlignment="Left" Visibility="Collapsed" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </toolkit:DropShadowPanel>
+        </Grid>
+    </Grid>
+</Page>

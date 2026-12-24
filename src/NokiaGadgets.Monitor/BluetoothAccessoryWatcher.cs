@@ -1,0 +1,297 @@
+using NokiaGadgets.Core;
+using NokiaGadgets.Domain;
+using NokiaGadgets.Persistence;
+using Windows.Devices.Bluetooth;
+using Windows.Devices.Enumeration;
+using Windows.Storage;
+
+namespace NokiaGadgets.Monitor;
+
+internal sealed class BluetoothAccessoryWatcher
+{
+    private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(2);
+
+    private readonly AppServiceNoticeClient _client;
+    private readonly MonitorBatteryReader _battery = new();
+    private readonly Dictionary<string, WatchedDevice> _devices = new(StringComparer.OrdinalIgnoreCase);
+    private readonly SqliteDeviceStore _store;
+    private static BluetoothAccessoryWatcher? _current;
+
+    public BluetoothAccessoryWatcher(AppServiceNoticeClient client)
+    {
+        _client = client;
+        _store = new SqliteDeviceStore(Path.Combine(ApplicationData.Current.LocalFolder.Path, "nokia-gadgets.db"));
+        _current = this;
+    }
+
+    public static void ReleaseHeldDevices()
+    {
+        _current?.DropHeldDevices();
+    }
+
+    private void DropHeldDevices()
+    {
+        foreach (var address in _devices.Keys.ToList())
+        {
+            if (IsDisconnectHeld(address))
+            {
+                Detach(address);
+            }
+        }
+    }
+
+    public async Task RunAsync()
+    {
+        await _store.InitializeAsync().ConfigureAwait(false);
+        while (Program.ShouldKeepRunning())
+        {
+            try
+            {
+                if (Program.ShouldWatchAccessories())
+                {
+                    await RefreshWatchedDevicesAsync().ConfigureAwait(false);
+                    await PublishSnapshotsAsync(force: false).ConfigureAwait(false);
+                }
+            }
+            catch (Exception exception)
+            {
+                Program.WriteError(exception);
+            }
+
+            await Task.Delay(RefreshInterval).ConfigureAwait(false);
+        }
+    }
+
+    private async Task RefreshWatchedDevicesAsync()
+    {
+        var stored = await LoadWatchedAddressesAsync().ConfigureAwait(false);
+        await AttachClassicAsync(stored).ConfigureAwait(false);
+        await AttachLowEnergyAsync(stored).ConfigureAwait(false);
+
+        foreach (var address in _devices.Keys.ToList())
+        {
+            if (!stored.Contains(address) || IsDisconnectHeld(address))
+            {
+                Detach(address);
+            }
+        }
+    }
+
+    private static bool IsDisconnectHeld(string address)
+    {
+        return BluetoothDisconnectHoldStore.Contains(ApplicationData.Current.LocalFolder.Path, address);
+    }
+
+    private async Task<HashSet<string>> LoadWatchedAddressesAsync()
+    {
+        var stored = await _store.LoadAsync().ConfigureAwait(false);
+        var hidden = await _store.LoadHiddenAddressesAsync().ConfigureAwait(false);
+        var hiddenSet = new HashSet<string>(hidden, StringComparer.OrdinalIgnoreCase);
+        return stored
+            .Select(device => device.BluetoothAddress)
+            .Where(address => !hiddenSet.Contains(address) && ConnectedDevice.IsBluetoothAddress(address))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private async Task AttachClassicAsync(HashSet<string> stored)
+    {
+        var found = await DeviceInformation.FindAllAsync(BluetoothDevice.GetDeviceSelectorFromPairingState(true));
+        foreach (var info in found)
+        {
+            var device = await BluetoothDevice.FromIdAsync(info.Id);
+            if (device == null)
+            {
+                continue;
+            }
+
+            var address = FormatAddress(device.BluetoothAddress);
+            if (!stored.Contains(address) || _devices.ContainsKey(address))
+            {
+                device.Dispose();
+                continue;
+            }
+
+            var watched = new WatchedDevice(address, device.Name ?? info.Name, lowEnergy: false, device, null);
+            device.ConnectionStatusChanged += OnClassicConnectionChanged;
+            _devices[address] = watched;
+        }
+    }
+
+    private async Task AttachLowEnergyAsync(HashSet<string> stored)
+    {
+        var found = await DeviceInformation.FindAllAsync(BluetoothLEDevice.GetDeviceSelectorFromPairingState(true));
+        foreach (var info in found)
+        {
+            var device = await BluetoothLEDevice.FromIdAsync(info.Id);
+            if (device == null)
+            {
+                continue;
+            }
+
+            var address = FormatAddress(device.BluetoothAddress);
+            if (!stored.Contains(address) || _devices.ContainsKey(address) || IsDisconnectHeld(address))
+            {
+                device.Dispose();
+                continue;
+            }
+
+            var watched = new WatchedDevice(address, device.Name ?? info.Name, lowEnergy: true, null, device);
+            device.ConnectionStatusChanged += OnLowEnergyConnectionChanged;
+            _devices[address] = watched;
+        }
+    }
+
+    private async void OnClassicConnectionChanged(BluetoothDevice sender, object args)
+    {
+        await PublishDeviceAsync(FormatAddress(sender.BluetoothAddress), force: true).ConfigureAwait(false);
+    }
+
+    private async void OnLowEnergyConnectionChanged(BluetoothLEDevice sender, object args)
+    {
+        await PublishDeviceAsync(FormatAddress(sender.BluetoothAddress), force: true).ConfigureAwait(false);
+    }
+
+    private async Task PublishSnapshotsAsync(bool force)
+    {
+        foreach (var address in _devices.Keys.ToList())
+        {
+            await PublishDeviceAsync(address, force).ConfigureAwait(false);
+        }
+    }
+
+    private async Task PublishDeviceAsync(string address, bool force)
+    {
+        if (!_devices.TryGetValue(address, out var watched))
+        {
+            return;
+        }
+
+        try
+        {
+            var connected = await ReadConnectedAsync(watched).ConfigureAwait(false);
+            if (IsDisconnectHeld(address))
+            {
+                return;
+            }
+
+            int? battery = connected ? await _battery.ReadAsync(address, watched.LowEnergy).ConfigureAwait(false) : null;
+            if (connected)
+            {
+                battery = ConnectedDevice.Create(address, watched.Name, isConnected: true, battery).BatteryPercent;
+            }
+            if (!force
+                && watched.HasPublished
+                && watched.LastConnected == connected
+                && watched.LastBattery == battery)
+            {
+                return;
+            }
+
+            watched.HasPublished = true;
+            watched.LastConnected = connected;
+            watched.LastBattery = battery;
+            Program.WriteTrace(address + " connected=" + connected + " battery=" + (battery?.ToString() ?? "-"));
+            await _client.SendAsync(new AccessoryChangeNotice(address, watched.Name, connected, battery)).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            Program.WriteError(exception);
+        }
+    }
+
+    private static async Task<bool> ReadConnectedAsync(WatchedDevice watched)
+    {
+        var rawAddress = Convert.ToUInt64(watched.Address.Replace(":", string.Empty), 16);
+        if (watched.LowEnergy)
+        {
+            var lowEnergy = await BluetoothLEDevice.FromBluetoothAddressAsync(rawAddress);
+            if (lowEnergy == null)
+            {
+                return watched.IsConnected;
+            }
+
+            var connected = lowEnergy.ConnectionStatus == BluetoothConnectionStatus.Connected;
+            lowEnergy.Dispose();
+            return connected;
+        }
+
+        var classic = await BluetoothDevice.FromBluetoothAddressAsync(rawAddress);
+        if (classic == null)
+        {
+            return watched.IsConnected;
+        }
+
+        var classicConnected = classic.ConnectionStatus == BluetoothConnectionStatus.Connected;
+        classic.Dispose();
+        return classicConnected;
+    }
+
+    private void Detach(string address)
+    {
+        if (!_devices.TryGetValue(address, out var watched))
+        {
+            return;
+        }
+
+        if (watched.Classic != null)
+        {
+            watched.Classic.ConnectionStatusChanged -= OnClassicConnectionChanged;
+        }
+
+        if (watched.LowEnergyDevice != null)
+        {
+            watched.LowEnergyDevice.ConnectionStatusChanged -= OnLowEnergyConnectionChanged;
+        }
+
+        watched.Dispose();
+        _devices.Remove(address);
+    }
+
+    private static string FormatAddress(ulong bluetoothAddress)
+    {
+        return ConnectedDevice.NormalizeAddress(bluetoothAddress.ToString("X12"));
+    }
+
+    private sealed class WatchedDevice : IDisposable
+    {
+        public WatchedDevice(
+            string address,
+            string name,
+            bool lowEnergy,
+            BluetoothDevice? classic,
+            BluetoothLEDevice? lowEnergyDevice)
+        {
+            Address = address;
+            Name = name ?? string.Empty;
+            LowEnergy = lowEnergy;
+            Classic = classic;
+            LowEnergyDevice = lowEnergyDevice;
+        }
+
+        public string Address { get; }
+
+        public string Name { get; }
+
+        public bool LowEnergy { get; }
+
+        public BluetoothDevice? Classic { get; }
+
+        public BluetoothLEDevice? LowEnergyDevice { get; }
+
+        public bool HasPublished { get; set; }
+
+        public bool LastConnected { get; set; }
+
+        public int? LastBattery { get; set; }
+
+        public bool IsConnected =>
+            Classic?.ConnectionStatus == BluetoothConnectionStatus.Connected
+            || LowEnergyDevice?.ConnectionStatus == BluetoothConnectionStatus.Connected;
+
+        public void Dispose()
+        {
+            Classic?.Dispose();
+            LowEnergyDevice?.Dispose();
+        }
+    }
+}

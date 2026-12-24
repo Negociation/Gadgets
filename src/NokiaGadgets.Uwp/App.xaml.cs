@@ -1,0 +1,418 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
+using NokiaGadgets.Core;
+using NokiaGadgets.Domain;
+using NokiaGadgets.Persistence;
+using NokiaGadgets.Uwp.Runtime.Services;
+using NokiaGadgets.Uwp.Services;
+using NokiaGadgets.Uwp.ViewModels;
+using NokiaGadgets.Uwp.Views;
+using Windows.ApplicationModel;
+using Windows.ApplicationModel.Activation;
+using Windows.ApplicationModel.AppService;
+using Windows.ApplicationModel.Background;
+using Windows.ApplicationModel.Core;
+using Windows.UI.Notifications;
+using Windows.Foundation;
+using Windows.UI;
+using Windows.UI.ViewManagement;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+using Windows.UI.Xaml.Media;
+using Windows.UI.Xaml.Navigation;
+
+namespace NokiaGadgets.Uwp
+{
+    sealed partial class App : Application
+    {
+        public App()
+        {
+            UnhandledException += OnUnhandledException;
+            TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+            WinRtAppLanguageSettings.ApplySavedOverride();
+            InitializeComponent();
+            Suspending += OnSuspending;
+            Resuming += OnResuming;
+            EnteredBackground += OnEnteredBackground;
+            LeavingBackground += OnLeavingBackground;
+        }
+
+        private static void OnUnhandledException(object sender, Windows.UI.Xaml.UnhandledExceptionEventArgs e)
+        {
+            RuntimeExceptionLog.Write("App.UnhandledException", e.Exception);
+            try
+            {
+                var path = Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "crash.txt");
+                File.WriteAllText(
+                    path,
+                    e.Exception == null
+                        ? e.Message
+                        : e.Exception + Environment.NewLine + e.Message);
+            }
+            catch (Exception logException)
+            {
+                RuntimeExceptionLog.Write("App.UnhandledException.crash", logException);
+            }
+
+            e.Handled = true;
+        }
+
+        private static void OnUnobservedTaskException(object sender, UnobservedTaskExceptionEventArgs e)
+        {
+            RuntimeExceptionLog.Write("App.UnobservedTaskException", e.Exception);
+            e.SetObserved();
+        }
+
+        public static IServiceProvider Services { get; private set; }
+
+        public static string PendingLaunchArguments { get; set; }
+
+        protected override void OnLaunched(LaunchActivatedEventArgs e)
+        {
+            if (!(Window.Current.Content is Frame rootFrame))
+            {
+                rootFrame = new Frame();
+                rootFrame.Background = new SolidColorBrush(Colors.Transparent);
+                rootFrame.NavigationFailed += OnNavigationFailed;
+                Window.Current.Content = rootFrame;
+            }
+
+            if (Services == null)
+            {
+                ConfigureServices();
+            }
+
+            if (e.PrelaunchActivated == false)
+            {
+                WinRtUiOpenSettings.SetOpen(true);
+                ApplyLaunchState((int)e.PreviousExecutionState, e.Arguments);
+                EnsureRoot(rootFrame, PendingLaunchArguments);
+                SyncTreasureTagListenOwner();
+                _ = StartMonitorAndSyncListenOwnerAsync();
+            }
+        }
+
+        private static async Task StartMonitorAndSyncListenOwnerAsync()
+        {
+            await AccessoryMonitorHost.EnsureStartedAsync(requestStartup: true).ConfigureAwait(true);
+            await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(true);
+            SyncTreasureTagListenOwner();
+        }
+
+        protected override void OnBackgroundActivated(BackgroundActivatedEventArgs args)
+        {
+            if (Services == null)
+            {
+                ConfigureServices();
+            }
+
+            SyncTreasureTagListenOwner();
+            if (args.TaskInstance.TriggerDetails is AppServiceTriggerDetails)
+            {
+                MonitorAppServiceHost.Handle(args.TaskInstance);
+            }
+        }
+
+        protected override async void OnActivated(IActivatedEventArgs args)
+        {
+            try
+            {
+                await ActivateAsync(args);
+            }
+            catch (Exception exception)
+            {
+                RuntimeExceptionLog.Write("App.OnActivated", exception);
+            }
+        }
+
+        private async Task ActivateAsync(IActivatedEventArgs args)
+        {
+            if (!(Window.Current.Content is Frame rootFrame))
+            {
+                rootFrame = new Frame();
+                rootFrame.Background = new SolidColorBrush(Colors.Transparent);
+                rootFrame.NavigationFailed += OnNavigationFailed;
+                Window.Current.Content = rootFrame;
+            }
+
+            if (Services == null)
+            {
+                ConfigureServices();
+            }
+
+            if (args.Kind == ActivationKind.StartupTask)
+            {
+                await AccessoryMonitorHost.EnsureStartedAsync(requestStartup: true);
+                Window.Current.Activate();
+                Application.Current.Exit();
+                return;
+            }
+
+            var nfc = Services.GetRequiredService<INfcAccessoryService>();
+            string wizardId = null;
+            if (args.Kind == ActivationKind.Protocol)
+            {
+                var protocol = (ProtocolActivatedEventArgs)args;
+                wizardId = WizardLaunchUri.ParseDeviceId(protocol.Uri.OriginalString)
+                    ?? WizardLaunchUri.ParseDeviceId(protocol.Uri.ToString());
+                if (!string.IsNullOrWhiteSpace(wizardId))
+                {
+                    PendingLaunchArguments = WizardLaunchUri.PendingLaunch(wizardId);
+                    EnsureRoot(rootFrame, PendingLaunchArguments);
+                    _ = nfc.InitializeAsync();
+                    _ = AccessoryMonitorHost.EnsureStartedAsync(requestStartup: true);
+                    return;
+                }
+            }
+
+            await nfc.InitializeAsync();
+
+            if (args.Kind == ActivationKind.Protocol)
+            {
+                var protocol = (ProtocolActivatedEventArgs)args;
+                var deviceId = await nfc.IngestUriAsync(protocol.Uri.OriginalString)
+                    ?? await nfc.IngestUriAsync(protocol.Uri.ToString());
+                if (!string.IsNullOrWhiteSpace(deviceId))
+                {
+                    PendingLaunchArguments = "device=" + deviceId;
+                }
+            }
+
+            if (args is ToastNotificationActivatedEventArgs toast)
+            {
+                PendingLaunchArguments = toast.Argument;
+            }
+
+            ApplyLaunchState((int)args.PreviousExecutionState, PendingLaunchArguments);
+            EnsureRoot(rootFrame, PendingLaunchArguments);
+            SyncTreasureTagListenOwner();
+            _ = StartMonitorAndSyncListenOwnerAsync();
+        }
+
+        private static void ApplyLaunchState(int previousExecutionState, string arguments)
+        {
+            if (!string.IsNullOrWhiteSpace(arguments))
+            {
+                PendingLaunchArguments = arguments;
+            }
+
+            if (NavigationRestorePolicy.ShouldRestore(previousExecutionState)
+                && string.IsNullOrWhiteSpace(DeviceLaunchParser.TryGetAddress(PendingLaunchArguments)))
+            {
+                string route;
+                string address;
+                if (NavigationStateStore.TryLoad(out route, out address))
+                {
+                    PendingLaunchArguments = NavigationStateStore.LaunchArguments(route, address);
+                }
+            }
+            else if (NavigationRestorePolicy.ShouldClear(previousExecutionState))
+            {
+                NavigationStateStore.Clear();
+            }
+        }
+
+        internal static void SyncTreasureTagListenOwner()
+        {
+            if (Services == null)
+            {
+                return;
+            }
+
+            var watcher = Services.GetRequiredService<WinRtTreasureTagAlertWatcher>();
+            if (TreasureTagGattListenOwner.ShouldUwpListen(WinRtMonitorHeartbeat.IsAlive()))
+            {
+                watcher.Start();
+                return;
+            }
+
+            watcher.Stop();
+        }
+
+        internal static void EnsureRoot(Frame rootFrame, string arguments)
+        {
+            var navigator = Services.GetRequiredService<INavigator>();
+            navigator.AttachRootFrame(rootFrame);
+
+            if (ShellLaunchNavigation.OpensPreWizard(arguments)
+                || ShellLaunchNavigation.OpensPreWizard(PendingLaunchArguments))
+            {
+                var wizardId = WizardLaunchUri.DeviceIdFromPending(arguments)
+                    ?? WizardLaunchUri.DeviceIdFromPending(PendingLaunchArguments);
+                PendingLaunchArguments = string.Empty;
+                navigator.NavigateAndClear(NavigationDestination.PreWizard, wizardId);
+            }
+            else if (rootFrame.Content is ShellPage shell)
+            {
+                shell.OpenPendingLaunch();
+            }
+            else if (rootFrame.Content is PreWizardPage || rootFrame.Content is DeviceWizardPage)
+            {
+                if (!string.IsNullOrWhiteSpace(arguments) && arguments.StartsWith("device=", StringComparison.OrdinalIgnoreCase))
+                {
+                    navigator.NavigateAndClear(NavigationDestination.AppShell, arguments);
+                }
+            }
+            else
+            {
+                navigator.NavigateAndClear(NavigationDestination.AppShell, arguments);
+            }
+
+            ApplicationView.GetForCurrentView().SetPreferredMinSize(new Size(ShellLayout.MinWindowWidth, ShellLayout.MinWindowHeight));
+            if (!(rootFrame.Content is PreWizardPage) && !(rootFrame.Content is DeviceWizardPage))
+            {
+                ExtendAcrylicTitleBar();
+            }
+
+            Window.Current.Activate();
+        }
+
+        private static void ExtendAcrylicTitleBar()
+        {
+            CoreApplication.GetCurrentView().TitleBar.ExtendViewIntoTitleBar = true;
+            var titleBar = ApplicationView.GetForCurrentView().TitleBar;
+            titleBar.ButtonBackgroundColor = Colors.Transparent;
+            titleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+            titleBar.ButtonForegroundColor = Colors.White;
+            titleBar.ButtonHoverBackgroundColor = Color.FromArgb(40, 255, 255, 255);
+            titleBar.ButtonPressedBackgroundColor = Color.FromArgb(70, 255, 255, 255);
+        }
+
+        private static void ConfigureServices()
+        {
+            var services = new ServiceCollection();
+            services.AddSingleton<IAppDataPaths, WinRtAppDataPaths>();
+            services.AddSingleton<IGattAccessoryClient, WinRtGattAccessoryClient>();
+            services.AddSingleton<ISurfaceHidClient, WinRtSurfaceHidClient>();
+            services.AddSingleton<IBluetoothScanner, WinRtBluetoothScanner>();
+            services.AddSingleton<IBluetoothConnectionController, WinRtBluetoothConnectionController>();
+            services.AddSingleton<IUnpairedAccessoryScanner, WinRtUnpairedAccessoryScanner>();
+            services.AddSingleton<IBluetoothPairingService, WinRtBluetoothPairingService>();
+            services.AddSingleton<ILiveTilesService, LiveTilesService>();
+            services.AddSingleton<INotificationService, NotificationService>();
+            services.AddSingleton<IUiSoundService, UiSoundService>();
+            services.AddSingleton<IQuietZoneStore, WinRtQuietZoneStore>();
+            services.AddSingleton<ICurrentWifiNetwork>(_ => WinRtWifiNetworkService.Shared);
+            services.AddSingleton<TreasureTagAlertCoordinator>(provider =>
+                new TreasureTagAlertCoordinator(
+                    provider.GetRequiredService<IDeviceNotificationSettings>(),
+                    new NokiaGadgets.Uwp.Services.AccessoryNotificationService.AlertToastSink(
+                        provider.GetRequiredService<INotificationService>()),
+                    quietZones: provider.GetRequiredService<IQuietZoneStore>(),
+                    wifi: provider.GetRequiredService<ICurrentWifiNetwork>()));
+            services.AddSingleton<IAccessoryNotificationService, NokiaGadgets.Uwp.Services.AccessoryNotificationService>();
+            services.AddSingleton<WinRtTreasureTagAlertWatcher>(provider =>
+                new WinRtTreasureTagAlertWatcher(
+                    provider.GetRequiredService<TreasureTagAlertCoordinator>(),
+                    async () =>
+                    {
+                        var catalog = provider.GetRequiredService<DeviceCatalogService>();
+                        return await catalog.LoadStoredDevicesAsync().ConfigureAwait(false);
+                    }));
+            services.AddSingleton<INfcAccessoryService, NfcAccessoryService>();
+            services.AddSingleton<INavigator, NavigatorService>();
+            services.AddSingleton<IDeviceStore>(provider =>
+            {
+                var paths = provider.GetRequiredService<IAppDataPaths>();
+                return new SqliteDeviceStore(Path.Combine(paths.LocalFolderPath, "nokia-gadgets.db"));
+            });
+            services.AddSingleton<INotificationExclusionHistoryStore>(provider =>
+            {
+                var paths = provider.GetRequiredService<IAppDataPaths>();
+                return new SqliteNotificationExclusionHistoryStore(Path.Combine(paths.LocalFolderPath, "nokia-gadgets.db"));
+            });
+            services.AddSingleton<ILastKnownLocationStore>(provider =>
+            {
+                var paths = provider.GetRequiredService<IAppDataPaths>();
+                return new SqliteLastKnownLocationStore(Path.Combine(paths.LocalFolderPath, "nokia-gadgets.db"));
+            });
+            services.AddSingleton<ITreasureTagReminderStore>(provider =>
+            {
+                var paths = provider.GetRequiredService<IAppDataPaths>();
+                return new SqliteTreasureTagReminderStore(Path.Combine(paths.LocalFolderPath, "nokia-gadgets.db"));
+            });
+            services.AddSingleton<ILocationFixSource, WinRtLocationFixSource>();
+            services.AddSingleton<IReverseGeocoder>(_ => new NominatimReverseGeocoder());
+            services.AddSingleton<LastKnownLocationRecorder>();
+            services.AddSingleton<IDialogService, DialogService>();
+            services.AddSingleton<INotificationAppIconLoader, WinRtNotificationAppIconLoader>();
+            services.AddSingleton<DeviceCatalogService>();
+            services.AddSingleton<IDeviceNotificationSettings, WinRtDeviceNotificationSettings>();
+            services.AddSingleton<IDeviceOptionSettings, WinRtDeviceOptionSettings>();
+            services.AddSingleton<ChargerBlinkWriter>(provider =>
+                new ChargerBlinkWriter(provider.GetRequiredService<IGattAccessoryClient>()));
+            services.AddSingleton<NokiaGadgets.Uwp.ViewModels.ShellViewModel>();
+            services.AddTransient<NokiaGadgets.Uwp.ViewModels.SettingsViewModel>();
+            services.AddTransient<NokiaGadgets.Uwp.ViewModels.DevicesViewModel>();
+            services.AddTransient<NokiaGadgets.Uwp.ViewModels.DeviceDetailViewModelFactory>();
+            services.AddTransient<NokiaGadgets.Uwp.ViewModels.PreWizardViewModel>();
+            services.AddTransient<NokiaGadgets.Uwp.ViewModels.WizardPageViewModel>();
+            services.AddTransient<NokiaGadgets.Uwp.ViewModels.AddDeviceViewModel>();
+            Services = services.BuildServiceProvider();
+            WinRtBluetoothRadioMonitor.Shared.Start();
+            Services.GetRequiredService<ILiveTilesService>().Initialize();
+            Services.GetRequiredService<INotificationService>().Initialize();
+            _ = Services.GetRequiredService<INfcAccessoryService>().InitializeAsync();
+        }
+
+        private void OnNavigationFailed(object sender, NavigationFailedEventArgs e)
+        {
+            RuntimeExceptionLog.Write(
+                "App.NavigationFailed",
+                e.Exception ?? new InvalidOperationException("Failed to load Page " + e.SourcePageType.FullName));
+            e.Handled = true;
+        }
+
+        private void OnSuspending(object sender, SuspendingEventArgs e)
+        {
+            var deferral = e.SuspendingOperation.GetDeferral();
+            try
+            {
+                CaptureNavigationState();
+            }
+            catch (Exception exception)
+            {
+                RuntimeExceptionLog.Write("App.OnSuspending", exception);
+            }
+            finally
+            {
+                WinRtUiOpenSettings.SetOpen(false);
+                deferral.Complete();
+            }
+        }
+
+        private void OnResuming(object sender, object e)
+        {
+            WinRtUiOpenSettings.SetOpen(true);
+            SyncTreasureTagListenOwner();
+            _ = StartMonitorAndSyncListenOwnerAsync();
+        }
+
+        private void OnEnteredBackground(object sender, EnteredBackgroundEventArgs e)
+        {
+            CaptureNavigationState();
+            SyncTreasureTagListenOwner();
+        }
+
+        private void OnLeavingBackground(object sender, LeavingBackgroundEventArgs e)
+        {
+            WinRtUiOpenSettings.SetOpen(true);
+            SyncTreasureTagListenOwner();
+            _ = StartMonitorAndSyncListenOwnerAsync();
+        }
+
+        private static void CaptureNavigationState()
+        {
+            var shell = Window.Current == null ? null : Window.Current.Content as Frame;
+            var page = shell == null ? null : shell.Content as ShellPage;
+            if (page == null)
+            {
+                return;
+            }
+
+            page.CaptureNavigationState();
+        }
+    }
+}
