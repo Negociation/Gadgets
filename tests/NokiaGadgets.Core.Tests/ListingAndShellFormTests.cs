@@ -193,6 +193,15 @@ public sealed class ListingAndShellFormTests
     }
 
     [Fact]
+    public void Home_listing_scroll_applies_the_shared_bottom_padding()
+    {
+        var code = File.ReadAllText(Path.Combine(FindUwpRoot(), "Views", "DevicesPage.xaml.cs"));
+        Assert.Contains("ListingLayout.ScrollBottomPadding", code);
+        Assert.DoesNotContain("inset, ListingLayout.ListPadding, inset, ListingLayout.ListPadding", code);
+        Assert.DoesNotContain("inset, 0, inset, 24", code);
+    }
+
+    [Fact]
     public void Listing_tile_icon_opacity_comes_from_tile_appearance()
     {
         var code = File.ReadAllText(Path.Combine(FindUwpRoot(), "ViewModels", "DeviceTileViewModel.cs"));

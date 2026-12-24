@@ -14,6 +14,8 @@ public static class ListingLayout
 
     public const double ListPadding = 0;
 
+    public const double ScrollBottomPadding = 24;
+
     public const double ListItemTopMargin = 4;
 
     public const double DesktopListBreakpoint = 800;

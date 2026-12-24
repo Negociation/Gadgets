@@ -96,4 +96,11 @@ public sealed class ListingLayoutTests
         Assert.Equal(212, ListingLayout.TileSlotWidth);
         Assert.Equal(4, ListingLayout.ResolveItemColumnCount(1200, isDesktop: true, availableWidth));
     }
+
+    [Fact]
+    public void Home_listing_scroll_keeps_at_least_20px_bottom_padding()
+    {
+        Assert.True(ListingLayout.ScrollBottomPadding >= 20);
+        Assert.Equal(0, ListingLayout.ListPadding);
+    }
 }

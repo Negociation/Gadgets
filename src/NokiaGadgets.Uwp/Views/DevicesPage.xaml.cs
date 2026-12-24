@@ -120,9 +120,11 @@ namespace NokiaGadgets.Uwp.Views
             var inset = ContentLayout.ResolveListingInset(ActualWidth);
             var usesList = ListingLayout.UsesList(windowWidth, DevicePlatform.IsDesktop);
             VisualStateManager.GoToState(this, usesList ? "ListListing" : "TileListing", false);
-            var listingPadding = usesList
-                ? new Thickness(inset, ListingLayout.ListPadding, inset, ListingLayout.ListPadding)
-                : new Thickness(inset, 0, inset, 24);
+            var listingPadding = new Thickness(
+                inset,
+                usesList ? ListingLayout.ListPadding : 0,
+                inset,
+                ListingLayout.ScrollBottomPadding);
             ConnectedDeviceList.Padding = listingPadding;
             ConnectedDeviceRows.Padding = listingPadding;
             ConnectedDeviceList.Visibility = usesList ? Visibility.Collapsed : Visibility.Visible;
