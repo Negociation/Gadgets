@@ -17,12 +17,14 @@ public sealed class GadgetSearchBoxChromeTests
     }
 
     [Fact]
-    public void Shell_reuses_the_gadget_search_box_control_in_the_title_bar_and_sidebar()
+    public void Shell_keeps_the_gadget_search_box_in_the_title_bar_and_uses_navigation_view_query_search_in_the_pane()
     {
         var shell = File.ReadAllText(Path.Combine(FindUwpRoot(), "ShellPage.xaml"));
         Assert.Contains("xmlns:controls=\"using:NokiaGadgets.Uwp.Controls\"", shell);
         Assert.Contains("<controls:GadgetSearchBox", shell);
-        Assert.DoesNotContain("<AutoSuggestBox", shell);
+        Assert.Contains("NavigationView.AutoSuggestBox", shell);
+        Assert.Contains("<AutoSuggestBox", shell);
+        Assert.Contains("x:Name=\"PaneQuerySearch\"", shell);
     }
 
     [Fact]

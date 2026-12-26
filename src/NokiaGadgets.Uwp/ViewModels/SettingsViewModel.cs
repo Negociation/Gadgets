@@ -16,6 +16,7 @@ namespace NokiaGadgets.Uwp.ViewModels
         private bool _backgroundEnabled;
         private bool _autoWizardEnabled;
         private bool _tileLocationPreviewEnabled;
+        private bool _modernGadgetsEnabled;
         private bool _backgroundBusy;
         private bool _autoWizardBusy;
         private bool _languageBusy;
@@ -43,6 +44,12 @@ namespace NokiaGadgets.Uwp.ViewModels
 
         public string TileLocationPreviewDescription => UiCopy.Get(UiStringKeys.SettingsTileLocationPreviewDescription);
 
+        public string ModernGadgetsTitle => ModernGadgetsPreference.Title;
+
+        public string ModernGadgetsDescription => ModernGadgetsPreference.Description;
+
+        public bool ShowsModernGadgetsToggle => !DevicePlatform.IsDesktop;
+
         public string LanguageTitle => UiCopy.Get(UiStringKeys.SettingsLanguageTitle);
 
         public string LanguageDescription => UiCopy.Get(UiStringKeys.SettingsLanguageDescription);
@@ -51,7 +58,7 @@ namespace NokiaGadgets.Uwp.ViewModels
 
         public string AppName => UiCopy.Get(UiStringKeys.AppTitle);
 
-        public string VersionText => UiCopy.Format(UiStringKeys.SettingsVersion, "1.0.0");
+        public string VersionText => UiCopy.Format(UiStringKeys.SettingsVersion, AppPackageVersion.Display);
 
         public string AboutBody1 => UiCopy.Get(UiStringKeys.SettingsAboutBody1);
 
@@ -106,6 +113,22 @@ namespace NokiaGadgets.Uwp.ViewModels
 
                 Set(ref _tileLocationPreviewEnabled, value);
                 WinRtTileLocationPreviewSettings.SetEnabled(value);
+            }
+        }
+
+        public bool ModernGadgetsEnabled
+        {
+            get => _modernGadgetsEnabled;
+            set
+            {
+                if (_activating || _modernGadgetsEnabled == value)
+                {
+                    Set(ref _modernGadgetsEnabled, value);
+                    return;
+                }
+
+                Set(ref _modernGadgetsEnabled, value);
+                WinRtModernGadgetsSettings.SetEnabled(value);
             }
         }
 
@@ -180,6 +203,7 @@ namespace NokiaGadgets.Uwp.ViewModels
             BackgroundEnabled = WinRtBackgroundExecutionSettings.IsEnabled();
             AutoWizardEnabled = WinRtAutoWizardSettings.IsEnabled();
             TileLocationPreviewEnabled = WinRtTileLocationPreviewSettings.IsEnabled();
+            ModernGadgetsEnabled = WinRtModernGadgetsSettings.IsEnabled();
             LanguageOptions.Clear();
             LanguageOptions.Add(new AppLanguageOption(string.Empty, UiCopy.Get(UiStringKeys.SettingsLanguageSystem)));
             foreach (var option in AppLanguageCatalog.Supported)

@@ -1132,4 +1132,31 @@
   <data name="Device_InclusionDisabledHelp" xml:space="preserve">
     <value>Włącz alert tagu dla powiadomień, aby wybrać aplikacje, które mają uruchamiać Treasure Tag.</value>
   </data>
+  <data name="Shell_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_Title" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_LoggingTitle" xml:space="preserve">
+    <value>Logi</value>
+  </data>
+  <data name="Debug_LoggingDescription" xml:space="preserve">
+    <value>Sledzenie skanowania, scalania OEM, wspoldzielonego GATT i RFCOMM. Zapisz plik, aby go wyslac.</value>
+  </data>
+  <data name="Debug_SaveLog" xml:space="preserve">
+    <value>Zapisz log</value>
+  </data>
+  <data name="Debug_ClearLog" xml:space="preserve">
+    <value>Wyczysc</value>
+  </data>
+  <data name="Debug_Empty" xml:space="preserve">
+    <value>Oczekiwanie na logi...</value>
+  </data>
+  <data name="Debug_Saved" xml:space="preserve">
+    <value>Log zapisany w {0}</value>
+  </data>
+  <data name="Debug_SaveFailed" xml:space="preserve">
+    <value>Nie udalo sie zapisac logu: {0}</value>
+  </data>
 </root>

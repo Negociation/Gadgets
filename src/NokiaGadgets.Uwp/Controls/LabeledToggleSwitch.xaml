@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" SizeChanged="OnSizeChanged">
         <TextBlock
             x:Name="StateLabel"
             VerticalAlignment="Center"

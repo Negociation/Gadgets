@@ -13,5 +13,6 @@ namespace NokiaGadgets.Uwp.Services
         public const string AddDevice = NavigationRouteNames.AddDevice;
         public const string PairingError = NavigationRouteNames.PairingError;
         public const string PairingReset = NavigationRouteNames.PairingReset;
+        public const string Debug = NavigationRouteNames.Debug;
     }
 }

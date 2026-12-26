@@ -1,6 +1,10 @@
 using System;
 using System.Globalization;
 using NokiaGadgets.Core;
+using NokiaGadgets.Uwp.Runtime.Services;
+using NokiaGadgets.Uwp.Services;
+using Windows.Foundation;
+using Windows.Foundation.Metadata;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
@@ -14,6 +18,43 @@ namespace NokiaGadgets.Uwp.Helpers
         public static void ApplyAppShellTitleBar()
         {
             ApplyTitleBarButtons(Colors.Transparent);
+            HideMobileStatusBar();
+        }
+
+        public static async void HideMobileStatusBar()
+        {
+            if (DevicePlatform.IsDesktop
+                || !ApiInformation.IsTypePresent("Windows.UI.ViewManagement.StatusBar"))
+            {
+                return;
+            }
+
+            try
+            {
+                var statusBarType = Type.GetType("Windows.UI.ViewManagement.StatusBar");
+                if (statusBarType == null)
+                {
+                    return;
+                }
+
+                var getForCurrentView = statusBarType.GetMethod("GetForCurrentView");
+                var statusBar = getForCurrentView == null ? null : getForCurrentView.Invoke(null, null);
+                if (statusBar == null)
+                {
+                    return;
+                }
+
+                var hideAsync = statusBarType.GetMethod("HideAsync");
+                var operation = hideAsync == null ? null : hideAsync.Invoke(statusBar, null) as IAsyncAction;
+                if (operation != null)
+                {
+                    await operation;
+                }
+            }
+            catch (Exception exception)
+            {
+                RuntimeExceptionLog.Write("RootShellChrome.HideMobileStatusBar", exception);
+            }
         }
 
         public static void ApplyPreWizard(Page page)

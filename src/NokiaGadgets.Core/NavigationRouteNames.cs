@@ -11,4 +11,5 @@ public static class NavigationRouteNames
     public const string AddDevice = "adddevice";
     public const string PairingError = "pairingerror";
     public const string PairingReset = "pairingreset";
+    public const string Debug = "debug";
 }

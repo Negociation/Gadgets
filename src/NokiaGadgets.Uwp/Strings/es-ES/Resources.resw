@@ -1132,4 +1132,31 @@
   <data name="Device_InclusionDisabledHelp" xml:space="preserve">
     <value>Active la alerta de la etiqueta para notificaciones para elegir qué aplicaciones hacen sonar el Treasure Tag.</value>
   </data>
+  <data name="Shell_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_Title" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_LoggingTitle" xml:space="preserve">
+    <value>Registros</value>
+  </data>
+  <data name="Debug_LoggingDescription" xml:space="preserve">
+    <value>Rastro del escaneo, fusion OEM, GATT compartido y RFCOMM. Guarde el archivo para enviarlo.</value>
+  </data>
+  <data name="Debug_SaveLog" xml:space="preserve">
+    <value>Guardar registro</value>
+  </data>
+  <data name="Debug_ClearLog" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="Debug_Empty" xml:space="preserve">
+    <value>Esperando registros...</value>
+  </data>
+  <data name="Debug_Saved" xml:space="preserve">
+    <value>Registro guardado en {0}</value>
+  </data>
+  <data name="Debug_SaveFailed" xml:space="preserve">
+    <value>No se pudo guardar el registro: {0}</value>
+  </data>
 </root>

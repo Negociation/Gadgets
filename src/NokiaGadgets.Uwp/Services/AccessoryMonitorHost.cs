@@ -16,11 +16,21 @@ namespace NokiaGadgets.Uwp.Services
         {
             try
             {
-                UnregisterLegacyTimer();
+                if (DevicePlatform.IsDesktop)
+                {
+                    UnregisterLegacyTimer();
+                }
+
                 if (!ShouldKeepMonitor())
                 {
                     await DisableAsync().ConfigureAwait(true);
                     WriteStatus("disabled");
+                    return;
+                }
+
+                if (!DevicePlatform.IsDesktop)
+                {
+                    await StartMobileMonitorAsync().ConfigureAwait(true);
                     return;
                 }
 
@@ -60,7 +70,11 @@ namespace NokiaGadgets.Uwp.Services
 
         public static async Task<bool> SetEnabledAsync(bool enabled)
         {
-            UnregisterLegacyTimer();
+            if (DevicePlatform.IsDesktop)
+            {
+                UnregisterLegacyTimer();
+            }
+
             if (!enabled)
             {
                 WinRtBackgroundExecutionSettings.SetEnabled(false);
@@ -68,6 +82,12 @@ namespace NokiaGadgets.Uwp.Services
                 {
                     await DisableAsync().ConfigureAwait(true);
                     WriteStatus("disabled");
+                    return true;
+                }
+
+                if (!DevicePlatform.IsDesktop)
+                {
+                    await StartMobileMonitorAsync().ConfigureAwait(true);
                     return true;
                 }
 
@@ -84,6 +104,12 @@ namespace NokiaGadgets.Uwp.Services
                 await OpenBackgroundSettingsAsync().ConfigureAwait(true);
                 if (ShouldKeepMonitor())
                 {
+                    if (!DevicePlatform.IsDesktop)
+                    {
+                        await StartMobileMonitorAsync().ConfigureAwait(true);
+                        return false;
+                    }
+
                     await LaunchDesktopMonitorAsync().ConfigureAwait(true);
                     WriteStatus("desktop-monitor");
                     return false;
@@ -93,11 +119,35 @@ namespace NokiaGadgets.Uwp.Services
                 return false;
             }
 
+            if (!DevicePlatform.IsDesktop)
+            {
+                await StartMobileMonitorAsync().ConfigureAwait(true);
+                return true;
+            }
+
             await LaunchDesktopMonitorAsync().ConfigureAwait(true);
             await RunBaselineAsync().ConfigureAwait(true);
             await TryEnableStartupAsync().ConfigureAwait(true);
             WriteStatus("desktop-monitor");
             return true;
+        }
+
+        private static async Task StartMobileMonitorAsync()
+        {
+            if (WinRtBackgroundExecutionSettings.IsEnabled())
+            {
+                var allowed = await RequestBackgroundAccessAsync().ConfigureAwait(true);
+                if (!allowed)
+                {
+                    WriteStatus("denied");
+                    return;
+                }
+
+                RegisterMobileTimer();
+                await RunBaselineAsync().ConfigureAwait(true);
+            }
+
+            WriteStatus("mobile-monitor");
         }
 
         public static async Task SetAutoWizardEnabledAsync(bool enabled)
@@ -155,9 +205,33 @@ namespace NokiaGadgets.Uwp.Services
             }
         }
 
+        private static void RegisterMobileTimer()
+        {
+            foreach (var task in BackgroundTaskRegistration.AllTasks)
+            {
+                if (string.Equals(task.Value.Name, AccessoryMonitorSchedule.TaskName, StringComparison.Ordinal))
+                {
+                    return;
+                }
+            }
+
+            var builder = new BackgroundTaskBuilder
+            {
+                Name = AccessoryMonitorSchedule.TaskName,
+                TaskEntryPoint = AccessoryMonitorSchedule.TaskEntryPoint
+            };
+            builder.SetTrigger(new TimeTrigger((uint)AccessoryMonitorSchedule.IntervalMinutes, false));
+            builder.Register();
+        }
+
         private static async Task DisableAsync()
         {
             UnregisterLegacyTimer();
+            if (!DevicePlatform.IsDesktop)
+            {
+                return;
+            }
+
             try
             {
                 var startup = await StartupTask.GetAsync(AccessoryMonitorSchedule.StartupTaskId);
@@ -174,6 +248,11 @@ namespace NokiaGadgets.Uwp.Services
 
         private static async Task TryEnableStartupAsync()
         {
+            if (!DevicePlatform.IsDesktop)
+            {
+                return;
+            }
+
             try
             {
                 var startup = await StartupTask.GetAsync(AccessoryMonitorSchedule.StartupTaskId);

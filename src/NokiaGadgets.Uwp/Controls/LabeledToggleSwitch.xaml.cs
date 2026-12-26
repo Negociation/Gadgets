@@ -18,6 +18,17 @@ namespace NokiaGadgets.Uwp.Controls
         public LabeledToggleSwitch()
         {
             InitializeComponent();
+            Loaded += OnLoaded;
+            UpdateLabel();
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            UpdateLabel();
+        }
+
+        private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+        {
             UpdateLabel();
         }
 
@@ -57,6 +68,8 @@ namespace NokiaGadgets.Uwp.Controls
 
         private void UpdateLabel()
         {
+            var hideToggleLabels = SettingsLayout.HidesToggleLabels(CompactOptionChrome.ResolveWindowWidth(this));
+            StateLabel.Visibility = hideToggleLabels ? Visibility.Collapsed : Visibility.Visible;
             StateLabel.Text = Switch.IsOn
                 ? UiCopy.Get(UiStringKeys.PinPinned)
                 : UiCopy.Get(UiStringKeys.PinUnpinned);

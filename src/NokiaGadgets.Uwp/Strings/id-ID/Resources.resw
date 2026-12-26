@@ -1132,4 +1132,31 @@
   <data name="Device_InclusionDisabledHelp" xml:space="preserve">
     <value>Aktifkan peringatan tag untuk notifikasi agar dapat memilih aplikasi yang membunyikan Treasure Tag.</value>
   </data>
+  <data name="Shell_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_Title" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_LoggingTitle" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="Debug_LoggingDescription" xml:space="preserve">
+    <value>Jejak pemindaian, gabungan OEM, GATT bersama, dan RFCOMM. Simpan berkas untuk dikirim.</value>
+  </data>
+  <data name="Debug_SaveLog" xml:space="preserve">
+    <value>Simpan log</value>
+  </data>
+  <data name="Debug_ClearLog" xml:space="preserve">
+    <value>Hapus</value>
+  </data>
+  <data name="Debug_Empty" xml:space="preserve">
+    <value>Menunggu log...</value>
+  </data>
+  <data name="Debug_Saved" xml:space="preserve">
+    <value>Log disimpan di {0}</value>
+  </data>
+  <data name="Debug_SaveFailed" xml:space="preserve">
+    <value>Gagal menyimpan log: {0}</value>
+  </data>
 </root>

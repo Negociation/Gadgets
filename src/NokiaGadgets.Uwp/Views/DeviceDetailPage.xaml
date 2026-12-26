@@ -10,93 +10,10 @@
 
     <Page.Resources>
         <DataTemplate x:Key="OptionOverviewTemplate">
-            <Border
-                Background="{ThemeResource SettingsSurfaceBrush}"
-                CornerRadius="3"
-                MinHeight="64"
-                Padding="16,12">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock
-                        Text="{Binding Title}"
-                        FontSize="16"
-                        FontWeight="SemiBold" />
-                    <TextBlock
-                        Grid.Row="1"
-                        Text="{Binding Description}"
-                        Opacity="0.7"
-                        TextWrapping="Wrap"
-                        Margin="0,4,12,0"
-                        VerticalAlignment="Center" />
-                    <TextBlock
-                        Grid.RowSpan="2"
-                        Grid.Column="1"
-                        Text="&#xE76C;"
-                        FontFamily="Segoe MDL2 Assets"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Center"
-                        Opacity="0.7"
-                        Margin="12,0,0,0"
-                        Visibility="{Binding ChevronVisibility}" />
-                    <Button
-                        Grid.Row="1"
-                        Grid.Column="1"
-                        VerticalAlignment="Center"
-                        Margin="12,0,0,0"
-                        IsEnabled="{Binding ConnectEnabled}"
-                        Visibility="{Binding ConnectVisibility}"
-                        Click="InlineConnectButton_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock
-                                Text="{Binding ActionGlyph}"
-                                FontFamily="Segoe MDL2 Assets"
-                                Margin="0,0,8,0"
-                                VerticalAlignment="Center" />
-                            <TextBlock
-                                Text="{Binding ActionTitle}"
-                                VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                    <controls:LabeledToggleSwitch
-                        Grid.Row="1"
-                        Grid.Column="1"
-                        VerticalAlignment="Center"
-                        HorizontalAlignment="Right"
-                        Margin="12,0,0,0"
-                        IsOn="{Binding IsPinned, Mode=TwoWay}"
-                        Visibility="{Binding PinVisibility}"
-                        Toggled="InlinePinToggle_Toggled" />
-                    <Button
-                        Grid.Row="1"
-                        Grid.Column="1"
-                        VerticalAlignment="Center"
-                        Margin="12,0,0,0"
-                        Background="#ED6950"
-                        Foreground="White"
-                        BorderBrush="#ED6950"
-                        IsEnabled="{Binding PlayEnabled}"
-                        Visibility="{Binding PlayVisibility}"
-                        Click="InlinePlayAlertButton_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock
-                                Text="{Binding ActionGlyph}"
-                                FontFamily="Segoe MDL2 Assets"
-                                Margin="0,0,8,0"
-                                VerticalAlignment="Center" />
-                            <TextBlock
-                                Text="{Binding ActionTitle}"
-                                VerticalAlignment="Center" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
-            </Border>
+            <controls:DeviceOverviewOptionCard
+                ConnectClicked="InlineConnectButton_Click"
+                PlayClicked="InlinePlayAlertButton_Click"
+                PinToggled="InlinePinToggle_Toggled" />
         </DataTemplate>
         <DataTemplate x:Key="ChargingOverviewTemplate">
             <Border
@@ -466,6 +383,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                             <RowDefinition Height="Auto" />
                                         </Grid.RowDefinitions>

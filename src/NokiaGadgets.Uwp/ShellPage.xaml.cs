@@ -24,6 +24,7 @@ namespace NokiaGadgets.Uwp
         private bool _focusSearchWhenPaneOpens;
         private bool _openPaneForSearchQueued;
         private bool _suppressNavSelection;
+        private bool _syncingSearch;
 
         public ShellPage()
         {
@@ -45,7 +46,7 @@ namespace NokiaGadgets.Uwp
             base.OnNavigatedTo(e);
             _navigator.AttachShellFrame(ContentFrame);
             RootShellChrome.ApplyAppShellTitleBar();
-            if (NavView.SelectedItem == null || IsSearchItem(NavView.SelectedItem))
+            if (NavView.SelectedItem == null)
             {
                 _suppressNavSelection = true;
                 NavView.SelectedItem = FindMenuItem("devices");
@@ -75,6 +76,12 @@ namespace NokiaGadgets.Uwp
                 return;
             }
 
+            if (ContentFrame.Content is DebugPage)
+            {
+                NavigationStateStore.Save(NavigationRoutes.Debug, string.Empty);
+                return;
+            }
+
             NavigationStateStore.Save(NavigationRoutes.Devices, string.Empty);
         }
 
@@ -99,6 +106,7 @@ namespace NokiaGadgets.Uwp
         {
             Window.Current.SetTitleBar(TitleBarDragRegion);
             NavView.OpenPaneLength = ShellLayout.OpenPaneLength;
+            ApplyMobileContentOffset();
             UpdateTitleBarInset();
             CoreApplication.GetCurrentView().TitleBar.LayoutMetricsChanged += TitleBar_LayoutMetricsChanged;
             _isLoaded = true;
@@ -128,6 +136,17 @@ namespace NokiaGadgets.Uwp
             AppTitleBar.Padding = new Thickness(8, 0, titleBar.SystemOverlayRightInset, 0);
         }
 
+        private void ApplyMobileContentOffset()
+        {
+            if (ContentFrame == null)
+            {
+                return;
+            }
+
+            var top = DevicePlatform.IsDesktop ? 0 : ShellLayout.MobileContentTopMargin;
+            ContentFrame.Margin = new Thickness(0, top, 0, 0);
+        }
+
         private void NavView_SelectionChanged(Microsoft.UI.Xaml.Controls.NavigationView sender, Microsoft.UI.Xaml.Controls.NavigationViewSelectionChangedEventArgs args)
         {
             if (_suppressNavSelection)
@@ -143,12 +162,6 @@ namespace NokiaGadgets.Uwp
             var tag = item.Tag.ToString();
             _viewModel.NavigateToSection(tag);
 
-            if (tag == "search")
-            {
-                OpenSearchFromPane();
-                return;
-            }
-
             if (NavView.PaneDisplayMode == Microsoft.UI.Xaml.Controls.NavigationViewPaneDisplayMode.LeftCompact
                 || NavView.PaneDisplayMode == Microsoft.UI.Xaml.Controls.NavigationViewPaneDisplayMode.LeftMinimal)
             {
@@ -156,15 +169,6 @@ namespace NokiaGadgets.Uwp
             }
 
             ApplySearchPlacement();
-        }
-
-        private void NavView_ItemInvoked(Microsoft.UI.Xaml.Controls.NavigationView sender, Microsoft.UI.Xaml.Controls.NavigationViewItemInvokedEventArgs args)
-        {
-            var item = args.InvokedItemContainer as Microsoft.UI.Xaml.Controls.NavigationViewItem;
-            if (item != null && item.Tag != null && item.Tag.ToString() == "search")
-            {
-                OpenSearchFromPane();
-            }
         }
 
         private void NavView_PaneOpened(Microsoft.UI.Xaml.Controls.NavigationView sender, object args)
@@ -186,9 +190,14 @@ namespace NokiaGadgets.Uwp
         {
             AppTitleText.Text = _viewModel.AppTitle;
             GadgetSearch.PlaceholderText = _viewModel.SearchPlaceholder;
-            PaneSearchItem.Content = _viewModel.SearchPlaceholder;
+            if (PaneQuerySearch != null)
+            {
+                PaneQuerySearch.PlaceholderText = _viewModel.SearchPlaceholder;
+            }
+
             DevicesNavItem.Content = _viewModel.DevicesTitle;
             SettingsNavItem.Content = _viewModel.SettingsTitle;
+            DebugNavItem.Content = _viewModel.DebugTitle;
         }
 
         private Microsoft.UI.Xaml.Controls.NavigationViewItem FindMenuItem(string tag)
@@ -216,12 +225,6 @@ namespace NokiaGadgets.Uwp
             }
 
             return null;
-        }
-
-        private static bool IsSearchItem(object selectedItem)
-        {
-            var item = selectedItem as Microsoft.UI.Xaml.Controls.NavigationViewItem;
-            return item != null && item.Tag != null && item.Tag.ToString() == "search";
         }
 
         private void OpenSearchFromPane()
@@ -257,12 +260,35 @@ namespace NokiaGadgets.Uwp
 
         private void FocusGadgetSearch()
         {
+            var windowWidth = GetWindowWidth();
+            var isPaneOpen = NavView != null && NavView.IsPaneOpen;
+            if (PaneQuerySearch != null && ShellLayout.ShowsPaneSearchBox(windowWidth, isPaneOpen))
+            {
+                PaneQuerySearch.Focus(FocusState.Programmatic);
+                return;
+            }
+
             if (GadgetSearch == null)
             {
                 return;
             }
 
             GadgetSearch.FocusQuery();
+        }
+
+        private void MenuButton_Click(object sender, RoutedEventArgs e)
+        {
+            if (NavView == null)
+            {
+                return;
+            }
+
+            NavView.IsPaneOpen = !NavView.IsPaneOpen;
+        }
+
+        private void TitleBarSearchButton_Click(object sender, RoutedEventArgs e)
+        {
+            OpenSearchFromPane();
         }
 
         private void BackButton_Click(object sender, RoutedEventArgs e)
@@ -283,13 +309,29 @@ namespace NokiaGadgets.Uwp
 
         private void GadgetSearch_QueryChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
         {
+            ApplySearchQuery(args, GadgetSearch == null ? string.Empty : GadgetSearch.QueryText);
+        }
+
+        private void PaneQuerySearch_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
+        {
+            ApplySearchQuery(args, PaneQuerySearch == null ? string.Empty : PaneQuerySearch.Text);
+        }
+
+        private void ApplySearchQuery(AutoSuggestBoxTextChangedEventArgs args, string query)
+        {
+            if (_syncingSearch)
+            {
+                return;
+            }
+
             if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput
                 && args.Reason != AutoSuggestionBoxTextChangeReason.ProgrammaticChange)
             {
                 return;
             }
 
-            _viewModel.SearchQuery = GadgetSearch.QueryText;
+            _viewModel.SearchQuery = query ?? string.Empty;
+            SyncSearchBoxes(_viewModel.SearchQuery);
             if (ContentFrame.Content is DevicesPage devices)
             {
                 devices.ApplySearch(_viewModel.SearchQuery);
@@ -300,6 +342,27 @@ namespace NokiaGadgets.Uwp
             {
                 NavView.SelectedItem = FindMenuItem("devices");
                 _navigator.NavigateInShellAndClear(NavigationDestination.Devices);
+            }
+        }
+
+        private void SyncSearchBoxes(string query)
+        {
+            _syncingSearch = true;
+            try
+            {
+                if (GadgetSearch != null && GadgetSearch.QueryText != query)
+                {
+                    GadgetSearch.SetQuery(query);
+                }
+
+                if (PaneQuerySearch != null && PaneQuerySearch.Text != query)
+                {
+                    PaneQuerySearch.Text = query ?? string.Empty;
+                }
+            }
+            finally
+            {
+                _syncingSearch = false;
             }
         }
 
@@ -320,10 +383,21 @@ namespace NokiaGadgets.Uwp
                 return;
             }
 
-            if (ShellLayout.UsesCompactPane(windowWidth))
+            if (ShellLayout.UsesMinimalPane(windowWidth))
+            {
+                NavView.PaneDisplayMode = Microsoft.UI.Xaml.Controls.NavigationViewPaneDisplayMode.LeftMinimal;
+                NavView.IsPaneToggleButtonVisible = false;
+                if (_lastWindowWidth <= 0 || _lastWindowWidth >= ShellLayout.PaneCloseBreakpoint)
+                {
+                    NavView.IsPaneOpen = false;
+                }
+            }
+            else if (ShellLayout.UsesCompactPane(windowWidth))
             {
                 NavView.PaneDisplayMode = Microsoft.UI.Xaml.Controls.NavigationViewPaneDisplayMode.LeftCompact;
-                if (_lastWindowWidth <= 0 || _lastWindowWidth >= ShellLayout.CompactPaneBreakpoint)
+                NavView.IsPaneToggleButtonVisible = true;
+                if (_lastWindowWidth <= 0 || _lastWindowWidth >= ShellLayout.CompactPaneBreakpoint
+                    || _lastWindowWidth < ShellLayout.PaneCloseBreakpoint)
                 {
                     NavView.IsPaneOpen = false;
                 }
@@ -331,6 +405,7 @@ namespace NokiaGadgets.Uwp
             else
             {
                 NavView.PaneDisplayMode = Microsoft.UI.Xaml.Controls.NavigationViewPaneDisplayMode.Left;
+                NavView.IsPaneToggleButtonVisible = true;
                 if (_lastWindowWidth < ShellLayout.CompactPaneBreakpoint)
                 {
                     NavView.IsPaneOpen = true;
@@ -342,26 +417,56 @@ namespace NokiaGadgets.Uwp
 
         private void ApplySearchPlacement()
         {
-            if (!_isLoaded || GadgetSearch == null || TitleBarSearchSlot == null || PaneSearchHost == null || ContentFrame == null || PaneSearchItem == null)
+            if (!_isLoaded || GadgetSearch == null || TitleBarSearchSlot == null || ContentFrame == null || PaneQuerySearch == null)
             {
                 return;
             }
 
             var windowWidth = GetWindowWidth();
             var isPaneOpen = NavView != null && NavView.IsPaneOpen;
-            var showPaneSearchIcon = ShellLayout.ShowsPaneSearchIcon(windowWidth, isPaneOpen);
+            var showTitleBarSearchIcon = ShellLayout.ShowsTitleBarSearchIcon(windowWidth, isPaneOpen);
             var showTitleBarSearchBox = ShellLayout.ShowsTitleBarSearchBox(windowWidth, isPaneOpen);
-            var showPaneSearchBox = ShellLayout.ShowsPaneSearchBox(windowWidth, isPaneOpen);
+            var showPaneSearch = ShellLayout.ShowsPaneSearch(windowWidth);
 
-            var searchHostInPane = showPaneSearchBox || showPaneSearchIcon;
-            MoveSearchHost(searchHostInPane ? (Panel)PaneSearchHost : TitleBarSearchSlot);
-            GadgetSearch.Width = searchHostInPane ? double.NaN : GadgetSearchBoxChrome.TitleBarWidth;
-            GadgetSearch.HorizontalAlignment = searchHostInPane ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
-            GadgetSearch.Margin = new Thickness(0);
-            GadgetSearch.Visibility = showTitleBarSearchBox || showPaneSearchBox ? Visibility.Visible : Visibility.Collapsed;
-            PaneSearchItem.Visibility = showPaneSearchIcon ? Visibility.Visible : Visibility.Collapsed;
+            NavView.AutoSuggestBox = showPaneSearch ? PaneQuerySearch : null;
+            GadgetSearch.Visibility = showTitleBarSearchBox ? Visibility.Visible : Visibility.Collapsed;
             TitleBarSearchSlot.Visibility = showTitleBarSearchBox ? Visibility.Visible : Visibility.Collapsed;
-            PaneSearchHost.Visibility = showPaneSearchBox ? Visibility.Visible : Visibility.Collapsed;
+            SyncSearchBoxes(_viewModel.SearchQuery);
+
+            if (MenuButton != null)
+            {
+                MenuButton.Visibility = ShellLayout.ShowsTitleBarMenuButton(windowWidth)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            }
+
+            if (AppTitleLogo != null)
+            {
+                AppTitleLogo.Visibility = ShellLayout.ShowsTitleBarLogo(windowWidth)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            }
+
+            if (TitleBarLeftColumn != null)
+            {
+                TitleBarLeftColumn.Width = ShellLayout.UsesMinimalPane(windowWidth)
+                    ? new GridLength(1, GridUnitType.Star)
+                    : GridLength.Auto;
+            }
+
+            if (TitleBarMiddleColumn != null)
+            {
+                TitleBarMiddleColumn.Width = showTitleBarSearchBox
+                    ? new GridLength(1, GridUnitType.Star)
+                    : new GridLength(0);
+            }
+
+            if (TitleBarSearchButton != null)
+            {
+                TitleBarSearchButton.Visibility = showTitleBarSearchIcon
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            }
         }
 
         private double GetWindowWidth()
@@ -373,22 +478,6 @@ namespace NokiaGadgets.Uwp
             }
 
             return windowWidth;
-        }
-
-        private void MoveSearchHost(Panel target)
-        {
-            if (target == null || GadgetSearch.Parent == target)
-            {
-                return;
-            }
-
-            var current = GadgetSearch.Parent as Panel;
-            if (current != null)
-            {
-                current.Children.Remove(GadgetSearch);
-            }
-
-            target.Children.Add(GadgetSearch);
         }
 
         private void UpdateBackButton()

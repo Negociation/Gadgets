@@ -7,6 +7,10 @@ public static class NokiaUuids
     public static readonly Guid HandsFree = Guid.Parse("0000111E-0000-1000-8000-00805F9B34FB");
     public static readonly Guid ReactionRfcomm = Guid.Parse("00005657-0000-1000-8000-0002EE000001");
     public static readonly Guid AngelRfcomm = Guid.Parse("00008806-0000-1000-8000-0002EE000001");
+    public static readonly Guid Md12Rfcomm = Guid.Parse("00009007-0000-1000-8000-0002EE000001");
+    public static readonly Guid Bh222Rfcomm = Guid.Parse("00009003-0000-1000-8000-0002EE000001");
+    public static readonly Guid PlayUpRfcomm = Guid.Parse("00009001-0000-1000-8000-0002EE000001");
+    public static readonly Guid PowerUpRfcomm = Guid.Parse("00009002-0000-1000-8000-0002EE000001");
     public static readonly Guid Bh121Detect = Guid.Parse("00008805-0000-1000-8000-0002EE000001");
 
     public static readonly Guid ImmediateAlert = Guid.Parse("00001802-0000-1000-8000-00805F9B34FB");

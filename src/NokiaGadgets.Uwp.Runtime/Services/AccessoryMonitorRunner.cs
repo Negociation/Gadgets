@@ -16,8 +16,11 @@ namespace NokiaGadgets.Uwp.Runtime.Services
             {
                 if (!WinRtBackgroundExecutionSettings.IsEnabled())
                 {
+                    RuntimeDiagnosticLog.Write("monitor", "background disabled");
                     return;
                 }
+
+                RuntimeDiagnosticLog.Write("monitor", "background scan start");
 
                 var scanner = new WinRtBluetoothScanner(new WinRtGattAccessoryClient());
                 var store = new SqliteDeviceStore(Path.Combine(ApplicationData.Current.LocalFolder.Path, "nokia-gadgets.db"));

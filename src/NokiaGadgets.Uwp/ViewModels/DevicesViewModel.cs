@@ -34,6 +34,7 @@ namespace NokiaGadgets.Uwp.ViewModels
             new Dictionary<string, LastKnownLocation>(StringComparer.OrdinalIgnoreCase);
         private DateTime _rotationStartedAtUtc = DateTime.UtcNow;
         private bool _hasLoadedDevices;
+        private bool _isRefreshing;
         private bool _usesList;
         private double _listWidth;
         private string _searchQuery = string.Empty;
@@ -111,6 +112,12 @@ namespace NokiaGadgets.Uwp.ViewModels
             private set => Set(ref _statusText, value);
         }
 
+        public bool IsRefreshing
+        {
+            get => _isRefreshing;
+            private set => Set(ref _isRefreshing, value);
+        }
+
         public void ApplyListing(bool usesList, double listWidth)
         {
             if (usesList != _usesList || (usesList && Math.Abs(listWidth - _listWidth) > 0.5))
@@ -134,6 +141,7 @@ namespace NokiaGadgets.Uwp.ViewModels
 
         public async Task RefreshAsync()
         {
+            IsRefreshing = true;
             await WinRtBluetoothRadioMonitor.Shared.RefreshNowAsync();
             OnPropertyChanged(nameof(IsBluetoothOff));
             var paintedFromCache = false;
@@ -180,6 +188,10 @@ namespace NokiaGadgets.Uwp.ViewModels
 
                 StatusText = UiCopy.Format(UiStringKeys.ListingBluetoothFailed, exception.Message);
             }
+            finally
+            {
+                IsRefreshing = false;
+            }
         }
 
         private void ApplyListingTiles(IReadOnlyList<DeviceTile> tiles)
@@ -223,6 +235,11 @@ namespace NokiaGadgets.Uwp.ViewModels
 
             if (tile.IsAddDevice)
             {
+                if (AddDeviceLaunch.OpensWindowsBluetoothSettings(DevicePlatform.IsDesktop))
+                {
+                    return WindowsBluetoothSettingsLauncher.OpenAsync();
+                }
+
                 _navigator.NavigateInShell(NavigationDestination.AddDevice);
                 return Task.CompletedTask;
             }

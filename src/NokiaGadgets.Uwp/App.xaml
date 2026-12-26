@@ -12,12 +12,7 @@
             <converters:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
             <converters:RelatedSupportSearchLinkConverter x:Key="RelatedSupportSearchLinkConverter" />
             <FontFamily x:Key="IconFont">ms-appx:///Assets/Fonts/SegoeIcons.ttf#Segoe Fluent Icons</FontFamily>
-            <AcrylicBrush
-                x:Key="AppAcrylicBrush"
-                BackgroundSource="HostBackdrop"
-                TintColor="{ThemeResource SystemAltHighColor}"
-                TintOpacity="0.8"
-                FallbackColor="{ThemeResource SystemAltHighColor}" />
+            <SolidColorBrush x:Key="AppAcrylicBrush" Color="#FF333333" />
             <SolidColorBrush x:Key="SettingsSurfaceBrush" Color="#FF333333" />
             <SolidColorBrush x:Key="DisconnectedTileBrush" Color="#FF333333" />
             <SolidColorBrush x:Key="AddDeviceTileBrush" Color="#E63A3A3A" />

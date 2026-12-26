@@ -7,9 +7,11 @@
         Background="{ThemeResource SettingsSurfaceBrush}"
         CornerRadius="3"
         MinHeight="64"
-        Padding="16,12">
+        Padding="16,12"
+        SizeChanged="OnSizeChanged">
         <Grid>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
@@ -21,8 +23,10 @@
                 Grid.ColumnSpan="2"
                 Text="{Binding Title}"
                 FontSize="16"
-                FontWeight="SemiBold" />
+                FontWeight="SemiBold"
+                TextWrapping="Wrap" />
             <TextBlock
+                x:Name="DescriptionText"
                 Grid.Row="1"
                 Text="{Binding Description}"
                 Opacity="0.7"

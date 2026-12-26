@@ -31,6 +31,11 @@ namespace NokiaGadgets.Uwp.Controls
             get { return QueryBox.Text ?? string.Empty; }
         }
 
+        public void SetQuery(string query)
+        {
+            QueryBox.Text = query ?? string.Empty;
+        }
+
         public void FocusQuery()
         {
             QueryBox.Focus(FocusState.Programmatic);

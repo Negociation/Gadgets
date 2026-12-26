@@ -26,7 +26,8 @@ namespace NokiaGadgets.Uwp.Services
                 { NavigationRoutes.Device, typeof(DeviceDetailPage) },
                 { NavigationRoutes.AddDevice, typeof(AddDevicePage) },
                 { NavigationRoutes.PairingError, typeof(PairingErrorPage) },
-                { NavigationRoutes.PairingReset, typeof(PairingResetPage) }
+                { NavigationRoutes.PairingReset, typeof(PairingResetPage) },
+                { NavigationRoutes.Debug, typeof(DebugPage) }
             };
 
         public bool CanGoBack
@@ -81,6 +82,8 @@ namespace NokiaGadgets.Uwp.Services
                     return NavigationRoutes.PairingError;
                 case NokiaGadgets.Core.NavigationDestination.PairingReset:
                     return NavigationRoutes.PairingReset;
+                case NokiaGadgets.Core.NavigationDestination.Debug:
+                    return NavigationRoutes.Debug;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(destination));
             }

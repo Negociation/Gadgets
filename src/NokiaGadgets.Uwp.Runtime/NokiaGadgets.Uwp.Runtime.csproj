@@ -18,6 +18,8 @@
     <ProjectTypeGuids>{A5A43C5B-DE2A-4C0C-9213-0A381AF9435A};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
     <LangVersion>latest</LangVersion>
     <RestoreProjectStyle>PackageReference</RestoreProjectStyle>
+    <AppxOSMinVersionReplaceManifestVersion>false</AppxOSMinVersionReplaceManifestVersion>
+    <AppxOSMaxVersionTestedReplaceManifestVersion>false</AppxOSMaxVersionTestedReplaceManifestVersion>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|x64'">
     <DebugSymbols>true</DebugSymbols>
@@ -55,10 +57,31 @@
     <PlatformTarget>ARM64</PlatformTarget>
     <ErrorReport>prompt</ErrorReport>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|ARM'">
+    <DebugSymbols>true</DebugSymbols>
+    <OutputPath>bin\ARM\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+    <NoWarn>;2008</NoWarn>
+    <DebugType>full</DebugType>
+    <PlatformTarget>ARM</PlatformTarget>
+    <ErrorReport>prompt</ErrorReport>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|ARM'">
+    <OutputPath>bin\ARM\Release\</OutputPath>
+    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+    <Optimize>true</Optimize>
+    <NoWarn>;2008</NoWarn>
+    <DebugType>pdbonly</DebugType>
+    <PlatformTarget>ARM</PlatformTarget>
+    <ErrorReport>prompt</ErrorReport>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Services\WinRtBluetoothScanner.cs" />
+    <Compile Include="Services\WinRtModernGadgetsSettings.cs" />
+    <Compile Include="Services\WinRtDeviceHubDropReader.cs" />
     <Compile Include="Services\WinRtGattAccessoryClient.cs" />
+    <Compile Include="Services\WinRtSharedGattBatteryReader.cs" />
     <Compile Include="Services\WinRtSurfaceHidClient.cs" />
     <Compile Include="Services\WinRtClassicBatteryReader.cs" />
     <Compile Include="Services\WinRtHandsFreeBatteryReader.cs" />
@@ -89,6 +112,7 @@
     <Compile Include="Services\WinRtLocalSettings.cs" />
     <Compile Include="Services\WinRtToastCopy.cs" />
     <Compile Include="Services\RuntimeExceptionLog.cs" />
+    <Compile Include="Services\RuntimeDiagnosticLog.cs" />
     <Compile Include="Services\WinRtMonitorHeartbeat.cs" />
   </ItemGroup>
   <ItemGroup>

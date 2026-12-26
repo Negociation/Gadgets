@@ -529,11 +529,14 @@ namespace NokiaGadgets.Uwp.Views
                 body.Children.Add(slider);
             }
 
+            var windowWidth = Window.Current == null ? ActualWidth : Window.Current.Bounds.Width;
             var apply = new Button
             {
                 Content = UiCopy.Get(UiStringKeys.CustomizeJblEqualizerApply),
                 Margin = new Thickness(0, 8, 0, 0),
-                HorizontalAlignment = HorizontalAlignment.Left
+                HorizontalAlignment = SettingsLayout.StacksControlBelowCopy(windowWidth)
+                    ? HorizontalAlignment.Stretch
+                    : HorizontalAlignment.Left
             };
             apply.Click += async (sender, args) =>
             {

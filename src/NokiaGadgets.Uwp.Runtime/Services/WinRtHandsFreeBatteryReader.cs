@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using NokiaGadgets.Core;
+using NokiaGadgets.Uwp.Runtime.Services;
 using Windows.Devices.Enumeration.Pnp;
 
 namespace NokiaGadgets.Uwp.Services
@@ -20,6 +21,7 @@ namespace NokiaGadgets.Uwp.Services
                     PnpObjectType.Device,
                     Array.Empty<string>(),
                     SystemClassSelector);
+                RuntimeDiagnosticLog.Write("hands-free", "list pnp=" + found.Count);
                 foreach (var device in found)
                 {
                     var address = HandsFreeBattery.TryAddressFromDeviceId(device.Id);
@@ -28,9 +30,12 @@ namespace NokiaGadgets.Uwp.Services
                         addresses.Add(address);
                     }
                 }
+
+                RuntimeDiagnosticLog.Write("hands-free", "list addresses=" + addresses.Count);
             }
-            catch (Exception)
+            catch (Exception exception)
             {
+                RuntimeDiagnosticLog.Write("hands-free", exception);
                 return addresses;
             }
 
@@ -46,6 +51,7 @@ namespace NokiaGadgets.Uwp.Services
                     PnpObjectType.Device,
                     new[] { HandsFreeBattery.PropertyKey },
                     SystemClassSelector);
+                RuntimeDiagnosticLog.Write("hands-free", "read pnp=" + found.Count);
                 foreach (var device in found)
                 {
                     var address = HandsFreeBattery.TryAddressFromDeviceId(device.Id);
@@ -61,14 +67,18 @@ namespace NokiaGadgets.Uwp.Services
                     }
 
                     var percent = HandsFreeBattery.TryReadPercent(raw);
+                    RuntimeDiagnosticLog.Write(
+                        "hands-free",
+                        "addr=" + address + " battery=" + (percent.HasValue ? percent.Value.ToString() : "null"));
                     if (percent != null)
                     {
                         batteries[address] = percent.Value;
                     }
                 }
             }
-            catch (Exception)
+            catch (Exception exception)
             {
+                RuntimeDiagnosticLog.Write("hands-free", exception);
                 return batteries;
             }
 

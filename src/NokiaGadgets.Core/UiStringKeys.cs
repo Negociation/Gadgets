@@ -6,6 +6,7 @@ public static class UiStringKeys
     public const string ShellSearchPlaceholder = "Shell_SearchPlaceholder";
     public const string ShellDevices = "Shell_Devices";
     public const string ShellSettings = "Shell_Settings";
+    public const string ShellDebug = "Shell_Debug";
 
     public const string ListingHeroTitle = "Listing_HeroTitle";
     public const string ListingHeroDescription = "Listing_HeroDescription";
@@ -40,6 +41,15 @@ public static class UiStringKeys
 
     public const string StatusConnected = "Status_Connected";
     public const string StatusDisconnected = "Status_Disconnected";
+
+    public const string DebugTitle = "Debug_Title";
+    public const string DebugLoggingTitle = "Debug_LoggingTitle";
+    public const string DebugLoggingDescription = "Debug_LoggingDescription";
+    public const string DebugSaveLog = "Debug_SaveLog";
+    public const string DebugClearLog = "Debug_ClearLog";
+    public const string DebugEmpty = "Debug_Empty";
+    public const string DebugSaved = "Debug_Saved";
+    public const string DebugSaveFailed = "Debug_SaveFailed";
 
     public const string SettingsTitle = "Settings_Title";
     public const string SettingsOn = "Settings_On";
@@ -388,7 +398,9 @@ public static class UiStringKeys
 
     public static readonly string[] All =
     {
-        AppTitle, ShellSearchPlaceholder, ShellDevices, ShellSettings,
+        AppTitle, ShellSearchPlaceholder, ShellDevices, ShellSettings, ShellDebug,
+        DebugTitle, DebugLoggingTitle, DebugLoggingDescription, DebugSaveLog, DebugClearLog,
+        DebugEmpty, DebugSaved, DebugSaveFailed,
         ListingHeroTitle, ListingHeroDescription, ListingSectionTitle, ListingLoading, ListingRefresh,
         ListingAddDevice, ListingMore, ListingConnectedOne, ListingConnectedMany, ListingBluetoothFailed,
         ListingPin, ListingUnpin, ListingRemoveDevice, ListingPinnedStatus, ListingUnpinnedStatus,

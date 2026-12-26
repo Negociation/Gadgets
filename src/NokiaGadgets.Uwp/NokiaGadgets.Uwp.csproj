@@ -75,6 +75,30 @@
     <Prefer32Bit>false</Prefer32Bit>
     <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Debug|ARM'">
+    <DebugSymbols>true</DebugSymbols>
+    <OutputPath>bin\ARM\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+    <NoWarn>;2008</NoWarn>
+    <DebugType>full</DebugType>
+    <PlatformTarget>ARM</PlatformTarget>
+    <UseVSHostingProcess>false</UseVSHostingProcess>
+    <ErrorReport>prompt</ErrorReport>
+    <Prefer32Bit>false</Prefer32Bit>
+    <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)' == 'Release|ARM'">
+    <OutputPath>bin\ARM\Release\</OutputPath>
+    <DefineConstants>TRACE;NETFX_CORE;WINDOWS_UWP</DefineConstants>
+    <Optimize>true</Optimize>
+    <NoWarn>;2008</NoWarn>
+    <DebugType>pdbonly</DebugType>
+    <PlatformTarget>ARM</PlatformTarget>
+    <UseVSHostingProcess>false</UseVSHostingProcess>
+    <ErrorReport>prompt</ErrorReport>
+    <Prefer32Bit>false</Prefer32Bit>
+    <UseDotNetNativeToolchain>true</UseDotNetNativeToolchain>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="App.xaml.cs">
       <DependentUpon>App.xaml</DependentUpon>
@@ -106,6 +130,9 @@
     <Compile Include="Views\AboutPage.xaml.cs">
       <DependentUpon>AboutPage.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\DebugPage.xaml.cs">
+      <DependentUpon>DebugPage.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\DeviceWizardPage.xaml.cs">
       <DependentUpon>DeviceWizardPage.xaml</DependentUpon>
     </Compile>
@@ -124,6 +151,9 @@
     <Compile Include="Services\LanguageChangeService.cs" />
     <Compile Include="Controls\GadgetSearchBox.xaml.cs">
       <DependentUpon>GadgetSearchBox.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Controls\GadgetContentDialog.xaml.cs">
+      <DependentUpon>GadgetContentDialog.xaml</DependentUpon>
     </Compile>
     <Compile Include="Controls\LabeledToggleSwitch.xaml.cs">
       <DependentUpon>LabeledToggleSwitch.xaml</DependentUpon>
@@ -155,6 +185,9 @@
     </Compile>
     <Compile Include="Controls\CustomizeOptionCard.xaml.cs">
       <DependentUpon>CustomizeOptionCard.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Controls\DeviceOverviewOptionCard.xaml.cs">
+      <DependentUpon>DeviceOverviewOptionCard.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\DeviceCustomizeView.cs" />
     <Compile Include="Views\DeviceCustomizeViewFactory.cs" />
@@ -202,6 +235,8 @@
     <Compile Include="Helpers\TreasureTagIconPickerBuilder.cs" />
     <Compile Include="Helpers\FileOpenPickerHost.cs" />
     <Compile Include="Helpers\RootShellChrome.cs" />
+    <Compile Include="Helpers\GadgetDialogChrome.cs" />
+    <Compile Include="Helpers\CompactOptionChrome.cs" />
     <Compile Include="Services\DevicePlatform.cs" />
     <Compile Include="Services\WinRtAppDataPaths.cs" />
     <Compile Include="Services\WinRtLocationFixSource.cs" />
@@ -216,6 +251,7 @@
     <Compile Include="Services\IBluetoothConnectionController.cs" />
     <Compile Include="Services\WinRtBluetoothConnectionController.cs" />
     <Compile Include="Services\WinRtBluetoothRadioBridge.cs" />
+    <Compile Include="Services\WinRtBtRadioController.cs" />
     <Compile Include="Services\ILiveTilesService.cs" />
     <Compile Include="Services\LiveTilesService.cs" />
     <Compile Include="Services\INotificationService.cs" />
@@ -249,6 +285,7 @@
     <Compile Include="ViewModels\MappedUuidViewModel.cs" />
     <Compile Include="ViewModels\CustomizeOptionViewModel.cs" />
     <Compile Include="ViewModels\SettingsViewModel.cs" />
+    <Compile Include="ViewModels\DebugViewModel.cs" />
     <Compile Include="ViewModels\ShellViewModel.cs" />
     <Compile Include="ViewModels\DevicesViewModel.cs" />
     <Compile Include="ViewModels\DeviceDetailViewModel.cs" />
@@ -335,6 +372,10 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
+    <Page Include="Views\DebugPage.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
     <Page Include="Views\DeviceWizardPage.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
@@ -356,6 +397,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Controls\GadgetSearchBox.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Controls\GadgetContentDialog.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -396,6 +441,10 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="Controls\CustomizeOptionCard.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Controls\DeviceOverviewOptionCard.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
@@ -458,6 +507,10 @@
       <Project>{C33D44E5-F660-4172-C8D9-E0F1A2B3C4D5}</Project>
       <Name>NokiaGadgets.Persistence</Name>
     </ProjectReference>
+    <ProjectReference Include="..\NokiaGadgets.Background\NokiaGadgets.Background.csproj">
+      <Project>{A77B8829-3AA4-45B6-C314-C5D6E7F8091A}</Project>
+      <Name>NokiaGadgets.Background</Name>
+    </ProjectReference>
     <ProjectReference Include="..\NokiaGadgets.Uwp.Runtime\NokiaGadgets.Uwp.Runtime.csproj">
       <Project>{F66A7718-2993-44A5-B203-B4C5D6E7F809}</Project>
       <Name>NokiaGadgets.Uwp.Runtime</Name>
@@ -477,7 +530,7 @@
       <Version>2.7.3</Version>
     </PackageReference>
     <PackageReference Include="Microsoft.Toolkit.Uwp.UI.Controls">
-      <Version>6.1.1</Version>
+      <Version>5.0.0-preview.gb86cb1c4cb</Version>
     </PackageReference>
     <PackageReference Include="sqlite-net-pcl">
       <Version>1.11.285</Version>
@@ -495,10 +548,10 @@
     <VisualStudioVersion>14.0</VisualStudioVersion>
   </PropertyGroup>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
-  <Target Name="BuildDesktopMonitor" BeforeTargets="PrepareForBuild">
+  <Target Name="BuildDesktopMonitor" BeforeTargets="PrepareForBuild" Condition="'$(Platform)' != 'ARM'">
     <MSBuild Projects="..\NokiaGadgets.Monitor\NokiaGadgets.Monitor.csproj" Properties="Configuration=$(Configuration);Platform=$(Platform)" />
   </Target>
-  <Target Name="IncludeDesktopMonitor" DependsOnTargets="BuildDesktopMonitor" BeforeTargets="AssignTargetPaths">
+  <Target Name="IncludeDesktopMonitor" DependsOnTargets="BuildDesktopMonitor" BeforeTargets="AssignTargetPaths" Condition="'$(Platform)' != 'ARM'">
     <ItemGroup>
       <_DesktopMonitorFiles Include="..\NokiaGadgets.Monitor\bin\$(Platform)\$(Configuration)\**\*.*" Exclude="..\NokiaGadgets.Monitor\bin\$(Platform)\$(Configuration)\**\*.pdb" />
       <Content Include="@(_DesktopMonitorFiles)">

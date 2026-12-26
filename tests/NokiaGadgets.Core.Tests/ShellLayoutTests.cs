@@ -7,15 +7,28 @@ public sealed class ShellLayoutTests
     [Theory]
     [InlineData(320)]
     [InlineData(499)]
+    public void Navigation_pane_hides_completely_below_the_desktop_minimum_width(double windowWidth)
+    {
+        Assert.False(ShellLayout.IsPaneOpen(windowWidth));
+        Assert.False(ShellLayout.UsesCompactPane(windowWidth));
+        Assert.True(ShellLayout.UsesMinimalPane(windowWidth));
+        Assert.True(ShellLayout.UsesOverlayPane(windowWidth));
+        Assert.True(ShellLayout.ShowsTitleBarMenuButton(windowWidth));
+        Assert.False(ShellLayout.ShowsTitleBarLogo(windowWidth));
+    }
+
+    [Theory]
     [InlineData(500)]
     [InlineData(640)]
     [InlineData(799)]
-    public void Navigation_pane_uses_compact_overlay_below_800px(double windowWidth)
+    public void Navigation_pane_uses_compact_overlay_from_500px_until_800px(double windowWidth)
     {
         Assert.False(ShellLayout.IsPaneOpen(windowWidth));
         Assert.True(ShellLayout.UsesCompactPane(windowWidth));
         Assert.False(ShellLayout.UsesMinimalPane(windowWidth));
         Assert.True(ShellLayout.UsesOverlayPane(windowWidth));
+        Assert.False(ShellLayout.ShowsTitleBarMenuButton(windowWidth));
+        Assert.True(ShellLayout.ShowsTitleBarLogo(windowWidth));
     }
 
     [Theory]
@@ -27,6 +40,8 @@ public sealed class ShellLayoutTests
         Assert.False(ShellLayout.UsesCompactPane(windowWidth));
         Assert.False(ShellLayout.UsesMinimalPane(windowWidth));
         Assert.False(ShellLayout.UsesOverlayPane(windowWidth));
+        Assert.False(ShellLayout.ShowsTitleBarMenuButton(windowWidth));
+        Assert.True(ShellLayout.ShowsTitleBarLogo(windowWidth));
     }
 
     [Theory]
@@ -60,7 +75,18 @@ public sealed class ShellLayoutTests
     [InlineData(320)]
     [InlineData(499)]
     [InlineData(500)]
-    [InlineData(799)]
+    public void Closed_minimal_pane_keeps_search_available_from_the_title_bar(double windowWidth)
+    {
+        Assert.False(ShellLayout.ShowsPaneSearchIcon(windowWidth, isPaneOpen: false));
+        Assert.True(ShellLayout.ShowsTitleBarSearchIcon(windowWidth, isPaneOpen: false));
+        Assert.True(ShellLayout.ShowsSearchIcon(windowWidth, isPaneOpen: false));
+        Assert.False(ShellLayout.ShowsTitleBarSearchBox(windowWidth, isPaneOpen: false));
+        Assert.False(ShellLayout.ShowsPaneSearchBox(windowWidth, isPaneOpen: false));
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(640)]
     public void Closed_compact_pane_below_800px_keeps_search_available_from_the_sidebar(double windowWidth)
     {
         Assert.True(ShellLayout.ShowsPaneSearchIcon(windowWidth, isPaneOpen: false));
@@ -131,5 +157,11 @@ public sealed class ShellLayoutTests
     public void Settings_item_stays_in_the_navigation_pane_footer()
     {
         Assert.True(ShellLayout.PlacesSettingsInPaneFooter);
+    }
+
+    [Fact]
+    public void Mobile_content_uses_a_twenty_pixel_negative_top_margin()
+    {
+        Assert.Equal(-20, ShellLayout.MobileContentTopMargin);
     }
 }

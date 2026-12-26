@@ -5,6 +5,11 @@
     Background="Transparent"
     SizeChanged="Page_SizeChanged">
 
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto"
+        HorizontalScrollMode="Disabled"
+        VerticalScrollMode="Auto">
     <Grid x:Name="AboutRoot" Padding="24,16,24,24">
         <StackPanel
             x:Name="ContentColumn"
@@ -21,6 +26,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -32,6 +38,7 @@
                         FontSize="16"
                         FontWeight="SemiBold" />
                     <TextBlock
+                        x:Name="BackgroundDescription"
                         Text="{x:Bind ViewModel.BackgroundDescription, Mode=OneWay}"
                         Grid.Row="1"
                         Opacity="0.7"
@@ -39,6 +46,7 @@
                         Margin="0,4,12,0"
                         VerticalAlignment="Center" />
                     <ToggleSwitch
+                        x:Name="BackgroundToggle"
                         Grid.Row="1"
                         Grid.Column="1"
                         VerticalAlignment="Center"
@@ -60,6 +68,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -71,6 +80,7 @@
                         FontSize="16"
                         FontWeight="SemiBold" />
                     <TextBlock
+                        x:Name="AutoWizardDescription"
                         Text="{x:Bind ViewModel.AutoWizardDescription, Mode=OneWay}"
                         Grid.Row="1"
                         Opacity="0.7"
@@ -78,6 +88,7 @@
                         Margin="0,4,12,0"
                         VerticalAlignment="Center" />
                     <ToggleSwitch
+                        x:Name="AutoWizardToggle"
                         Grid.Row="1"
                         Grid.Column="1"
                         VerticalAlignment="Center"
@@ -99,6 +110,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -110,6 +122,7 @@
                         FontSize="16"
                         FontWeight="SemiBold" />
                     <TextBlock
+                        x:Name="TileLocationPreviewDescription"
                         Text="{x:Bind ViewModel.TileLocationPreviewDescription, Mode=OneWay}"
                         Grid.Row="1"
                         Opacity="0.7"
@@ -117,6 +130,7 @@
                         Margin="0,4,12,0"
                         VerticalAlignment="Center" />
                     <ToggleSwitch
+                        x:Name="TileLocationPreviewToggle"
                         Grid.Row="1"
                         Grid.Column="1"
                         VerticalAlignment="Center"
@@ -128,13 +142,57 @@
                 </Grid>
             </Border>
             <Border
+                x:Name="ModernGadgetsCard"
+                Background="{ThemeResource SettingsSurfaceBrush}"
+                CornerRadius="3"
+                MinHeight="64"
+                Padding="16,12"
+                Margin="0,0,0,12"
+                Visibility="{x:Bind ViewModel.ShowsModernGadgetsToggle, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        Text="{x:Bind ViewModel.ModernGadgetsTitle, Mode=OneWay}"
+                        Grid.ColumnSpan="2"
+                        FontSize="16"
+                        FontWeight="SemiBold" />
+                    <TextBlock
+                        x:Name="ModernGadgetsDescription"
+                        Text="{x:Bind ViewModel.ModernGadgetsDescription, Mode=OneWay}"
+                        Grid.Row="1"
+                        Opacity="0.7"
+                        TextWrapping="Wrap"
+                        Margin="0,4,12,0"
+                        VerticalAlignment="Center" />
+                    <ToggleSwitch
+                        x:Name="ModernGadgetsToggle"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        MinWidth="0"
+                        Margin="0"
+                        OnContent="{x:Bind ViewModel.OnContent, Mode=OneWay}"
+                        OffContent="{x:Bind ViewModel.OffContent, Mode=OneWay}"
+                        IsOn="{x:Bind ViewModel.ModernGadgetsEnabled, Mode=TwoWay}" />
+                </Grid>
+            </Border>
+            <Border
                 Background="{ThemeResource SettingsSurfaceBrush}"
                 CornerRadius="3"
                 MinHeight="64"
                 Padding="16,12"
                 Margin="0,0,0,16">
-                <Grid>
+                <Grid x:Name="LanguageRow">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
@@ -148,6 +206,7 @@
                         FontSize="16"
                         FontWeight="SemiBold" />
                     <TextBlock
+                        x:Name="LanguageDescription"
                         Text="{x:Bind ViewModel.LanguageDescription, Mode=OneWay}"
                         Grid.Row="1"
                         Opacity="0.7"
@@ -155,6 +214,7 @@
                         Margin="0,4,12,0"
                         VerticalAlignment="Center" />
                     <ComboBox
+                        x:Name="LanguageCombo"
                         Grid.Row="1"
                         Grid.Column="1"
                         MinWidth="180"
@@ -186,4 +246,5 @@
             </Border>
         </StackPanel>
     </Grid>
+    </ScrollViewer>
 </Page>

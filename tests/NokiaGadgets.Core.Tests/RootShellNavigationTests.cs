@@ -18,6 +18,7 @@ public sealed class RootShellNavigationTests
         Assert.True(RootShellNavigation.IsAppShellContent(NavigationRouteNames.AddDevice));
         Assert.True(RootShellNavigation.IsAppShellContent(NavigationRouteNames.PairingError));
         Assert.True(RootShellNavigation.IsAppShellContent(NavigationRouteNames.PairingReset));
+        Assert.True(RootShellNavigation.IsAppShellContent(NavigationRouteNames.Debug));
     }
 
     [Fact]

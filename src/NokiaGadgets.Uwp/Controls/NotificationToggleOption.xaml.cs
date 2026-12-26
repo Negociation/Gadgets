@@ -10,8 +10,32 @@ namespace NokiaGadgets.Uwp.Controls
         public NotificationToggleOption()
         {
             InitializeComponent();
-            LedSwitch.OnContent = UiCopy.Get(UiStringKeys.SettingsOn);
-            LedSwitch.OffContent = UiCopy.Get(UiStringKeys.SettingsOff);
+            Loaded += OnLoaded;
+            ApplyCompactLayout();
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            ApplyCompactLayout();
+        }
+
+        private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            ApplyCompactLayout();
+        }
+
+        private void ApplyCompactLayout()
+        {
+            var windowWidth = CompactOptionChrome.ResolveWindowWidth(this);
+            CompactOptionChrome.ApplyToggleLabels(
+                LedSwitch,
+                SettingsLayout.HidesToggleLabels(windowWidth),
+                UiCopy.Get(UiStringKeys.SettingsOn),
+                UiCopy.Get(UiStringKeys.SettingsOff));
+            CompactOptionChrome.StackControlBelowCopy(
+                DescriptionText,
+                LedSwitch,
+                SettingsLayout.StacksControlBelowCopy(windowWidth));
         }
 
         public event RoutedEventHandler Toggled;

@@ -44,12 +44,12 @@ public static class NokiaAccessoryCatalog
     public static IReadOnlyList<AccessoryProfile> All { get; } = new[]
     {
         Classic("Nokia BH-121", AccessoryKind.Bh121, "guru", NokiaUuids.Bh121Detect, NokiaUuids.ReactionRfcomm, "Reaction"),
-        Classic("Nokia MD-12", AccessoryKind.Md12, "md12"),
-        Classic("Nokia BH-907", AccessoryKind.Bh907, "kuikka"),
-        Classic("JBL PlayUp", AccessoryKind.JblPlayUp, "jbl-playup"),
-        Classic("Nokia BH-222", AccessoryKind.Bh222, "angel", NokiaUuids.AngelRfcomm, NokiaUuids.AngelRfcomm, "Angel"),
-        Classic("Nokia BH-940", AccessoryKind.Bh940, "peltori"),
-        Classic("JBL PowerUp", AccessoryKind.JblPowerUp, "jbl-powerup"),
+        Classic("Nokia MD-12", AccessoryKind.Md12, "md12", extraRfcomm: NokiaUuids.Md12Rfcomm, extraRole: "MD-12"),
+        Classic("Nokia BH-907", AccessoryKind.Bh907, "kuikka", extraRfcomm: NokiaUuids.AngelRfcomm, extraRole: "Angel"),
+        Classic("JBL PlayUp", AccessoryKind.JblPlayUp, "jbl-playup", extraRfcomm: NokiaUuids.PlayUpRfcomm, extraRole: "PlayUp"),
+        Classic("Nokia BH-222", AccessoryKind.Bh222, "angel", NokiaUuids.AngelRfcomm, NokiaUuids.Bh222Rfcomm, "BH-222"),
+        Classic("Nokia BH-940", AccessoryKind.Bh940, "peltori", extraRfcomm: NokiaUuids.PlayUpRfcomm, extraRole: "PlayUp"),
+        Classic("JBL PowerUp", AccessoryKind.JblPowerUp, "jbl-powerup", extraRfcomm: NokiaUuids.PowerUpRfcomm, extraRole: "PowerUp"),
         ClassicAudio("Edifier W820BT", AccessoryKind.W820Bt, "w820bt"),
         Treasure("Treasure Tag", AccessoryKind.TreasureTag, "treasure-tag"),
         Treasure("Nokia Treasure Tag Mini", AccessoryKind.TreasureTagMini, "treasure-tag-mini"),

@@ -16,7 +16,8 @@ public static class RootShellNavigation
             || EqualsRoute(route, NavigationRouteNames.Device)
             || EqualsRoute(route, NavigationRouteNames.AddDevice)
             || EqualsRoute(route, NavigationRouteNames.PairingError)
-            || EqualsRoute(route, NavigationRouteNames.PairingReset);
+            || EqualsRoute(route, NavigationRouteNames.PairingReset)
+            || EqualsRoute(route, NavigationRouteNames.Debug);
     }
 
     public static string InitialRootRoute(string? arguments)

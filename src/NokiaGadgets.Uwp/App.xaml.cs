@@ -6,6 +6,7 @@ using NokiaGadgets.Core;
 using NokiaGadgets.Domain;
 using NokiaGadgets.Persistence;
 using NokiaGadgets.Uwp.Runtime.Services;
+using NokiaGadgets.Uwp.Helpers;
 using NokiaGadgets.Uwp.Services;
 using NokiaGadgets.Uwp.ViewModels;
 using NokiaGadgets.Uwp.Views;
@@ -16,6 +17,7 @@ using Windows.ApplicationModel.Background;
 using Windows.ApplicationModel.Core;
 using Windows.UI.Notifications;
 using Windows.Foundation;
+using Windows.Foundation.Metadata;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
@@ -37,6 +39,40 @@ namespace NokiaGadgets.Uwp
             Resuming += OnResuming;
             EnteredBackground += OnEnteredBackground;
             LeavingBackground += OnLeavingBackground;
+        }
+
+        private static void ApplyHostBackdropSurface()
+        {
+            if (!ApiInformation.IsTypePresent("Windows.UI.Xaml.Media.AcrylicBrush"))
+            {
+                return;
+            }
+
+            try
+            {
+                Current.Resources["AppAcrylicBrush"] = CreateHostBackdropAcrylicBrush();
+            }
+            catch (Exception exception)
+            {
+                RuntimeExceptionLog.Write("App.ApplyHostBackdropSurface", exception);
+            }
+        }
+
+        private static AcrylicBrush CreateHostBackdropAcrylicBrush()
+        {
+            var tint = Color.FromArgb(255, 51, 51, 51);
+            if (Current.Resources.TryGetValue("SystemAltHighColor", out var themeTint) && themeTint is Color themeColor)
+            {
+                tint = themeColor;
+            }
+
+            return new AcrylicBrush
+            {
+                BackgroundSource = AcrylicBackgroundSource.HostBackdrop,
+                TintColor = tint,
+                TintOpacity = 0.8,
+                FallbackColor = tint
+            };
         }
 
         private static void OnUnhandledException(object sender, Windows.UI.Xaml.UnhandledExceptionEventArgs e)
@@ -233,6 +269,7 @@ namespace NokiaGadgets.Uwp
 
         internal static void EnsureRoot(Frame rootFrame, string arguments)
         {
+            ApplyHostBackdropSurface();
             var navigator = Services.GetRequiredService<INavigator>();
             navigator.AttachRootFrame(rootFrame);
 
@@ -260,7 +297,15 @@ namespace NokiaGadgets.Uwp
                 navigator.NavigateAndClear(NavigationDestination.AppShell, arguments);
             }
 
-            ApplicationView.GetForCurrentView().SetPreferredMinSize(new Size(ShellLayout.MinWindowWidth, ShellLayout.MinWindowHeight));
+            if (DevicePlatform.IsDesktop)
+            {
+                ApplicationView.GetForCurrentView().SetPreferredMinSize(new Size(ShellLayout.MinWindowWidth, ShellLayout.MinWindowHeight));
+            }
+            else
+            {
+                RootShellChrome.HideMobileStatusBar();
+            }
+
             if (!(rootFrame.Content is PreWizardPage) && !(rootFrame.Content is DeviceWizardPage))
             {
                 ExtendAcrylicTitleBar();
@@ -345,12 +390,14 @@ namespace NokiaGadgets.Uwp
                 new ChargerBlinkWriter(provider.GetRequiredService<IGattAccessoryClient>()));
             services.AddSingleton<NokiaGadgets.Uwp.ViewModels.ShellViewModel>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.SettingsViewModel>();
+            services.AddTransient<NokiaGadgets.Uwp.ViewModels.DebugViewModel>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.DevicesViewModel>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.DeviceDetailViewModelFactory>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.PreWizardViewModel>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.WizardPageViewModel>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.AddDeviceViewModel>();
             Services = services.BuildServiceProvider();
+            RuntimeDiagnosticLog.Write("app", "start version=" + AppPackageVersion.Display);
             WinRtBluetoothRadioMonitor.Shared.Start();
             Services.GetRequiredService<ILiveTilesService>().Initialize();
             Services.GetRequiredService<INotificationService>().Initialize();

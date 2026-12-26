@@ -1132,4 +1132,31 @@
   <data name="Device_InclusionDisabledHelp" xml:space="preserve">
     <value>Zet tagmeldingen voor notificaties aan om te kiezen welke apps de Treasure Tag laten klinken.</value>
   </data>
+  <data name="Shell_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_Title" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_LoggingTitle" xml:space="preserve">
+    <value>Logs</value>
+  </data>
+  <data name="Debug_LoggingDescription" xml:space="preserve">
+    <value>Scan, OEM-samenvoeging, gedeelde GATT en RFCOMM-spoor. Sla het bestand op om het te versturen.</value>
+  </data>
+  <data name="Debug_SaveLog" xml:space="preserve">
+    <value>Log opslaan</value>
+  </data>
+  <data name="Debug_ClearLog" xml:space="preserve">
+    <value>Wissen</value>
+  </data>
+  <data name="Debug_Empty" xml:space="preserve">
+    <value>Wachten op logs...</value>
+  </data>
+  <data name="Debug_Saved" xml:space="preserve">
+    <value>Log opgeslagen in {0}</value>
+  </data>
+  <data name="Debug_SaveFailed" xml:space="preserve">
+    <value>Log kon niet worden opgeslagen: {0}</value>
+  </data>
 </root>

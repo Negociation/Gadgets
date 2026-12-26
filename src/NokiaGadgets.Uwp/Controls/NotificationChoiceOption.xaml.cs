@@ -1,3 +1,5 @@
+using NokiaGadgets.Core;
+using NokiaGadgets.Uwp.Helpers;
 using NokiaGadgets.Uwp.ViewModels;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
@@ -13,6 +15,7 @@ namespace NokiaGadgets.Uwp.Controls
             InitializeComponent();
             Loaded += OnLoaded;
             DataContextChanged += OnDataContextChanged;
+            ApplyCompactLayout();
         }
 
         public event SelectionChangedEventHandler ChoiceChanged;
@@ -56,6 +59,20 @@ namespace NokiaGadgets.Uwp.Controls
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
             ApplyBoundChoice();
+            ApplyCompactLayout();
+        }
+
+        private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            ApplyCompactLayout();
+        }
+
+        private void ApplyCompactLayout()
+        {
+            CompactOptionChrome.StackChoiceBelowCopy(
+                DescriptionText,
+                ChoiceBox,
+                SettingsLayout.StacksChoiceBelowCopy(CompactOptionChrome.ResolveWindowWidth(this)));
         }
 
         private void OnDataContextChanged(FrameworkElement sender, DataContextChangedEventArgs args)
