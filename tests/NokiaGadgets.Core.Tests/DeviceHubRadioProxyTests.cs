@@ -26,10 +26,13 @@ public sealed class DeviceHubRadioProxyTests
         var controller = File.ReadAllText(RepoFile("src", "NokiaGadgets.Uwp", "Services", "WinRtBluetoothConnectionController.cs"));
         var radio = File.ReadAllText(RepoFile("src", "NokiaGadgets.Uwp", "Services", "WinRtBtRadioController.cs"));
 
-        Assert.Contains("DeviceHubRadioProxy.UsesOemRadioController", controller);
-        Assert.Contains("WinRtBtRadioController.Connect", controller);
-        Assert.Contains("WinRtBtRadioController.Disconnect", controller);
-        Assert.Contains("DevicePlatform.IsDesktop", controller);
+        var mobile = File.ReadAllText(RepoFile("src", "NokiaGadgets.Uwp", "Services", "AccessoryConnectionRadios.cs"));
+        var composition = File.ReadAllText(RepoFile("src", "NokiaGadgets.Uwp", "Services", "MonitoringCompositionRoot.cs"));
+        Assert.Contains("IAccessoryConnectionRadio", controller);
+        Assert.Contains("WinRtBtRadioController.Connect", mobile);
+        Assert.Contains("WinRtBtRadioController.Disconnect", mobile);
+        Assert.Contains("MobileAccessoryConnectionRadio", composition);
+        Assert.DoesNotContain("DevicePlatform.IsDesktop", controller);
         Assert.Contains(DeviceHubRadioProxy.ControllerClsid, radio);
         Assert.Contains(DeviceHubRadioProxy.RadioControllerIid, radio);
         Assert.Contains("ConnectDevice", radio);
@@ -42,7 +45,7 @@ public sealed class DeviceHubRadioProxyTests
     {
         var manifest = File.ReadAllText(RepoFile("src", "NokiaGadgets.Uwp", "Package.appxmanifest"));
         Assert.Contains(@"rescap:Capability Name=""interopServices""", manifest);
-        Assert.Contains(@"Version=""1.0.12.0""", manifest);
+        Assert.Contains(@"Version=""1.0.18.0""", manifest);
     }
 
     private static string RepoFile(params string[] parts)

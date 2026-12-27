@@ -1159,4 +1159,7 @@
   <data name="Debug_SaveFailed" xml:space="preserve">
     <value>Nie udalo sie zapisac logu: {0}</value>
   </data>
+  <data name="DeletedDevice_SetupNotification" xml:space="preserve">
+    <value>Dotknij, aby ponownie skonfigurować to akcesorium.</value>
+  </data>
 </root>

@@ -17,6 +17,13 @@ namespace NokiaGadgets.Uwp.Services
         private readonly Dictionary<string, StreamSocket> _classicSockets =
             new Dictionary<string, StreamSocket>(StringComparer.OrdinalIgnoreCase);
 
+        private readonly IAccessoryConnectionRadio _radio;
+
+        public WinRtBluetoothConnectionController(IAccessoryConnectionRadio radio)
+        {
+            _radio = radio ?? throw new ArgumentNullException(nameof(radio));
+        }
+
         public async Task ConnectAsync(string bluetoothAddress)
         {
             var normalized = ConnectedDevice.NormalizeAddress(bluetoothAddress);
@@ -28,7 +35,7 @@ namespace NokiaGadgets.Uwp.Services
             var address = ParseAddress(normalized);
             BluetoothDisconnectHoldStore.Remove(ApplicationData.Current.LocalFolder.Path, normalized);
             BluetoothManualDisconnectStore.Remove(ApplicationData.Current.LocalFolder.Path, normalized);
-            var useOemRadio = DeviceHubRadioProxy.UsesOemRadioController(DevicePlatform.IsDesktop);
+            var useOemRadio = !_radio.UsesDeviceSessions;
             var ble = await BluetoothLEDevice.FromBluetoothAddressAsync(address);
             var classic = await BluetoothDevice.FromBluetoothAddressAsync(address);
             try
@@ -49,14 +56,14 @@ namespace NokiaGadgets.Uwp.Services
 
                 if (useOemRadio)
                 {
-                    WinRtBtRadioController.Connect(normalized);
+                    await _radio.ConnectAsync(normalized, ble != null && classic == null).ConfigureAwait(true);
                     await Task.Delay(TimeSpan.FromMilliseconds(1200)).ConfigureAwait(true);
                 }
                 else if (classic != null)
                 {
                     try
                     {
-                        await WinRtBluetoothRadioBridge.ApplyAsync(BluetoothRadioAction.Connect, normalized).ConfigureAwait(true);
+                        await _radio.ConnectAsync(normalized, false).ConfigureAwait(true);
                         await Task.Delay(TimeSpan.FromMilliseconds(1200)).ConfigureAwait(true);
                     }
                     catch (Exception exception)
@@ -123,7 +130,7 @@ namespace NokiaGadgets.Uwp.Services
 
                 try
                 {
-                    var useOemRadio = DeviceHubRadioProxy.UsesOemRadioController(DevicePlatform.IsDesktop);
+                    var useOemRadio = !_radio.UsesDeviceSessions;
                     if (plan.DisconnectBle)
                     {
                         BluetoothDisconnectHoldStore.Add(folder, normalized);
@@ -138,14 +145,7 @@ namespace NokiaGadgets.Uwp.Services
                             }
                         }
 
-                        if (useOemRadio)
-                        {
-                            WinRtBtRadioController.Disconnect(normalized);
-                        }
-                        else
-                        {
-                            await WinRtBluetoothRadioBridge.ApplyAsync(BluetoothRadioAction.ReleaseBle, normalized).ConfigureAwait(true);
-                        }
+                        await _radio.DisconnectAsync(normalized, true).ConfigureAwait(true);
                     }
 
                     if (plan.DisconnectClassic)
@@ -154,12 +154,12 @@ namespace NokiaGadgets.Uwp.Services
                         {
                             if (!plan.DisconnectBle)
                             {
-                                WinRtBtRadioController.Disconnect(normalized);
+                                await _radio.DisconnectAsync(normalized, false).ConfigureAwait(true);
                             }
                         }
                         else
                         {
-                            await WinRtBluetoothRadioBridge.ApplyAsync(BluetoothRadioAction.Disconnect, normalized).ConfigureAwait(true);
+                            await _radio.DisconnectAsync(normalized, false).ConfigureAwait(true);
                         }
                     }
                 }

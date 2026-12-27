@@ -14,6 +14,7 @@ namespace NokiaGadgets.Uwp.ViewModels
         private readonly IBluetoothPairingService _pairing;
         private readonly INavigator _navigator;
         private readonly IDialogService _dialogs;
+        private readonly DeviceCatalogService _catalog;
         private string _statusText;
         private bool _isBusy;
 
@@ -21,8 +22,10 @@ namespace NokiaGadgets.Uwp.ViewModels
             IUnpairedAccessoryScanner scanner,
             IBluetoothPairingService pairing,
             INavigator navigator,
-            IDialogService dialogs)
+            IDialogService dialogs,
+            DeviceCatalogService catalog)
         {
+            _catalog = catalog;
             _scanner = scanner;
             _pairing = pairing;
             _navigator = navigator;
@@ -103,6 +106,15 @@ namespace NokiaGadgets.Uwp.ViewModels
                 var paired = await _pairing.PairAsync(item.Accessory);
                 if (paired)
                 {
+                    var accessory = item.Accessory;
+                    await _catalog.AddManuallyAsync(NokiaGadgets.Domain.ConnectedDevice.Create(
+                        accessory.BluetoothAddress,
+                        accessory.Name,
+                        isConnected: false,
+                        audioLink: accessory.IsBluetoothAudio
+                            ? NokiaGadgets.Domain.AudioLink.Bluetooth
+                            : NokiaGadgets.Domain.AudioLink.None,
+                        hasMicrophone: accessory.IsBluetoothAudio));
                     _navigator.GoBackInShell();
                     return;
                 }

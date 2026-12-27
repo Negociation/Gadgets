@@ -303,8 +303,44 @@ namespace NokiaGadgets.Uwp
             {
                 _navigator.GoBackInShell();
             }
+            else if (ContentFrame.Content != null && !(ContentFrame.Content is DevicesPage))
+            {
+                ShowDevices();
+            }
 
             UpdateBackButton();
+        }
+
+        internal void ShowDevices()
+        {
+            _suppressNavSelection = true;
+            try
+            {
+                NavView.SelectedItem = FindMenuItem("devices");
+            }
+            finally
+            {
+                _suppressNavSelection = false;
+            }
+
+            _navigator.NavigateInShellAndClear(NavigationDestination.Devices);
+        }
+
+        internal bool TryCloseNavigationPane()
+        {
+            if (NavView == null || !NavView.IsPaneOpen)
+            {
+                return false;
+            }
+
+            if (NavView.PaneDisplayMode != Microsoft.UI.Xaml.Controls.NavigationViewPaneDisplayMode.LeftCompact
+                && NavView.PaneDisplayMode != Microsoft.UI.Xaml.Controls.NavigationViewPaneDisplayMode.LeftMinimal)
+            {
+                return false;
+            }
+
+            NavView.IsPaneOpen = false;
+            return true;
         }
 
         private void GadgetSearch_QueryChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
@@ -372,6 +408,43 @@ namespace NokiaGadgets.Uwp
             if (e.Content is DevicesPage devices)
             {
                 devices.ApplySearch(_viewModel.SearchQuery);
+            }
+
+            if (e.NavigationMode == NavigationMode.Back)
+            {
+                SyncNavigationSelection(e.Content);
+            }
+        }
+
+        private void SyncNavigationSelection(object content)
+        {
+            string tag = null;
+            if (content is DevicesPage)
+            {
+                tag = "devices";
+            }
+            else if (content is AboutPage)
+            {
+                tag = "settings";
+            }
+            else if (content is DebugPage)
+            {
+                tag = "debug";
+            }
+
+            if (tag == null)
+            {
+                return;
+            }
+
+            _suppressNavSelection = true;
+            try
+            {
+                NavView.SelectedItem = FindMenuItem(tag);
+            }
+            finally
+            {
+                _suppressNavSelection = false;
             }
         }
 

@@ -48,3 +48,6 @@ cdb-crash.log
 # Local SDK / tooling
 .idea/
 *.DotSettings.user
+tools/btag-service/backup/
+tools/btag-service/log_*.txt
+tools/btag-service/BTAGService.patched.dll

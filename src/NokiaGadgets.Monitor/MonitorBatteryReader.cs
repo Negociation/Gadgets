@@ -8,11 +8,117 @@ using Windows.Storage.Streams;
 
 namespace NokiaGadgets.Monitor;
 
-internal sealed class MonitorBatteryReader
+internal interface IMonitorDeviceBatteryReader : IAccessoryBatteryReader
 {
+    Task<int?> ReadDeviceAsync(ConnectedDevice device, bool lowEnergy);
+
+    void Forget(string address);
+}
+
+internal sealed class MonitorBatteryReader : IMonitorDeviceBatteryReader
+{
+    public Task<int?> ReadBatteryAsync(string bluetoothAddress, bool lowEnergy)
+    {
+        return ReadAsync(bluetoothAddress, lowEnergy);
+    }
+
     private const string BatteryLifeProperty = "System.Devices.BatteryLife";
     private const string SystemClassSelector =
         "System.Devices.ClassGuid:=\"{4D36E97D-E325-11CE-BFC1-08002BE10318}\"";
+
+    private static readonly TimeSpan GenericReadTimeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan GenericSuccessLifetime = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan GenericFailureLifetime = TimeSpan.FromMinutes(1);
+    private readonly object _genericGate = new();
+    private readonly Dictionary<string, GenericBatteryRead> _genericReads = new(StringComparer.OrdinalIgnoreCase);
+
+    public async Task<int?> ReadDeviceAsync(ConnectedDevice device, bool lowEnergy)
+    {
+        var address = device.BluetoothAddress;
+        if (!AccessoryGattBatteryPolicy.UsesGenericBattery(device))
+        {
+            return await ReadAsync(address, lowEnergy).ConfigureAwait(false);
+        }
+
+        var handsFree = await ReadHandsFreeAsync().ConfigureAwait(false);
+        if (handsFree.TryGetValue(address, out var handsFreePercent))
+        {
+            return handsFreePercent;
+        }
+
+        var property = await ReadBatteryLifeAsync(address, lowEnergy).ConfigureAwait(false);
+        var percent = HandsFreeBattery.TryReadPercent(property);
+        if (percent != null)
+        {
+            return percent;
+        }
+
+        lock (_genericGate)
+        {
+            if (!_genericReads.TryGetValue(address, out var state))
+            {
+                state = new GenericBatteryRead();
+                _genericReads[address] = state;
+            }
+
+            if (!state.IsReading && DateTime.UtcNow >= state.ExpiresAtUtc)
+            {
+                state.IsReading = true;
+                // Connection notifications must not wait for Bluetooth discovery.
+                _ = Task.Run(() => RefreshGenericAsync(address, state));
+            }
+
+            return state.Percent;
+        }
+    }
+
+    public void Forget(string address)
+    {
+        lock (_genericGate)
+        {
+            _genericReads.Remove(address);
+        }
+    }
+
+    private async Task RefreshGenericAsync(string address, GenericBatteryRead state)
+    {
+        int? percent = null;
+        try
+        {
+            var read = ReadGattAsync(address, true);
+            var finished = await Task.WhenAny(read, Task.Delay(GenericReadTimeout)).ConfigureAwait(false);
+            if (finished == read)
+            {
+                percent = await read.ConfigureAwait(false);
+            }
+            else
+            {
+                System.Diagnostics.Trace.WriteLine("Tempo esgotado ao ler a bateria GATT de " + address);
+                _ = read.ContinueWith(
+                    task => System.Diagnostics.Trace.WriteLine(task.Exception),
+                    TaskContinuationOptions.OnlyOnFaulted);
+            }
+        }
+        catch (Exception exception)
+        {
+            System.Diagnostics.Trace.WriteLine("Falha ao ler a bateria GATT de " + address + ": " + exception.Message);
+        }
+
+        lock (_genericGate)
+        {
+            state.Percent = percent;
+            state.ExpiresAtUtc = DateTime.UtcNow
+                + (percent.HasValue ? GenericSuccessLifetime : GenericFailureLifetime);
+            state.IsReading = false;
+        }
+    }
+
+    private sealed class GenericBatteryRead
+    {
+        public int? Percent { get; set; }
+        public DateTime ExpiresAtUtc { get; set; }
+        public bool IsReading { get; set; }
+    }
 
     public async Task<int?> ReadAsync(string bluetoothAddress, bool lowEnergy)
     {
@@ -38,39 +144,51 @@ internal sealed class MonitorBatteryReader
 
     private static async Task<IReadOnlyDictionary<string, int>> ReadHandsFreeAsync()
     {
-        var batteries = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        try
-        {
-            var found = await PnpObject.FindAllAsync(
-                PnpObjectType.Device,
-                new[] { HandsFreeBattery.PropertyKey },
-                SystemClassSelector);
-            foreach (var device in found)
+            var batteries = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var queries = new List<(PnpObjectType Type, string Filter)>
             {
-                var address = HandsFreeBattery.TryAddressFromDeviceId(device.Id);
-                if (address == null)
-                {
-                    continue;
-                }
+                (PnpObjectType.Device, SystemClassSelector),
+                (PnpObjectType.Device, HandsFreeBattery.BluetoothClassSelector)
+            };
+            queries.AddRange(HandsFreeBattery.InterfaceSelectors.Select(selector => (PnpObjectType.DeviceInterface, selector)));
 
-                object? raw = null;
-                if (device.Properties != null && device.Properties.ContainsKey(HandsFreeBattery.PropertyKey))
+            foreach (var query in queries)
+            {
+                try
                 {
-                    raw = device.Properties[HandsFreeBattery.PropertyKey];
-                }
+                    var found = await PnpObject.FindAllAsync(
+                        query.Type,
+                        new[] { HandsFreeBattery.PropertyKey },
+                        query.Filter);
+                    foreach (var device in found)
+                    {
+                        var address = HandsFreeBattery.TryBatteryAddressFromDeviceId(device.Id);
+                        if (address == null)
+                        {
+                            continue;
+                        }
 
-                var percent = HandsFreeBattery.TryReadPercent(raw);
-                if (percent != null)
+                        object? raw = null;
+                        if (device.Properties != null && device.Properties.ContainsKey(HandsFreeBattery.PropertyKey))
+                        {
+                            raw = device.Properties[HandsFreeBattery.PropertyKey];
+                        }
+
+                        var percent = HandsFreeBattery.TryReadPercent(raw);
+                        if (percent != null && !batteries.ContainsKey(address))
+                        {
+                            batteries[address] = percent.Value;
+                        }
+                    }
+                }
+                catch (Exception exception)
                 {
-                    batteries[address] = percent.Value;
+                    System.Diagnostics.Trace.WriteLine(
+                        "Falha ao ler a bateria do Windows (" + query.Filter + "): " + exception.Message);
                 }
             }
-        }
-        catch (Exception)
-        {
-        }
 
-        return batteries;
+            return batteries;
     }
 
     private static async Task<int?> ReadBatteryLifeAsync(string bluetoothAddress, bool lowEnergy)
@@ -104,7 +222,7 @@ internal sealed class MonitorBatteryReader
         return null;
     }
 
-    private static async Task<int?> ReadGattAsync(string bluetoothAddress)
+    private static async Task<int?> ReadGattAsync(string bluetoothAddress, bool usesGenericBattery = false)
     {
         BluetoothLEDevice? device = null;
         GattDeviceServicesResult? services = null;
@@ -148,7 +266,14 @@ internal sealed class MonitorBatteryReader
                 return null;
             }
 
-            return DataReader.FromBuffer(result.Value).ReadByte();
+            if (!usesGenericBattery)
+            {
+                return DataReader.FromBuffer(result.Value).ReadByte();
+            }
+
+            var bytes = new byte[result.Value.Length];
+            DataReader.FromBuffer(result.Value).ReadBytes(bytes);
+            return GenericGattBattery.Parse(bytes);
         }
         catch (Exception)
         {

@@ -29,11 +29,19 @@ public sealed class SqliteTreasureTagReminderStore : ITreasureTagReminderStore
         }
 
         await EnsureInitializedAsync().ConfigureAwait(false);
-        await Connection().InsertOrReplaceAsync(new TreasureTagReminderRow
+        await Connection().RunInTransactionAsync(db =>
         {
-            BluetoothAddress = selection.BluetoothAddress,
-            Kind = (int)selection.Kind,
-            CustomImageBytes = selection.CustomImageBytes
+            if (DeletedDeviceGuard.IsDeleted(db, selection.BluetoothAddress))
+            {
+                return;
+            }
+
+            db.InsertOrReplace(new TreasureTagReminderRow
+            {
+                BluetoothAddress = selection.BluetoothAddress,
+                Kind = (int)selection.Kind,
+                CustomImageBytes = selection.CustomImageBytes
+            });
         }).ConfigureAwait(false);
     }
 

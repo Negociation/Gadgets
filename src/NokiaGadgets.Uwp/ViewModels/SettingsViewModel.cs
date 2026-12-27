@@ -46,7 +46,21 @@ namespace NokiaGadgets.Uwp.ViewModels
 
         public string ModernGadgetsTitle => ModernGadgetsPreference.Title;
 
-        public string ModernGadgetsDescription => ModernGadgetsPreference.Description;
+        public string ModernGadgetsDescription
+        {
+            get
+            {
+                var status = DeviceHubTriggerRegistration.ReadStatus();
+                if (_modernGadgetsEnabled
+                    && (status.StartsWith("error:", StringComparison.Ordinal) || status == "unavailable"))
+                {
+                    return ModernGadgetsPreference.Description
+                        + " Não foi possível registrar as notificações imediatas: " + status;
+                }
+
+                return ModernGadgetsPreference.Description;
+            }
+        }
 
         public bool ShowsModernGadgetsToggle => !DevicePlatform.IsDesktop;
 
@@ -129,6 +143,9 @@ namespace NokiaGadgets.Uwp.ViewModels
 
                 Set(ref _modernGadgetsEnabled, value);
                 WinRtModernGadgetsSettings.SetEnabled(value);
+                DeviceHubTriggerRegistration.Synchronize(
+                    value && WinRtBackgroundExecutionSettings.IsEnabled());
+                OnPropertyChanged(nameof(ModernGadgetsDescription));
             }
         }
 

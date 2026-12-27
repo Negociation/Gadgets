@@ -107,13 +107,18 @@ public sealed class DeviceHubBatteryMergeTests
     public void Scanner_reads_the_oem_drop_folder_when_modern_gadgets_is_on()
     {
         var scanner = File.ReadAllText(Path.Combine(FindRuntimeRoot(), "Services", "WinRtBluetoothScanner.cs"));
-        Assert.Contains("WinRtDeviceHubDropReader.ReadAsync", scanner);
-        Assert.Contains("DeviceHubBatteryMerge.Apply", scanner);
-        Assert.Contains("ModernGadgetsPreference.UsesModernClient", scanner);
+        var sources = File.ReadAllText(Path.Combine(FindRuntimeRoot(), "Services", "BluetoothScanSources.cs"));
+        var composition = File.ReadAllText(Path.Combine(FindRuntimeRoot(), "Services", "WinRtMonitoringComposition.cs"));
+        Assert.Contains("_source.ReadDeviceHubAsync", scanner);
+        Assert.Contains("_source.Apply(", scanner);
+        Assert.Contains("WinRtDeviceHubDropReader.ReadAsync", sources);
+        Assert.Contains("DeviceHubBatteryMerge.ApplyAuthoritative", sources);
+        Assert.Contains("new DeviceHubBluetoothScanSource()", composition);
+        Assert.DoesNotContain("WinRtModernGadgetsSettings", scanner);
         var drop = File.ReadAllText(Path.Combine(FindRuntimeRoot(), "Services", "WinRtDeviceHubDropReader.cs"));
         var toggle = File.ReadAllText(Path.Combine(FindRuntimeRoot(), "Services", "WinRtModernGadgetsSettings.cs"));
         Assert.Contains("DeviceHubServiceContract.MailboxDropFolder", drop);
-        Assert.Contains("DeviceHubDropCopy.ReadParsed", drop);
+        Assert.Contains("DeviceHubDropSelection.ReadNewest", drop);
         Assert.Contains("DeviceHubServiceContract.MailboxTogglePath", toggle);
     }
 

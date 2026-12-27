@@ -553,6 +553,23 @@ namespace NokiaGadgets.Uwp.Views
             ExtendedNameBox.Text = ViewModel.Wizard.DeviceName;
         }
 
+        public bool TryHandleBack()
+        {
+            if (ViewModel.Wizard != null && ViewModel.Wizard.CanGoBack)
+            {
+                BackButton_Click(this, new RoutedEventArgs());
+                return true;
+            }
+
+            if (ViewModel.Busy.IsBusy)
+            {
+                return true;
+            }
+
+            ViewModel.Leave();
+            return true;
+        }
+
         private async void BackButton_Click(object sender, RoutedEventArgs e)
         {
             if (ViewModel.Wizard == null || !ViewModel.Busy.CanExecute(null))
@@ -560,14 +577,21 @@ namespace NokiaGadgets.Uwp.Views
                 return;
             }
 
-            var run = ViewModel.Busy.RunAsync(WizardBusyTarget.Back, () =>
+            try
             {
-                ViewModel.GoBack();
-                BindStep();
-            });
-            BindBusy();
-            await run;
-            BindBusy();
+                var run = ViewModel.Busy.RunAsync(WizardBusyTarget.Back, () =>
+                {
+                    ViewModel.GoBack();
+                    BindStep();
+                });
+                BindBusy();
+                await run;
+                BindBusy();
+            }
+            catch (Exception exception)
+            {
+                NokiaGadgets.Uwp.Runtime.Services.RuntimeExceptionLog.Write("DeviceWizardPage.BackButton_Click", exception);
+            }
         }
 
         private async void NextButton_Click(object sender, RoutedEventArgs e)

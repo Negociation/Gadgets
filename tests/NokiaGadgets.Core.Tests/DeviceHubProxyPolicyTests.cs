@@ -21,7 +21,7 @@ public sealed class DeviceHubProxyPolicyTests
     {
         var scanner = File.ReadAllText(Path.Combine(FindRuntimeRoot(), "Services", "WinRtBluetoothScanner.cs"));
 
-        var dropIndex = scanner.IndexOf("WinRtDeviceHubDropReader.ReadAsync", StringComparison.Ordinal);
+        var dropIndex = scanner.IndexOf("_source.ReadDeviceHubAsync", StringComparison.Ordinal);
         var classicIndex = scanner.IndexOf("CollectClassicAsync", StringComparison.Ordinal);
         var ownedGattIndex = scanner.IndexOf("await ReadGattBatteryAsync", StringComparison.Ordinal);
         var sharedGattIndex = scanner.IndexOf("ReadSharedGattBatteryAsync", StringComparison.Ordinal);

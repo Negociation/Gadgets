@@ -320,6 +320,38 @@ class PatchNokCgSvcTests(unittest.TestCase):
             joined,
         )
 
+    def test_generated_calls_enter_at_the_start_of_each_function(self) -> None:
+        section = next(s for s in self.pe.sections if s.Name.startswith(b".ngsvc"))
+        payload = self.patched[
+            section.PointerToRawData : section.PointerToRawData + section.Misc_VirtualSize
+        ]
+        base = self.pe.OPTIONAL_HEADER.ImageBase + section.VirtualAddress
+        # The first generated function is is_modern: push {r4, r5, lr}; sub sp, #20.
+        code_start = payload.find(bytes.fromhex("30b585b0"))
+        self.assertGreaterEqual(code_start, 0)
+        insns = disassemble(
+            self.patched,
+            self.pe,
+            section.VirtualAddress + code_start,
+            len(payload) - code_start,
+        )
+        calls = 0
+        bad = []
+        for insn in insns:
+            if insn.mnemonic != "bl":
+                continue
+            target = int(insn.op_str.lstrip("#"), 0)
+            if not base <= target < base + len(payload):
+                continue
+            calls += 1
+            first = disassemble(self.patched, self.pe, target - self.pe.OPTIONAL_HEADER.ImageBase, 4)[0]
+            if not first.mnemonic.startswith("push"):
+                bad.append(
+                    f"{insn.address:#x} -> {target:#x}: {first.mnemonic} {first.op_str}"
+                )
+        self.assertGreater(calls, 30)
+        self.assertEqual(bad, [])
+
     def test_dynamic_base_stays_enabled(self) -> None:
         self.assertTrue(self.pe.OPTIONAL_HEADER.DllCharacteristics & 0x40)
 

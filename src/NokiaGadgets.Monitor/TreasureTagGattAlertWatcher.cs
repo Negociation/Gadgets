@@ -23,7 +23,7 @@ internal sealed class TreasureTagGattAlertWatcher
     public TreasureTagGattAlertWatcher(AppServiceNoticeClient client)
     {
         _client = client;
-        _store = new SqliteDeviceStore(Path.Combine(ApplicationData.Current.LocalFolder.Path, "nokia-gadgets.db"));
+        _store = MonitorDeviceStoreFactory.Create();
     }
 
     public async Task RunAsync()

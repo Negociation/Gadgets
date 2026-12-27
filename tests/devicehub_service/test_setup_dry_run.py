@@ -18,7 +18,7 @@ LIVE_RELATIVE = Path(
 SIDE_COPY = "NokCgSvc.nokia.dll"
 ORIGINAL_SHA256 = "A90231434C5EAE880AF27B6D08B41D59FB01A17481329FBC1927FA495D1125C1"
 PREVIOUS_PATCHED_SHA256 = "0CFB5ACD02F5E60979142DAFB00A7B6F742E7FDAB22EA151FB12DEFD9851A9A9"
-CURRENT_PATCHED_SHA256 = "44CA0A87C8EDB8B240184DB262A2F6C6C31B0A9F3E578973324EA130C10C7B67"
+CURRENT_PATCHED_SHA256 = "4B9D5D5E1F5A2ECAB6C6187A68373C117520D61C82AF470C1C088A20D4884E0D"
 MAILBOX_RELATIVE = Path(r"SharedData\OEM\Public\Nokia\DeviceHub\NokiaGadgets")
 
 
@@ -105,11 +105,13 @@ class SetupDryRunTests(unittest.TestCase):
                 candidate
                 for candidate in (
                     KIT / "NokCgSvc.previous.dll",
+                    Path(r"C:\oemsvc-check\drop8\NokCgSvc.dll"),
                     KIT / "NokCgSvc.patched.dll",
                     Path(r"C:\oemsvc-check\NokCgSvc.dll"),
                 )
                 if candidate.is_file()
                 and sha256(candidate) in {
+                    "CCB0C959A821C9E0701CCD4B13B69B1B54959B6161FA60026B8BE0BA61F14D2A",
                     PREVIOUS_PATCHED_SHA256,
                     CURRENT_PATCHED_SHA256,
                     "E9B1C58CAF9AFAF545B33D2DE307F808BA495E9B22119EF48A721B7E5081CFBB",

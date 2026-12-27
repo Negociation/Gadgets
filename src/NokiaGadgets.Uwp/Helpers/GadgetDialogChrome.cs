@@ -24,6 +24,10 @@ namespace NokiaGadgets.Uwp.Helpers
             var hostWidth = ResolveHostWidth(isDesktop);
             dialog.Resources["ContentDialogMinWidth"] = DialogLayout.ResolveMinWidth(hostWidth, isDesktop);
             dialog.Resources["ContentDialogMaxWidth"] = DialogLayout.ResolveMaxWidth(hostWidth, isDesktop);
+            if (!isDesktop && Application.Current.Resources["SettingsSurfaceBrush"] is Windows.UI.Xaml.Media.Brush surface)
+            {
+                dialog.Background = surface;
+            }
         }
 
         private static double ResolveHostWidth(bool isDesktop)

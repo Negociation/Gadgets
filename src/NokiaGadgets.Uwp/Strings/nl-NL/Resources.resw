@@ -1159,4 +1159,7 @@
   <data name="Debug_SaveFailed" xml:space="preserve">
     <value>Log kon niet worden opgeslagen: {0}</value>
   </data>
+  <data name="DeletedDevice_SetupNotification" xml:space="preserve">
+    <value>Tik om dit accessoire opnieuw in te stellen.</value>
+  </data>
 </root>

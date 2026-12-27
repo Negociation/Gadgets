@@ -14,10 +14,10 @@ namespace NokiaGadgets.Uwp.Services
     {
         private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(2);
 
-        public async Task<SharedGattBatterySnapshot> ReadAsync(string bluetoothAddress)
+        public async Task<SharedGattBatterySnapshot> ReadAsync(string bluetoothAddress, bool usesGenericBattery = false)
         {
             RuntimeDiagnosticLog.Write("gatt", "shared attach start addr=" + bluetoothAddress);
-            var read = ReadCoreAsync(bluetoothAddress);
+            var read = ReadCoreAsync(bluetoothAddress, usesGenericBattery);
             var finished = await Task.WhenAny(read, Task.Delay(ReadTimeout)).ConfigureAwait(true);
             if (finished != read)
             {
@@ -42,7 +42,8 @@ namespace NokiaGadgets.Uwp.Services
             }
         }
 
-        private static async Task<SharedGattBatterySnapshot> ReadCoreAsync(string bluetoothAddress)
+        private static async Task<SharedGattBatterySnapshot> ReadCoreAsync(
+            string bluetoothAddress, bool usesGenericBattery)
         {
             BluetoothLEDevice device = null;
             GattDeviceService service = null;
@@ -66,7 +67,8 @@ namespace NokiaGadgets.Uwp.Services
                     return SharedGattBatterySnapshot.Empty;
                 }
 
-                var level = await ReadCharacteristicByteAsync(service, NokiaUuids.BatteryLevel).ConfigureAwait(true);
+                var level = await ReadCharacteristicByteAsync(service, NokiaUuids.BatteryLevel, usesGenericBattery)
+                    .ConfigureAwait(true);
                 var power = await ReadCharacteristicByteAsync(service, NokiaUuids.BatteryPowerState).ConfigureAwait(true);
                 RuntimeDiagnosticLog.Write(
                     "gatt",
@@ -142,7 +144,8 @@ namespace NokiaGadgets.Uwp.Services
 
         private static async Task<byte?> ReadCharacteristicByteAsync(
             GattDeviceService service,
-            Guid characteristicUuid)
+            Guid characteristicUuid,
+            bool usesGenericBattery = false)
         {
             var cached = await service.GetCharacteristicsForUuidAsync(characteristicUuid, BluetoothCacheMode.Cached);
             if (cached.Status != GattCommunicationStatus.Success || cached.Characteristics.Count == 0)
@@ -153,21 +156,25 @@ namespace NokiaGadgets.Uwp.Services
                 return null;
             }
 
-            return await ReadCharacteristicByteAsync(cached.Characteristics[0]).ConfigureAwait(true);
+            return await ReadCharacteristicByteAsync(cached.Characteristics[0], usesGenericBattery).ConfigureAwait(true);
         }
 
-        private static async Task<byte?> ReadCharacteristicByteAsync(GattCharacteristic characteristic)
+        private static async Task<byte?> ReadCharacteristicByteAsync(
+            GattCharacteristic characteristic, bool usesGenericBattery)
         {
-            var cached = await TryReadByteAsync(characteristic, BluetoothCacheMode.Cached).ConfigureAwait(true);
+            var cached = await TryReadByteAsync(characteristic, BluetoothCacheMode.Cached, usesGenericBattery)
+                .ConfigureAwait(true);
             if (cached != null)
             {
                 return cached;
             }
 
-            return await TryReadByteAsync(characteristic, BluetoothCacheMode.Uncached).ConfigureAwait(true);
+            return await TryReadByteAsync(characteristic, BluetoothCacheMode.Uncached, usesGenericBattery)
+                .ConfigureAwait(true);
         }
 
-        private static async Task<byte?> TryReadByteAsync(GattCharacteristic characteristic, BluetoothCacheMode cacheMode)
+        private static async Task<byte?> TryReadByteAsync(
+            GattCharacteristic characteristic, BluetoothCacheMode cacheMode, bool usesGenericBattery)
         {
             try
             {
@@ -180,7 +187,15 @@ namespace NokiaGadgets.Uwp.Services
                     return null;
                 }
 
-                return DataReader.FromBuffer(result.Value).ReadByte();
+                if (!usesGenericBattery)
+                {
+                    return DataReader.FromBuffer(result.Value).ReadByte();
+                }
+
+                var bytes = new byte[result.Value.Length];
+                DataReader.FromBuffer(result.Value).ReadBytes(bytes);
+                var percent = GenericGattBattery.Parse(bytes);
+                return percent.HasValue ? (byte?)percent.Value : null;
             }
             catch (Exception exception)
             {

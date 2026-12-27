@@ -21,6 +21,11 @@ public static class DeviceHubServiceContract
     public const string PhonePackagesRoot =
         @"C:\Data\Users\DefApps\APPDATA\Local\Packages";
 
+    public const string HandsFreeFolderName = "handsfree";
+
+    public static string HandsFreeBatteryFolder =>
+        Path.Combine(MailboxFolder, HandsFreeFolderName);
+
     public static string DropFolderName => ModernGadgetsPreference.DropFolderName;
 
     public static string ToggleFileName => LocalSettingsConstants.ModernGadgetsEnabledFileName;

@@ -261,6 +261,9 @@
     <Compile Include="Services\INotificationAppIconLoader.cs" />
     <Compile Include="Services\WinRtNotificationAppIconLoader.cs" />
     <Compile Include="Services\IAccessoryNotificationService.cs" />
+    <Compile Include="Services\AccessoryConnectionRadios.cs" />
+    <Compile Include="Services\MonitoringCompositionRoot.cs" />
+    <Compile Include="Services\ForegroundAccessoryEvents.cs" />
     <Compile Include="Services\AccessoryNotificationService.cs" />
     <Compile Include="Services\AccessoryMonitorHost.cs" />
     <Compile Include="Services\MonitorAppServiceHost.cs" />

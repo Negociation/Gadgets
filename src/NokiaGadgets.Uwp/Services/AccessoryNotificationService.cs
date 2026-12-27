@@ -10,25 +10,34 @@ namespace NokiaGadgets.Uwp.Services
 {
     public sealed class AccessoryNotificationService : IAccessoryNotificationService
     {
-        private readonly CoreNotifications _inner;
+        private readonly AccessoryChangeCoordinator _coordinator;
 
         public AccessoryNotificationService(
             INotificationService notifications,
-            TreasureTagAlertCoordinator alerts)
+            TreasureTagAlertCoordinator alerts,
+            DeviceCatalogService catalog)
         {
-            _inner = new CoreNotifications(
+            var inner = new CoreNotifications(
                 new WinRtAccessorySnapshotStore(),
                 new WinRtDeviceNotificationSettings(),
                 new NotificationToastSink(notifications),
                 alerts,
                 WinRtBatteryProgressToast.CreateIfSupported(),
                 WinRtBluetoothRadioMonitor.Shared);
+            _coordinator = WinRtMonitoringComposition.Foreground.CreateCoordinator(
+                catalog,
+                inner,
+                ForegroundAccessoryEvents.CreateOptions());
         }
 
-        public async Task ObserveAsync(IReadOnlyList<ConnectedDevice> devices)
+        public Task ObserveAsync(IReadOnlyList<ConnectedDevice> devices)
         {
-            await WinRtBluetoothRadioMonitor.Shared.RefreshNowAsync().ConfigureAwait(true);
-            _inner.Observe(devices);
+            return ObserveAsync(devices, AccessoryChangeSources.List);
+        }
+
+        public Task ObserveAsync(IReadOnlyList<ConnectedDevice> devices, string source)
+        {
+            return Task.Run(() => _coordinator.ObserveSnapshotAsync(devices, source));
         }
 
         public sealed class AlertToastSink : NokiaGadgets.Core.IAccessoryToastSink
@@ -58,13 +67,35 @@ namespace NokiaGadgets.Uwp.Services
             }
         }
 
-        private sealed class NotificationToastSink : NokiaGadgets.Core.IAccessoryToastSink
+        private sealed class NotificationToastSink : NokiaGadgets.Core.ITaggedAccessoryToastSink
         {
             private readonly INotificationService _notifications;
 
             public NotificationToastSink(INotificationService notifications)
             {
                 _notifications = notifications;
+            }
+
+            public void ShowTagged(
+                string title,
+                string body,
+                string iconUri,
+                string launchArguments,
+                AccessoryToastIdentity identity)
+            {
+                try
+                {
+                    WinRtTaggedToast.Show(
+                        title,
+                        UiDeviceCopy.LocalizeToastBody(title, body),
+                        iconUri,
+                        launchArguments,
+                        identity);
+                }
+                catch (System.Exception exception)
+                {
+                    RuntimeExceptionLog.Write("AccessoryNotificationService", exception);
+                }
             }
 
             public void Show(

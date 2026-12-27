@@ -4,7 +4,7 @@ using SQLitePCL;
 
 namespace NokiaGadgets.Persistence;
 
-public sealed class SqliteDeviceStore : IDeviceStore
+public sealed partial class SqliteDeviceStore : IDeviceStore
 {
     private readonly string _databasePath;
     private readonly SemaphoreSlim _initLock = new(1, 1);
@@ -21,27 +21,37 @@ public sealed class SqliteDeviceStore : IDeviceStore
         await EnsureInitializedAsync().ConfigureAwait(false);
     }
 
-    public async Task SaveAsync(IReadOnlyList<ConnectedDevice> devices)
+    public Task SaveAsync(IReadOnlyList<ConnectedDevice> devices)
     {
-        await EnsureInitializedAsync().ConfigureAwait(false);
-        var connection = _connection ?? throw new InvalidOperationException("SQLite is not initialized.");
-        await connection.DeleteAllAsync<DeviceRow>().ConfigureAwait(false);
-        foreach (var device in devices)
+        if (devices is null)
         {
-            await connection.InsertOrReplaceAsync(ToRow(device)).ConfigureAwait(false);
+            throw new ArgumentNullException(nameof(devices));
         }
+
+        return TransactAsync(db =>
+        {
+            ReplaceDevices(db, devices, null, ScanObservation.None);
+            return true;
+        });
     }
 
-    public async Task UpdateAsync(ConnectedDevice device)
+    public Task UpdateAsync(ConnectedDevice device)
     {
         if (device is null)
         {
             throw new ArgumentNullException(nameof(device));
         }
 
-        await EnsureInitializedAsync().ConfigureAwait(false);
-        var connection = _connection ?? throw new InvalidOperationException("SQLite is not initialized.");
-        await connection.InsertOrReplaceAsync(ToRow(device)).ConfigureAwait(false);
+        return TransactAsync(db =>
+        {
+            if (FindDeleted(db, device.BluetoothAddress) != null)
+            {
+                return false;
+            }
+
+            db.InsertOrReplace(ToRow(device));
+            return true;
+        });
     }
 
     public async Task<IReadOnlyList<ConnectedDevice>> LoadAsync()
@@ -49,16 +59,19 @@ public sealed class SqliteDeviceStore : IDeviceStore
         await EnsureInitializedAsync().ConfigureAwait(false);
         var connection = _connection ?? throw new InvalidOperationException("SQLite is not initialized.");
         var rows = await connection.Table<DeviceRow>().ToListAsync().ConfigureAwait(false);
-        return rows
-            .Select(row => ConnectedDevice.Create(
-                row.BluetoothAddress,
-                row.Name,
-                row.IsConnected,
-                row.BatteryPercent,
-                row.IsCharging,
-                (AudioLink)row.AudioLink,
-                row.HasMicrophone))
-            .ToList();
+        return rows.Select(FromRow).ToList();
+    }
+
+    private static ConnectedDevice FromRow(DeviceRow row)
+    {
+        return ConnectedDevice.Create(
+            row.BluetoothAddress,
+            row.Name,
+            row.IsConnected,
+            row.BatteryPercent,
+            row.IsCharging,
+            (AudioLink)row.AudioLink,
+            row.HasMicrophone);
     }
 
     public async Task<IReadOnlyDictionary<string, DateTime>> LoadUpdatedAtUtcAsync()
@@ -72,33 +85,40 @@ public sealed class SqliteDeviceStore : IDeviceStore
             StringComparer.OrdinalIgnoreCase);
     }
 
-    public async Task HideAsync(string bluetoothAddress)
+    public Task HideAsync(string bluetoothAddress)
     {
-        await EnsureInitializedAsync().ConfigureAwait(false);
-        var connection = _connection ?? throw new InvalidOperationException("SQLite is not initialized.");
-        await connection.InsertOrReplaceAsync(new HiddenDeviceRow
+        var address = ConnectedDevice.NormalizeAddress(bluetoothAddress);
+        return TransactAsync(db =>
         {
-            BluetoothAddress = ConnectedDevice.NormalizeAddress(bluetoothAddress)
-        }).ConfigureAwait(false);
+            Archive(db, address, legacy: false);
+            return true;
+        });
     }
 
     public async Task<IReadOnlyList<string>> LoadHiddenAddressesAsync()
     {
-        await EnsureInitializedAsync().ConfigureAwait(false);
-        var connection = _connection ?? throw new InvalidOperationException("SQLite is not initialized.");
-        var rows = await connection.Table<HiddenDeviceRow>().ToListAsync().ConfigureAwait(false);
-        return rows.Select(row => row.BluetoothAddress).ToList();
+        var connection = await ConnectionAsync().ConfigureAwait(false);
+        var rows = await connection.Table<DeletedDeviceRow>().ToListAsync().ConfigureAwait(false);
+        return rows.Where(row => row.IsDeleted).Select(row => row.BluetoothAddress).ToList();
     }
 
-    public async Task SetPinnedAsync(string bluetoothAddress, bool isPinned)
+    public Task SetPinnedAsync(string bluetoothAddress, bool isPinned)
     {
-        await EnsureInitializedAsync().ConfigureAwait(false);
-        var connection = _connection ?? throw new InvalidOperationException("SQLite is not initialized.");
-        await connection.InsertOrReplaceAsync(new PinnedDeviceRow
+        var address = ConnectedDevice.NormalizeAddress(bluetoothAddress);
+        return TransactAsync(db =>
         {
-            BluetoothAddress = ConnectedDevice.NormalizeAddress(bluetoothAddress),
-            IsPinned = isPinned ? 1 : 0
-        }).ConfigureAwait(false);
+            if (FindDeleted(db, address) != null)
+            {
+                return false;
+            }
+
+            db.InsertOrReplace(new PinnedDeviceRow
+            {
+                BluetoothAddress = address,
+                IsPinned = isPinned ? 1 : 0
+            });
+            return true;
+        });
     }
 
     public async Task<bool> IsPinnedAsync(string bluetoothAddress)
@@ -123,15 +143,30 @@ public sealed class SqliteDeviceStore : IDeviceStore
         return rows.Where(row => row.IsPinned == 1).Select(row => row.BluetoothAddress).ToList();
     }
 
-    public async Task SetOobeCompletedAsync(string bluetoothAddress, bool completed)
+    public Task SetOobeCompletedAsync(string bluetoothAddress, bool completed)
     {
-        await EnsureInitializedAsync().ConfigureAwait(false);
-        var connection = _connection ?? throw new InvalidOperationException("SQLite is not initialized.");
-        await connection.InsertOrReplaceAsync(new DeviceOobeRow
+        var address = ConnectedDevice.NormalizeAddress(bluetoothAddress);
+        return TransactAsync(db =>
         {
-            BluetoothAddress = ConnectedDevice.NormalizeAddress(bluetoothAddress),
-            Completed = completed ? 1 : 0
-        }).ConfigureAwait(false);
+            if (FindDeleted(db, address) != null)
+            {
+                return false;
+            }
+
+            db.InsertOrReplace(new DeviceOobeRow
+            {
+                BluetoothAddress = address,
+                Completed = completed ? 1 : 0
+            });
+            if (completed)
+            {
+                db.Execute(
+                    "UPDATE deleted_devices SET SetupPending = 0 WHERE BluetoothAddress = ? COLLATE NOCASE",
+                    address);
+            }
+
+            return true;
+        });
     }
 
     public async Task<bool> IsOobeCompletedAsync(string bluetoothAddress)
@@ -150,15 +185,24 @@ public sealed class SqliteDeviceStore : IDeviceStore
             throw new ArgumentNullException(nameof(accessory));
         }
 
-        await EnsureInitializedAsync().ConfigureAwait(false);
-        var connection = _connection ?? throw new InvalidOperationException("SQLite is not initialized.");
-        await connection.InsertOrReplaceAsync(new NfcAccessoryRow
+        await TransactAsync(db =>
         {
-            SerialNumber = accessory.SerialNumber.Trim(),
-            ProductCode = accessory.ProductCode.Trim(),
-            DeviceName = accessory.DeviceName.Trim(),
-            Kind = (int)accessory.Kind,
-            UpdatedAtUtc = DateTime.UtcNow
+            var device = accessory.ToConnectedDevice();
+            var deleted = FindDeleted(db, device.BluetoothAddress);
+            if (deleted != null)
+            {
+                Restore(db, deleted, device, writeDevice: false);
+            }
+
+            db.InsertOrReplace(new NfcAccessoryRow
+            {
+                SerialNumber = accessory.SerialNumber.Trim(),
+                ProductCode = accessory.ProductCode.Trim(),
+                DeviceName = accessory.DeviceName.Trim(),
+                Kind = (int)accessory.Kind,
+                UpdatedAtUtc = DateTime.UtcNow
+            });
+            return true;
         }).ConfigureAwait(false);
     }
 
@@ -197,6 +241,25 @@ public sealed class SqliteDeviceStore : IDeviceStore
             await _connection.CreateTableAsync<NfcAccessoryRow>().ConfigureAwait(false);
             await EnsureChargingColumnAsync(_connection).ConfigureAwait(false);
             await EnsureAudioColumnsAsync(_connection).ConfigureAwait(false);
+            await _connection.CreateTableAsync<DeletedDeviceRow>().ConfigureAwait(false);
+            await _connection.CreateTableAsync<LastKnownLocationRow>().ConfigureAwait(false);
+            await _connection.CreateTableAsync<TreasureTagReminderRow>().ConfigureAwait(false);
+            await _connection.CreateTableAsync<DeviceStoreLockRow>().ConfigureAwait(false);
+            await _connection.ExecuteAsync(
+                "INSERT OR IGNORE INTO device_store_lock (Id) VALUES (1)").ConfigureAwait(false);
+            await _connection.RunInTransactionAsync(db =>
+            {
+                AcquireWriteLock(db);
+                MigrateHiddenDevices(db);
+                if (_clearExternalData != null)
+                {
+                    foreach (var pending in db.Table<DeletedDeviceRow>().ToList()
+                                 .Where(row => row.CleanupPending))
+                    {
+                        CompleteCleanup(db, pending);
+                    }
+                }
+            }).ConfigureAwait(false);
             _initialized = true;
         }
         finally

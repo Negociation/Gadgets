@@ -36,6 +36,11 @@ public sealed class DeviceHubDeviceFile
 
     public bool IsCharging { get; }
 
+    public DeviceHubDeviceFile WithBattery(int batteryPercent)
+    {
+        return new DeviceHubDeviceFile(BluetoothAddress, Name, IsConnected, batteryPercent, IsCharging);
+    }
+
     public static DeviceHubDeviceFile? TryParse(string? payload)
     {
         if (string.IsNullOrWhiteSpace(payload))

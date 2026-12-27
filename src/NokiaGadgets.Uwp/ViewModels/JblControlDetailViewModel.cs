@@ -233,6 +233,7 @@ namespace NokiaGadgets.Uwp.ViewModels
                 if (info != null)
                 {
                     Page.ApplyIdentity(info.Serial, info.Firmware, null);
+                    await SaveAccessoryBatteryAsync(info.BatteryPercent, info.IsCharging);
                 }
 
                 if (JblSpeakerCatalog.HasEqualizer(Page.Profile.Kind, Page.HardwareName))

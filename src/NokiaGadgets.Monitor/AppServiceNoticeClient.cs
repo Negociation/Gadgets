@@ -5,7 +5,7 @@ using Windows.Foundation.Collections;
 
 namespace NokiaGadgets.Monitor;
 
-internal sealed class AppServiceNoticeClient
+internal sealed class AppServiceNoticeClient : IAccessoryChangeTransport
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private AppServiceConnection? _connection;

@@ -5,10 +5,12 @@ using Windows.UI.Xaml.Controls;
 
 namespace NokiaGadgets.Uwp.Services
 {
-    public sealed class NavigatorService : INavigator
+    public sealed class NavigatorService : INavigator, IBackNavigator
     {
         private Frame _rootFrame;
         private Frame _shellFrame;
+        private readonly NokiaGadgets.Core.LocalBackStack _backStack = new NokiaGadgets.Core.LocalBackStack();
+        private readonly List<IDisposable> _pageBackHandlers = new List<IDisposable>();
 
         private static readonly Dictionary<string, Type> RootRoutes =
             new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
@@ -42,12 +44,179 @@ namespace NokiaGadgets.Uwp.Services
 
         public void AttachRootFrame(object frame)
         {
-            _rootFrame = frame as Frame;
+            var next = frame as Frame;
+            if (!ReferenceEquals(_rootFrame, next))
+            {
+                if (_rootFrame != null)
+                {
+                    _rootFrame.Navigated -= Frame_Navigated;
+                }
+
+                _rootFrame = next;
+                if (_rootFrame != null)
+                {
+                    _rootFrame.Navigated += Frame_Navigated;
+                }
+            }
+
+            RebuildBackStack();
         }
 
         public void AttachShellFrame(object frame)
         {
-            _shellFrame = frame as Frame;
+            var next = frame as Frame;
+            if (!ReferenceEquals(_shellFrame, next))
+            {
+                if (_shellFrame != null)
+                {
+                    _shellFrame.Navigated -= Frame_Navigated;
+                }
+
+                _shellFrame = next;
+                if (_shellFrame != null)
+                {
+                    _shellFrame.Navigated += Frame_Navigated;
+                }
+            }
+
+            RebuildBackStack();
+        }
+
+        public bool TryGoBack()
+        {
+            // Internal sections change without a Frame navigation, so refresh before dispatching.
+            RebuildBackStack();
+            return _backStack.TryHandle();
+        }
+
+        private void Frame_Navigated(object sender, Windows.UI.Xaml.Navigation.NavigationEventArgs e)
+        {
+            RebuildBackStack();
+        }
+
+        private void RebuildBackStack()
+        {
+            foreach (var handler in _pageBackHandlers)
+            {
+                handler.Dispose();
+            }
+
+            _pageBackHandlers.Clear();
+            if (_rootFrame == null)
+            {
+                return;
+            }
+
+            var root = _rootFrame.Content;
+            if (root is DeviceWizardPage wizard)
+            {
+                PushBack(() => wizard.TryHandleBack());
+                PushBack(TryClosePopup);
+                return;
+            }
+
+            if (root is PreWizardPage preWizard)
+            {
+                PushBack(() =>
+                {
+                    preWizard.ViewModel.Cancel();
+                    NavigateAndClear(NokiaGadgets.Core.RootShellNavigation.AfterLeavingWizard());
+                    return true;
+                });
+                PushBack(TryClosePopup);
+                return;
+            }
+
+            if (root is ShellPage shell)
+            {
+                PushShellBack(shell);
+                return;
+            }
+
+            if (CanGoBack)
+            {
+                PushBack(() =>
+                {
+                    if (!CanGoBack)
+                    {
+                        return false;
+                    }
+
+                    GoBack();
+                    return true;
+                });
+            }
+        }
+
+        private void PushShellBack(ShellPage shell)
+        {
+            if (_shellFrame == null || _shellFrame.Content == null)
+            {
+                return;
+            }
+
+            if (CanGoBackInShell)
+            {
+                PushBack(() =>
+                {
+                    if (!CanGoBackInShell)
+                    {
+                        return false;
+                    }
+
+                    GoBackInShell();
+                    return true;
+                });
+            }
+            else if (!(_shellFrame.Content is DevicesPage))
+            {
+                PushBack(() =>
+                {
+                    shell.ShowDevices();
+                    return true;
+                });
+            }
+
+            if (_shellFrame.Content is DeviceDetailPage detail && detail.IsShowingSection)
+            {
+                PushBack(() => detail.TryHandleBack());
+            }
+
+            PushBack(() => shell.TryCloseNavigationPane());
+            PushBack(TryClosePopup);
+        }
+
+        private void PushBack(Func<bool> handler)
+        {
+            _pageBackHandlers.Add(_backStack.Push(handler));
+        }
+
+        private static bool TryClosePopup()
+        {
+            var window = Windows.UI.Xaml.Window.Current;
+            if (window == null)
+            {
+                return false;
+            }
+
+            var popups = Windows.UI.Xaml.Media.VisualTreeHelper.GetOpenPopups(window);
+            for (var index = popups.Count - 1; index >= 0; index--)
+            {
+                var popup = popups[index];
+                if (popup.Child is ContentDialog dialog)
+                {
+                    dialog.Hide();
+                    return true;
+                }
+
+                if (popup.IsLightDismissEnabled)
+                {
+                    popup.IsOpen = false;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public void Navigate(NokiaGadgets.Core.NavigationDestination destination, object parameter = null)

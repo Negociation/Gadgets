@@ -60,6 +60,7 @@ namespace NokiaGadgets.Uwp.ViewModels
             _address = ConnectedDevice.NormalizeAddress(address);
             var device = await _catalog.FindAsync(_address)
                 ?? ConnectedDevice.Create(_address, UiCopy.Get(UiStringKeys.DeviceUnknown), true);
+            await _catalog.MarkSetupShownAsync(_address);
             _wizard = DeviceWizardCatalog.For(device);
             var localizedDefaultName = UiWizardCopy.DefaultName(_wizard);
             _wizard.DeviceName = localizedDefaultName;

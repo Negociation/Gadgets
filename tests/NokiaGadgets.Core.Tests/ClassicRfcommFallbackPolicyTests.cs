@@ -41,7 +41,7 @@ public sealed class ClassicRfcommFallbackPolicyTests
         var scanner = File.ReadAllText(Path.Combine(FindRuntimeRoot(), "Services", "WinRtBluetoothScanner.cs"));
         var reader = File.ReadAllText(Path.Combine(FindRuntimeRoot(), "Services", "WinRtClassicBatteryReader.cs"));
 
-        var mergeIndex = scanner.IndexOf("DeviceHubBatteryMerge.Apply", StringComparison.Ordinal);
+        var mergeIndex = scanner.IndexOf("_source.Apply(", StringComparison.Ordinal);
         var fallbackIndex = scanner.IndexOf("ShouldFallbackClassicRfcomm", StringComparison.Ordinal);
 
         Assert.True(mergeIndex >= 0, "Scanner must merge Device Hub files.");

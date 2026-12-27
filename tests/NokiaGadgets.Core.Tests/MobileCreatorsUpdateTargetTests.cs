@@ -114,11 +114,12 @@ public sealed class MobileCreatorsUpdateTargetTests
     {
         var host = File.ReadAllText(RepoFile("src", "NokiaGadgets.Uwp", "Services", "AccessoryMonitorHost.cs"));
 
-        Assert.Contains("DevicePlatform.IsDesktop", host);
+        var desktopStart = host.IndexOf("public sealed class DesktopAccessoryMonitorLifecycle", StringComparison.Ordinal);
+        var mobileStart = host.IndexOf("public abstract class MobileAccessoryMonitorLifecycle", StringComparison.Ordinal);
         var enableStart = host.IndexOf("private static async Task TryEnableStartupAsync", StringComparison.Ordinal);
-        Assert.True(enableStart >= 0, "TryEnableStartupAsync is missing.");
-        var enableBody = host.Substring(enableStart, Math.Min(500, host.Length - enableStart));
-        Assert.Contains("DevicePlatform.IsDesktop", enableBody);
+        Assert.True(desktopStart >= 0 && mobileStart > desktopStart);
+        Assert.True(enableStart > desktopStart && enableStart < mobileStart, "Startup task must belong to the desktop lifecycle.");
+        Assert.DoesNotContain("StartupTask", host.Substring(mobileStart));
     }
 
     [Fact]

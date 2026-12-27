@@ -18,6 +18,14 @@ public sealed class SurfacePaletteTests
     }
 
     [Fact]
+    public void Mobile_boxes_and_disabled_tiles_use_darker_opaque_gray()
+    {
+        Assert.Equal("#FF262626", SurfacePalette.MobileDetailBox);
+        Assert.Equal("#FF242424", SurfacePalette.MobileDisabledBox);
+        Assert.Equal("#FF2B2B2B", SurfacePalette.MobileAddDeviceBox);
+    }
+
+    [Fact]
     public void Connected_listing_box_keeps_the_accent_surface()
     {
         Assert.Null(SurfacePalette.ForListingBox(isAddDevice: false, isConnected: true));

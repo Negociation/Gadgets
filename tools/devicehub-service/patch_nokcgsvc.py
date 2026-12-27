@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import base64
+import json
 import hashlib
+import re
 import struct
 from pathlib import Path
 
@@ -17,6 +20,27 @@ SECTION_NAME = b".ngsvc"
 FILTER_RVA = 0x35904
 FILTER_SIZE = 0x50
 GET_SVC_RVA = 0x377D8
+TRIGGER_CALL_RVA = 0x430F6
+TRIGGER_THUNK_RVA = 0x65010
+LAUNCH_APP_RVA = 0x6790
+LEGACY_LAUNCH_CALL_RVAS = (0x287E6, 0x28A2E)
+EVENTS_BLOB = Path(__file__).resolve().with_name("devicehub_events.json")
+EVENT_IMPORTS = (
+    "CreateFileW",
+    "ReadFile",
+    "CloseHandle",
+    "FindFirstFileW",
+    "FindNextFileW",
+    "FindClose",
+    "DeleteFileW",
+    "LoadLibraryExW",
+    "GetProcAddress",
+    "RegOpenKeyExW",
+    "RegQueryValueExW",
+    "RegCloseKey",
+    "GetSystemTimeAsFileTime",
+    "RaiseDeviceManufacturerNotificationTrigger",
+)
 VTABLE_RVAS = (0x81E8C, 0x821DC)
 NEEDLE_LOAD_OFF = 0x0A  # movw/movt of NokiaCorporation.DeviceHub inside the filter
 FILTER_THIS_OFF = 0x08  # ldr r4,[r1] / needle / mov r5,r0
@@ -82,12 +106,71 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest().upper()
 
 
+DIRECT_WIDE_BRANCH = re.compile(
+    r"^\s*(bl|b\.w)\s+#(0[xX][0-9a-fA-F]+|[0-9]+)\s*(?://.*)?$"
+)
+THUMB_BRANCH_LIMIT = 1 << 24
+
+
+def encode_thumb_wide_branch(address: int, target: int, mnemonic: str) -> bytes:
+    offset = target - (address + 4)
+    if target & 1 or not -THUMB_BRANCH_LIMIT <= offset < THUMB_BRANCH_LIMIT:
+        raise RuntimeError(
+            f"{mnemonic} at {address:#x} cannot reach {target:#x}"
+        )
+    value = offset & ((1 << 25) - 1)
+    sign = (value >> 24) & 1
+    i1 = (value >> 23) & 1
+    i2 = (value >> 22) & 1
+    j1 = 1 ^ i1 ^ sign
+    j2 = 1 ^ i2 ^ sign
+    hw1 = 0xF000 | (sign << 10) | ((value >> 12) & 0x3FF)
+    opcode = 0xD000 if mnemonic == "bl" else 0x9000
+    hw2 = opcode | (j1 << 13) | (j2 << 11) | ((value >> 1) & 0x7FF)
+    return struct.pack("<HH", hw1, hw2)
+
+
+def correct_direct_branches(code: str, addr: int, encoded: bytes) -> bytes:
+    # Keystone can shift Thumb BL targets by two bytes inside a multi-instruction block.
+    expected = []
+    for line in code.splitlines():
+        match = DIRECT_WIDE_BRANCH.match(line)
+        if match:
+            expected.append((match.group(1), int(match.group(2), 0)))
+    if not expected:
+        return encoded
+
+    result = bytearray(encoded)
+    sites = []
+    index = 0
+    while index + 2 <= len(result):
+        hw1 = struct.unpack_from("<H", result, index)[0]
+        size = 4 if (hw1 >> 11) in (0x1D, 0x1E, 0x1F) else 2
+        if index + size > len(result):
+            raise RuntimeError(f"truncated instruction at {addr + index:#x}")
+        if size == 4:
+            hw2 = struct.unpack_from("<H", result, index + 2)[0]
+            if (hw1 & 0xF800) == 0xF000:
+                if (hw2 & 0xD000) == 0xD000:
+                    sites.append((index, "bl"))
+                elif (hw2 & 0xD000) == 0x9000:
+                    sites.append((index, "b.w"))
+        index += size
+
+    if [mnemonic for _, mnemonic in sites] != [mnemonic for mnemonic, _ in expected]:
+        raise RuntimeError(f"cannot match direct branches in assembly at {addr:#x}")
+
+    for (index, mnemonic), (_, target) in zip(sites, expected):
+        result[index : index + 4] = encode_thumb_wide_branch(addr + index, target, mnemonic)
+    return bytes(result)
+
+
 def assemble(code: str, addr: int) -> bytes:
     ks = Ks(KS_ARCH_ARM, KS_MODE_THUMB)
     encoding, _ = ks.asm(code, addr)
     if encoding is None:
         raise RuntimeError("keystone failed:\n" + code)
-    return bytes(encoding)
+    return correct_direct_branches(code, addr, bytes(encoding))
 
 
 def iat_map(pe: pefile.PE) -> dict[str, int]:
@@ -260,7 +343,52 @@ class CaveBuilder:
         return b"".join(self.parts)
 
 
+def load_events() -> dict:
+    if not EVENTS_BLOB.is_file():
+        raise RuntimeError(f"missing {EVENTS_BLOB.name}; copy the complete devicehub-service folder")
+    return json.loads(EVENTS_BLOB.read_text(encoding="utf-8"))
+
+
+def relocate_events(document: dict, destination: int) -> bytes:
+    blob = bytearray(base64.b64decode(document["blob"]))
+    delta = destination - document["base"]
+    for offset, kind in document["relocations"]:
+        if kind == IMAGE_REL_BASED_HIGHLOW:
+            value = struct.unpack_from("<I", blob, offset)[0]
+            struct.pack_into("<I", blob, offset, (value + delta) & 0xFFFFFFFF)
+        elif kind == IMAGE_REL_BASED_ARM_MOV32:
+            hw1, hw2, hw3, hw4 = struct.unpack("<HHHH", blob[offset : offset + 8])
+            low = decode_movw_movt(hw1, hw2)
+            high = decode_movw_movt(hw3, hw4)
+            if not low or not high:
+                raise RuntimeError(f"invalid MOV32 relocation at {offset:#x}")
+            value = (((high[1] << 16) | low[1]) + delta) & 0xFFFFFFFF
+            words = []
+            for first, second, immediate in ((hw1, hw2, value & 0xFFFF), (hw3, hw4, value >> 16)):
+                first = (first & ~0x040F) | (immediate >> 12) | (((immediate >> 11) & 1) << 10)
+                second = (second & ~0x70FF) | (((immediate >> 8) & 7) << 12) | (immediate & 0xFF)
+                words.extend((first, second))
+            struct.pack_into("<HHHH", blob, offset, *words)
+        else:
+            raise RuntimeError(f"unsupported event relocation {kind}")
+    return bytes(blob)
+
+
 def build_cave(section_va: int, original_filter: bytes, iat: dict[str, int]) -> tuple[bytes, dict[str, int]]:
+    _, first = _build_cave(section_va, original_filter, iat, None)
+    payload, labels = _build_cave(section_va, original_filter, iat, first)
+    for name in ("ng_sync_mode", "ng_scan", "ng_route_trigger", "ng_launch"):
+        if first[name] != labels[name]:
+            raise RuntimeError("event module layout changed between assembly passes")
+    return payload, labels
+
+
+def _build_cave(
+    section_va: int,
+    original_filter: bytes,
+    iat: dict[str, int],
+    forward: dict[str, int] | None,
+) -> tuple[bytes, dict[str, int]]:
     cave = CaveBuilder(section_va, iat)
 
     strings = {
@@ -322,6 +450,7 @@ def build_cave(section_va: int, original_filter: bytes, iat: dict[str, int]) -> 
     copy_err_va = cave.emit(b"\x00\x00\x00\x00")
     saved_aumid_va = cave.emit(b"\x00" * 80)
     cave.align4()
+    api_va = cave.emit(b"\x00" * (4 * (len(EVENT_IMPORTS) + 2)))
 
     def call_iat(name: str) -> str:
         addr = iat[name]
@@ -854,6 +983,8 @@ def build_cave(section_va: int, original_filter: bytes, iat: dict[str, int]) -> 
         "pop {r4, r5, pc}\n"
     )
 
+    worker_sync = (forward["worker_sync"] & ~1) if forward else section_va
+    worker_scan = (forward["worker_scan"] & ~1) if forward else section_va
     worker = cave.va
     cave.emit_asm(
         "push {r4, lr}\n"
@@ -864,11 +995,11 @@ def build_cave(section_va: int, original_filter: bytes, iat: dict[str, int]) -> 
         f"bl #{is_modern}\n"
         "mov r4, r0\n"
         f"bl #{write_log}\n"
+        f"bl #{worker_sync}\n"
         "cbz r4, worker_sleep\n"
         f"bl #{publish_drop}\n"
         f"bl #{write_log}\n"
-        + load_imm("r0", string_vas["modern_aumid"])
-        + f"bl #{set_aumid}\n"
+        f"bl #{worker_scan}\n"
         "worker_sleep:\n"
         + load_imm("r0", 2000)
         + call_iat("Sleep")
@@ -937,12 +1068,93 @@ def build_cave(section_va: int, original_filter: bytes, iat: dict[str, int]) -> 
     )
     cave.emit(stolen)
 
+    cave.align4()
+    initialize_api = cave.va
+    initialization = "push {r4, lr}\n" + load_imm("r4", api_va)
+    for index, name in enumerate(EVENT_IMPORTS):
+        initialization += (
+            load_imm("r0", iat[name])
+            + "ldr r0, [r0]\n"
+            + f"str.w r0, [r4, #{index * 4}]\n"
+        )
+    for index, function in enumerate((is_modern, set_aumid), start=len(EVENT_IMPORTS)):
+        initialization += load_imm("r0", function | 1) + f"str.w r0, [r4, #{index * 4}]\n"
+    initialization += "pop {r4, pc}\n"
+    cave.emit_asm(initialization)
+
+    def target(name: str) -> int:
+        return (forward[name] & ~1) if forward else section_va
+
+    actual_worker_sync = cave.va
+    cave.emit_asm(
+        "push {r4, lr}\n"
+        f"bl #{initialize_api}\n"
+        "mov r1, r4\n"
+        + load_imm("r0", api_va)
+        + f"bl #{target('ng_sync_mode')}\n"
+        "pop {r4, pc}\n"
+    )
+
+    actual_worker_scan = cave.va
+    cave.emit_asm(
+        "push {r4, lr}\n"
+        f"bl #{initialize_api}\n"
+        + load_imm("r0", api_va)
+        + f"bl #{target('ng_scan')}\n"
+        "pop {r4, pc}\n"
+    )
+
+    trigger_hook = cave.va
+    cave.emit_asm(
+        "push {r4, lr}\n"
+        "mov r4, r0\n"
+        f"bl #{ensure_thread}\n"
+        f"bl #{initialize_api}\n"
+        "mov r1, r4\n"
+        + load_imm("r0", api_va)
+        + f"bl #{target('ng_route_trigger')}\n"
+        "pop {r4, pc}\n"
+    )
+
+    launch_hook = cave.va
+    cave.emit_asm(
+        "push {r4, r5, r6, lr}\n"
+        "sub sp, #8\n"
+        "mov r4, r0\n"
+        "mov r5, r1\n"
+        "mov r6, r2\n"
+        f"bl #{initialize_api}\n"
+        "mov r1, r4\n"
+        "mov r2, r5\n"
+        "mov r3, r6\n"
+        + load_imm("r12", (IMAGE_BASE + LAUNCH_APP_RVA) | 1)
+        + "str r12, [sp]\n"
+        + load_imm("r0", api_va)
+        + f"bl #{target('ng_launch')}\n"
+        "add sp, #8\n"
+        "pop {r4, r5, r6, pc}\n"
+    )
+
+    handwritten_size = cave.va - section_va
+    while cave.va & 15:
+        cave.emit(b"\x00")
+    events = load_events()
+    events_va = cave.emit(relocate_events(events, cave.va))
+
     labels = {
         "filter": filter_va | 1,
         "trampoline": trampoline | 1,
         "is_modern": is_modern | 1,
         "worker": worker | 1,
+        "worker_sync": actual_worker_sync | 1,
+        "worker_scan": actual_worker_scan | 1,
+        "trigger_hook": trigger_hook | 1,
+        "launch_hook": launch_hook | 1,
+        "events": events_va,
+        "handwritten_size": handwritten_size,
     }
+    for name, offset in events["exports"].items():
+        labels[name] = events_va + offset
     return cave.blob(), labels
 
 
@@ -969,6 +1181,7 @@ def patch(original: bytes) -> bytes:
         "RegCreateKeyExW",
         "RegSetValueExW",
         "RegCloseKey",
+        *EVENT_IMPORTS,
     ]
     missing = [name for name in needed if name not in iat]
     if missing:
@@ -1004,7 +1217,24 @@ def patch(original: bytes) -> bytes:
         # Fall back to a literal jump sequence.
         hook = b"\xdf\xf8\x00\xf0" + struct.pack("<I", tramp)
     data[get_off : get_off + 8] = hook[:8]
-    add_runtime_relocs(data, new_va, len(payload))
+
+    redirects = [(TRIGGER_CALL_RVA, TRIGGER_THUNK_RVA, labels["trigger_hook"])]
+    redirects.extend(
+        (rva, LAUNCH_APP_RVA, labels["launch_hook"]) for rva in LEGACY_LAUNCH_CALL_RVAS
+    )
+    for rva, expected, replacement in redirects:
+        off = rva_to_off_after_grow(bytes(data), rva)
+        address = IMAGE_BASE + rva
+        if bytes(data[off : off + 4]) != encode_thumb_wide_branch(address, IMAGE_BASE + expected, "bl"):
+            raise RuntimeError(f"unexpected call at {address:#x}")
+        data[off : off + 4] = encode_thumb_wide_branch(address, replacement & ~1, "bl")
+
+    events = load_events()
+    extra = [
+        (labels["events"] - IMAGE_BASE + offset, kind)
+        for offset, kind in events["relocations"]
+    ]
+    add_runtime_relocs(data, new_va, labels["handwritten_size"], extra)
     return bytes(data)
 
 
@@ -1084,7 +1314,12 @@ def find_section(data: bytes, name: bytes) -> tuple[int, int, int, int, int]:
     raise RuntimeError(f"section {name!r} missing")
 
 
-def add_runtime_relocs(data: bytearray, section_rva: int, section_size: int) -> None:
+def add_runtime_relocs(
+    data: bytearray,
+    section_rva: int,
+    section_size: int,
+    compiled_relocations: list[tuple[int, int]] | None = None,
+) -> None:
     pe = pefile.PE(data=bytes(data))
     image_size = pe.OPTIONAL_HEADER.SizeOfImage
     extra = [(GET_SVC_RVA + 4, IMAGE_REL_BASED_HIGHLOW)]
@@ -1092,6 +1327,7 @@ def add_runtime_relocs(data: bytearray, section_rva: int, section_size: int) -> 
         (rva, IMAGE_REL_BASED_ARM_MOV32)
         for rva in collect_ngsvc_mov32(bytes(data), section_rva, section_size, image_size)
     )
+    extra.extend(compiled_relocations or [])
     blob = encode_relocs(existing_relocs(pe) + extra)
     header, va, vsize, raw, raw_size = find_section(bytes(data), b".reloc")
     file_align = pe.OPTIONAL_HEADER.FileAlignment
@@ -1177,10 +1413,10 @@ def main() -> None:
     source = Path(args.source)
     original = source.read_bytes()
     patched = patch(original)
+    verify(patched)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(patched)
-    verify(patched)
     print("wrote", out)
 
 

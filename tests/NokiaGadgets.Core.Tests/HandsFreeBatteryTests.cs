@@ -28,6 +28,36 @@ public sealed class HandsFreeBatteryTests
         Assert.Equal("60:F4:3A:B4:9A:6F", address);
     }
 
+    [Theory]
+    [InlineData(@"BTHENUM\{0000111e-0000-1000-8000-00805f9b34fb}_HCIBYPASS_LOCALMFG&001d\6&74aa39c&0&60F43AB49A6F_C00000000")]
+    [InlineData(@"\\?\BTHENUM#{0000111e-0000-1000-8000-00805f9b34fb}_HCIBYPASS_LOCALMFG&001d#6&74aa39c&0&60F43AB49A6F_C00000000#{b142fc3e-fa4e-460b-8abc-072b628b3c70}")]
+    [InlineData(@"BTHENUM\Dev_60F43AB49A6F\6&74aa39c&0&BluetoothDevice_60F43AB49A6F")]
+    [InlineData(@"BTHLE\DEV_60F43AB49A6F\7&1234&0&BluetoothLEDevice_60F43AB49A6F")]
+    [InlineData(@"BTHENUM\{0000110b-0000-1000-8000-00805f9b34fb}_LOCALMFG&001d\6&74aa39c&0&60F43AB49A6F_C00000000")]
+    [InlineData(@"Bluetooth#Bluetooth00:11:22:33:44:55-60:f4:3a:b4:9a:6f")]
+    [InlineData(@"BluetoothLE#BluetoothLE00:11:22:33:44:55-60:f4:3a:b4:9a:6f")]
+    public void Reads_the_bluetooth_address_of_any_windows_battery_node(string id)
+    {
+        Assert.Equal("60:F4:3A:B4:9A:6F", HandsFreeBattery.TryBatteryAddressFromDeviceId(id));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(@"USB\VID_1234\60F43AB49A6F")]
+    [InlineData(@"SWD\MMDEVAPI\{0.0.0.00000000}.{4233ff9e-0000-0000-0000-000000000000}")]
+    public void Ignores_battery_nodes_without_a_bluetooth_address(string? id)
+    {
+        Assert.Null(HandsFreeBattery.TryBatteryAddressFromDeviceId(id));
+    }
+
+    [Fact]
+    public void Reads_a_single_byte_array_battery_value()
+    {
+        Assert.Equal(70, HandsFreeBattery.TryReadPercent(new byte[] { 70 }));
+        Assert.Null(HandsFreeBattery.TryReadPercent(new byte[] { 70, 80 }));
+    }
+
     [Fact]
     public void Ignores_device_ids_that_are_not_hands_free()
     {

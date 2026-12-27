@@ -78,6 +78,8 @@
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Services\WinRtBluetoothScanner.cs" />
+    <Compile Include="Services\BluetoothScanSources.cs" />
+    <Compile Include="Services\WinRtMonitoringComposition.cs" />
     <Compile Include="Services\WinRtModernGadgetsSettings.cs" />
     <Compile Include="Services\WinRtDeviceHubDropReader.cs" />
     <Compile Include="Services\WinRtGattAccessoryClient.cs" />
@@ -85,8 +87,12 @@
     <Compile Include="Services\WinRtSurfaceHidClient.cs" />
     <Compile Include="Services\WinRtClassicBatteryReader.cs" />
     <Compile Include="Services\WinRtHandsFreeBatteryReader.cs" />
+    <Compile Include="Services\WinRtAccessoryGattBatteryReader.cs" />
+    <Compile Include="Services\WinRtDirectHandsFreeBatteryReader.cs" />
+    <Compile Include="Services\WinRtFallbackBatteryReader.cs" />
     <Compile Include="Services\WinRtAudioEndpointReader.cs" />
     <Compile Include="Services\WinRtAccessorySnapshotStore.cs" />
+    <Compile Include="Services\WinRtDeviceStoreFactory.cs" />
     <Compile Include="Services\WinRtLocalFolderNotificationSettings.cs" />
     <Compile Include="Services\WinRtDeviceNotificationSettings.cs" />
     <Compile Include="Services\WinRtAccessoryToastSink.cs" />

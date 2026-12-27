@@ -11,16 +11,17 @@ internal sealed class BluetoothAccessoryWatcher
 {
     private static readonly TimeSpan RefreshInterval = TimeSpan.FromSeconds(2);
 
-    private readonly AppServiceNoticeClient _client;
-    private readonly MonitorBatteryReader _battery = new();
+    private readonly AccessoryChangePublisher _publisher;
+    private readonly IAccessoryBatteryReader _battery;
     private readonly Dictionary<string, WatchedDevice> _devices = new(StringComparer.OrdinalIgnoreCase);
     private readonly SqliteDeviceStore _store;
     private static BluetoothAccessoryWatcher? _current;
 
-    public BluetoothAccessoryWatcher(AppServiceNoticeClient client)
+    public BluetoothAccessoryWatcher(IAccessoryChangeTransport client, IAccessoryBatteryReader battery)
     {
-        _client = client;
-        _store = new SqliteDeviceStore(Path.Combine(ApplicationData.Current.LocalFolder.Path, "nokia-gadgets.db"));
+        _publisher = new AccessoryChangePublisher(client);
+        _battery = battery;
+        _store = MonitorDeviceStoreFactory.Create();
         _current = this;
     }
 
@@ -174,24 +175,30 @@ internal sealed class BluetoothAccessoryWatcher
                 return;
             }
 
-            int? battery = connected ? await _battery.ReadAsync(address, watched.LowEnergy).ConfigureAwait(false) : null;
+            int? battery = null;
+            if (connected)
+            {
+                battery = _battery is IMonitorDeviceBatteryReader monitor
+                    ? await monitor.ReadDeviceAsync(
+                        ConnectedDevice.Create(address, watched.Name, isConnected: true),
+                        watched.LowEnergy).ConfigureAwait(false)
+                    : await _battery.ReadBatteryAsync(address, watched.LowEnergy).ConfigureAwait(false);
+            }
+            else if (_battery is IMonitorDeviceBatteryReader monitor)
+            {
+                monitor.Forget(address);
+            }
+
             if (connected)
             {
                 battery = ConnectedDevice.Create(address, watched.Name, isConnected: true, battery).BatteryPercent;
             }
-            if (!force
-                && watched.HasPublished
-                && watched.LastConnected == connected
-                && watched.LastBattery == battery)
-            {
-                return;
-            }
 
-            watched.HasPublished = true;
-            watched.LastConnected = connected;
-            watched.LastBattery = battery;
-            Program.WriteTrace(address + " connected=" + connected + " battery=" + (battery?.ToString() ?? "-"));
-            await _client.SendAsync(new AccessoryChangeNotice(address, watched.Name, connected, battery)).ConfigureAwait(false);
+            await _publisher.PublishAsync(
+                new AccessoryChangeNotice(address, watched.Name, connected, battery),
+                force,
+                () => Program.WriteTrace(address + " connected=" + connected + " battery=" + (battery?.ToString() ?? "-")))
+                .ConfigureAwait(false);
         }
         catch (Exception exception)
         {
@@ -245,6 +252,11 @@ internal sealed class BluetoothAccessoryWatcher
 
         watched.Dispose();
         _devices.Remove(address);
+        _publisher.Forget(address);
+        if (_battery is IMonitorDeviceBatteryReader monitor)
+        {
+            monitor.Forget(address);
+        }
     }
 
     private static string FormatAddress(ulong bluetoothAddress)
@@ -277,12 +289,6 @@ internal sealed class BluetoothAccessoryWatcher
         public BluetoothDevice? Classic { get; }
 
         public BluetoothLEDevice? LowEnergyDevice { get; }
-
-        public bool HasPublished { get; set; }
-
-        public bool LastConnected { get; set; }
-
-        public int? LastBattery { get; set; }
 
         public bool IsConnected =>
             Classic?.ConnectionStatus == BluetoothConnectionStatus.Connected

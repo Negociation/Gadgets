@@ -92,6 +92,20 @@ namespace NokiaGadgets.Uwp.ViewModels
                     : Color.FromArgb(255, 255, 255, 255));
             IconOpacity = appearance.IconOpacity;
             var badge = BatteryBadge.For(item.IsConnected, item.BatteryPercent, item.IsCharging);
+            if (!item.IsAddDevice && item.Device != null)
+            {
+                var batteryAudioLink = item.Kind == AccessoryKind.GenericAudioWired
+                    ? AudioLink.Wired
+                    : AudioLink.None;
+                var batteryDevice = ConnectedDevice.Create(
+                    item.Device.BluetoothAddress,
+                    item.HardwareName,
+                    item.IsConnected,
+                    item.BatteryPercent,
+                    item.IsCharging,
+                    batteryAudioLink);
+                badge = BatteryBadge.ForDevice(batteryDevice);
+            }
             BatteryText = badge.Text;
             BatteryGlyph = badge.Glyph;
             BatteryVisibility = badge.IsVisible ? Visibility.Visible : Visibility.Collapsed;

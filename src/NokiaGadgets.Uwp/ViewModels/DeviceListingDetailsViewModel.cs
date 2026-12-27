@@ -35,6 +35,11 @@ namespace NokiaGadgets.Uwp.ViewModels
             BatteryLabel = UiCopy.Get(UiStringKeys.ListingDetailsBattery);
             BatteryText = details.ShowsBattery ? details.BatteryPercent + "%" : string.Empty;
             BatteryVisibility = details.ShowsBattery ? Visibility.Visible : Visibility.Collapsed;
+            if (!details.ShowsBattery && tile.IsConnected && tile.BatteryVisibility == Visibility.Visible)
+            {
+                BatteryText = tile.BatteryText;
+                BatteryVisibility = Visibility.Visible;
+            }
             AddressText = details.ShowsAddress
                 ? (details.IsConnected
                     ? UiCopy.Format(UiStringKeys.DeviceAddressConnected, details.Address)

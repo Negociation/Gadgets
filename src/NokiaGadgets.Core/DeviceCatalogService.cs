@@ -23,6 +23,10 @@ public sealed class DeviceCatalogService
     public async Task<IReadOnlyList<DeviceTile>> RefreshAsync()
     {
         await _store.InitializeAsync().ConfigureAwait(false);
+        var deletions = _store as IDeviceDeletionStore;
+        var token = deletions == null
+            ? null
+            : await deletions.CaptureDeletionTokenAsync().ConfigureAwait(false);
         var scanStartedUtc = DateTime.UtcNow;
         var scanned = await _scanner.GetConnectedDevicesAsync().ConfigureAwait(false);
         var stored = await _store.LoadAsync().ConfigureAwait(false);
@@ -32,16 +36,37 @@ public sealed class DeviceCatalogService
             stored,
             updatedAtUtc,
             scanStartedUtc);
-        await _store.SaveAsync(connected).ConfigureAwait(false);
+        if (deletions != null && token != null)
+        {
+            connected = await deletions.SaveScanAsync(connected, token).ConfigureAwait(false);
+        }
+        else
+        {
+            await _store.SaveAsync(connected).ConfigureAwait(false);
+        }
+
         return await CreateVisibleTilesAsync(connected).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<DeviceTile>> MarkBluetoothDisconnectedAsync()
     {
         await _store.InitializeAsync().ConfigureAwait(false);
+        var deletions = _store as IDeviceDeletionStore;
+        var token = deletions == null
+            ? null
+            : await deletions.CaptureDeletionTokenAsync().ConfigureAwait(false);
         var stored = await _store.LoadAsync().ConfigureAwait(false);
         var updated = stored.Select(BluetoothRadioOffListing.Apply).ToList();
-        await _store.SaveAsync(updated).ConfigureAwait(false);
+        if (deletions != null && token != null)
+        {
+            await deletions.MarkDeletedBluetoothDevicesDisconnectedAsync().ConfigureAwait(false);
+            await deletions.SaveSnapshotAsync(updated, token).ConfigureAwait(false);
+        }
+        else
+        {
+            await _store.SaveAsync(updated).ConfigureAwait(false);
+        }
+
         return await CreateVisibleTilesAsync(updated).ConfigureAwait(false);
     }
 
@@ -70,6 +95,51 @@ public sealed class DeviceCatalogService
         return true;
     }
 
+    public async Task<ConnectedDevice?> ApplyBatteryAsync(string bluetoothAddress, SharedGattBatterySnapshot battery)
+    {
+        if (battery?.Percent == null)
+        {
+            return null;
+        }
+
+        await _store.InitializeAsync().ConfigureAwait(false);
+        var address = ConnectedDevice.NormalizeAddress(bluetoothAddress);
+        if (await IsHiddenAsync(address).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        var stored = await _store.LoadAsync().ConfigureAwait(false);
+        var current = stored.FirstOrDefault(device =>
+            string.Equals(device.BluetoothAddress, address, StringComparison.OrdinalIgnoreCase));
+        if (current == null || !current.IsConnected)
+        {
+            return null;
+        }
+
+        var updated = current.WithConnection(true, battery.Percent, current.IsCharging || battery.IsCharging);
+        await _store.UpdateAsync(updated).ConfigureAwait(false);
+        return updated;
+    }
+
+    public async Task AddFromConnectionAsync(ConnectedDevice device)
+    {
+        if (device is null)
+        {
+            throw new ArgumentNullException(nameof(device));
+        }
+
+        await _store.InitializeAsync().ConfigureAwait(false);
+        await _store.UpdateAsync(device).ConfigureAwait(false);
+    }
+
+    public async Task<bool> IsHiddenAsync(string bluetoothAddress)
+    {
+        await _store.InitializeAsync().ConfigureAwait(false);
+        var hidden = await _store.LoadHiddenAddressesAsync().ConfigureAwait(false);
+        return hidden.Any(address => string.Equals(address, bluetoothAddress, StringComparison.OrdinalIgnoreCase));
+    }
+
     public async Task<ConnectedDevice?> FindAsync(string bluetoothAddress)
     {
         await _store.InitializeAsync().ConfigureAwait(false);
@@ -83,6 +153,68 @@ public sealed class DeviceCatalogService
     {
         await _store.InitializeAsync().ConfigureAwait(false);
         await _store.HideAsync(bluetoothAddress).ConfigureAwait(false);
+    }
+
+    public async Task<DeletedDeviceObservation> ObserveDeletedDeviceAsync(
+        ConnectedDevice device,
+        DateTime? occurredAtUtc = null)
+    {
+        await _store.InitializeAsync().ConfigureAwait(false);
+        if (_store is IDeviceDeletionStore deletions)
+        {
+            return await deletions.ObserveDeletedDeviceAsync(device, occurredAtUtc).ConfigureAwait(false);
+        }
+
+        return await IsHiddenAsync(device.BluetoothAddress).ConfigureAwait(false)
+            ? DeletedDeviceObservation.StillDeleted
+            : DeletedDeviceObservation.NotDeleted;
+    }
+
+    public async Task AddManuallyAsync(ConnectedDevice device)
+    {
+        if (device is null)
+        {
+            throw new ArgumentNullException(nameof(device));
+        }
+
+        await _store.InitializeAsync().ConfigureAwait(false);
+        if (_store is IDeviceDeletionStore deletions)
+        {
+            await deletions.RestoreManuallyAsync(device).ConfigureAwait(false);
+        }
+    }
+
+    public async Task<IReadOnlyList<DeletedDevice>> LoadDeletedDevicesAsync()
+    {
+        await _store.InitializeAsync().ConfigureAwait(false);
+        return _store is IDeviceDeletionStore deletions
+            ? await deletions.LoadDeletedDevicesAsync().ConfigureAwait(false)
+            : Array.Empty<DeletedDevice>();
+    }
+
+    public async Task<IReadOnlyList<string>> LoadPendingSetupAsync()
+    {
+        await _store.InitializeAsync().ConfigureAwait(false);
+        return _store is IDeviceDeletionStore deletions
+            ? await deletions.LoadPendingSetupAsync().ConfigureAwait(false)
+            : Array.Empty<string>();
+    }
+
+    public async Task MarkSetupShownAsync(string bluetoothAddress)
+    {
+        await _store.InitializeAsync().ConfigureAwait(false);
+        if (_store is IDeviceDeletionStore deletions)
+        {
+            await deletions.MarkSetupShownAsync(bluetoothAddress).ConfigureAwait(false);
+        }
+    }
+
+    public async Task<IReadOnlyList<string>> ClaimSetupNotificationsAsync()
+    {
+        await _store.InitializeAsync().ConfigureAwait(false);
+        return _store is IDeviceDeletionStore deletions
+            ? await deletions.ClaimSetupNotificationsAsync().ConfigureAwait(false)
+            : Array.Empty<string>();
     }
 
     public async Task SetPinnedAsync(string bluetoothAddress, bool isPinned)

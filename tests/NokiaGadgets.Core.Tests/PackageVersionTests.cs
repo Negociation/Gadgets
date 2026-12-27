@@ -7,10 +7,10 @@ public sealed class PackageVersionTests
     {
         var manifest = File.ReadAllText(RepoFile("src", "NokiaGadgets.Uwp", "Package.appxmanifest"));
 
-        Assert.Contains(@"Version=""1.0.12.0""", manifest);
+        Assert.Contains(@"Version=""1.0.18.0""", manifest);
         Assert.DoesNotContain(@"Version=""1.0.11.0""", manifest);
-        Assert.Equal("1.0.12.0", AppPackageVersion.Package);
-        Assert.Equal("1.0.12", AppPackageVersion.Display);
+        Assert.Equal("1.0.18.0", AppPackageVersion.Package);
+        Assert.Equal("1.0.18", AppPackageVersion.Display);
     }
 
     [Fact]
@@ -43,7 +43,11 @@ public sealed class PackageVersionTests
         Assert.Contains("windows.backgroundTasks", manifest);
         Assert.Contains("NokiaGadgets.Background.csproj", project);
         Assert.Contains("TimeTrigger", host);
-        Assert.Contains("DevicePlatform.IsDesktop", host);
+        Assert.Contains("NokiaGadgets.Background.DeviceHubEventTask", manifest);
+        Assert.Contains("DeviceManufacturerNotificationTrigger", host);
+        var composition = File.ReadAllText(RepoFile("src", "NokiaGadgets.Uwp", "Services", "MonitoringCompositionRoot.cs"));
+        Assert.Contains("DesktopAccessoryMonitorLifecycle", composition);
+        Assert.Contains("ModernMobileAccessoryMonitorLifecycle", composition);
     }
 
     private static string RepoFile(params string[] parts)
