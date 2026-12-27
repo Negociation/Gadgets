@@ -178,6 +178,64 @@ public sealed class TreasureTagBackgroundNotificationTests : IDisposable
     }
 
     [Fact]
+    public async Task Reconnection_restores_button_notifications_without_registering_duplicate_triggers()
+    {
+        var fixture = new SyncFixture(_folder);
+        fixture.Devices.Add(Tag());
+        await fixture.Sync.SynchronizeAsync();
+        Assert.Equal(1, fixture.Transport.Preparations);
+
+        fixture.Devices[0] = Tag().WithConnection(false);
+        await fixture.Sync.SynchronizeAsync();
+        Assert.Equal(1, fixture.Transport.Preparations);
+
+        fixture.Devices[0] = Tag();
+        await fixture.Sync.SynchronizeAsync();
+        await fixture.Sync.SynchronizeAsync();
+
+        Assert.Equal(2, fixture.Transport.Preparations);
+        Assert.Equal(1, fixture.Transport.Registrations);
+
+        await fixture.Sync.RestoreAfterConnectionAsync(TagAddress);
+        Assert.Equal(3, fixture.Transport.Preparations);
+        Assert.Equal(1, fixture.Transport.Registrations);
+    }
+
+    [Fact]
+    public async Task Failed_reconnection_setup_is_retried()
+    {
+        var fixture = new SyncFixture(_folder);
+        fixture.Devices.Add(Tag());
+        await fixture.Sync.SynchronizeAsync();
+
+        fixture.Transport.Fail = true;
+        await fixture.Sync.RestoreAfterConnectionAsync(TagAddress);
+        Assert.Single(fixture.Errors);
+
+        fixture.Transport.Fail = false;
+        fixture.Clock.Advance(TreasureTagBackgroundSynchronizer.RetryInterval);
+        await fixture.Sync.SynchronizeAsync();
+        Assert.Equal(2, fixture.Transport.Preparations);
+    }
+
+    [Fact]
+    public async Task Reconnection_does_not_restore_manually_disconnected_or_deleted_tags()
+    {
+        var fixture = new SyncFixture(_folder);
+        fixture.Devices.Add(Tag());
+        await fixture.Sync.SynchronizeAsync();
+
+        BluetoothManualDisconnectStore.Add(_folder, TagAddress);
+        await fixture.Sync.RestoreAfterConnectionAsync(TagAddress);
+        Assert.Equal(1, fixture.Transport.Preparations);
+
+        BluetoothManualDisconnectStore.Remove(_folder, TagAddress);
+        fixture.Devices.Clear();
+        await fixture.Sync.RestoreAfterConnectionAsync(TagAddress);
+        Assert.Equal(1, fixture.Transport.Preparations);
+    }
+
+    [Fact]
     public async Task Temporary_radio_disconnection_keeps_existing_background_trigger()
     {
         var fixture = new SyncFixture(_folder);
@@ -355,6 +413,26 @@ public sealed class TreasureTagBackgroundNotificationTests : IDisposable
 
         var project = File.ReadAllText(Path.Combine(root, "src", "NokiaGadgets.Background", "NokiaGadgets.Background.csproj"));
         Assert.Contains("Compile Include=\"TreasureTagGattTask.cs\"", project);
+
+        var connectionExtension = manifest.Descendants().SingleOrDefault(element =>
+            element.Name.LocalName == "Extension"
+            && (string?)element.Attribute("EntryPoint") == TreasureTagBackgroundTrigger.ConnectionTaskEntryPoint);
+        Assert.NotNull(connectionExtension);
+        Assert.Contains(connectionExtension!.Descendants(), element =>
+            element.Name.LocalName == "Task" && (string?)element.Attribute("Type") == "deviceConnectionChange");
+        Assert.Contains("Compile Include=\"TreasureTagConnectionTask.cs\"", project);
+    }
+
+    [Fact]
+    public void Connection_task_name_identifies_its_device_and_is_removed_with_that_device()
+    {
+        var name = TreasureTagBackgroundTrigger.ConnectionNameFor(TagAddress);
+        Assert.StartsWith(TreasureTagBackgroundTrigger.DevicePrefix(TagAddress), name);
+        Assert.True(TreasureTagBackgroundTrigger.IsTreasureTagTask(name));
+        Assert.Equal(ConnectedDevice.NormalizeAddress(TagAddress), TreasureTagBackgroundTrigger.ParseConnectionAddress(name));
+        Assert.Null(TreasureTagBackgroundTrigger.Parse(name));
+        Assert.Null(TreasureTagBackgroundTrigger.ParseConnectionAddress(
+            TreasureTagBackgroundTrigger.NameFor(TagAddress, TreasureTagAlertKind.KeyPress)));
     }
 
     private TreasureTagAlertCoordinator Coordinator(Toasts toasts, Clock clock, TreasureTagAlertSource source)
@@ -404,6 +482,7 @@ public sealed class TreasureTagBackgroundNotificationTests : IDisposable
     {
         public List<string> Tasks { get; } = new();
         public int Registrations { get; private set; }
+        public int Preparations { get; private set; }
         public bool Fail { get; set; }
         public Action? AfterPrepare { get; set; }
         public Action? AfterRegister { get; set; }
@@ -424,6 +503,7 @@ public sealed class TreasureTagBackgroundNotificationTests : IDisposable
 
         public Task<bool> PrepareAsync(TreasureTagBackgroundTrigger trigger)
         {
+            Preparations++;
             AfterPrepare?.Invoke();
             return Task.FromResult(true);
         }

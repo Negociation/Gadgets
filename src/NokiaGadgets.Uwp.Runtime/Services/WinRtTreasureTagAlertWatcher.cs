@@ -136,7 +136,13 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                 bool attached;
                 lock (_subscriptionGate)
                 {
-                    attached = _subscriptions.ContainsKey(device.BluetoothAddress);
+                    attached = _subscriptions.TryGetValue(device.BluetoothAddress, out var existing);
+                    if (attached && existing.ShouldReplace())
+                    {
+                        existing.Dispose();
+                        _subscriptions.Remove(device.BluetoothAddress);
+                        attached = false;
+                    }
                 }
 
                 if (!attached)
@@ -213,6 +219,7 @@ namespace NokiaGadgets.Uwp.Runtime.Services
             var subscription = new Subscription(device.BluetoothAddress, device.Name, lowEnergy);
             try
             {
+                subscription.WatchConnection();
                 if (TreasureTagAlertPolicy.AppliesToFindPhone(kind))
                 {
                     await WriteKeyPressModeAsync(subscription).ConfigureAwait(false);
@@ -272,6 +279,11 @@ namespace NokiaGadgets.Uwp.Runtime.Services
 
         private void OnKeyPress(Subscription subscription, IBuffer buffer)
         {
+            if (subscription.IsDisposed)
+            {
+                return;
+            }
+
             _alerts.HandleKeyPress(
                 ConnectedDevice.Create(subscription.Address, subscription.Name, isConnected: true),
                 ReadByte(buffer));
@@ -279,6 +291,11 @@ namespace NokiaGadgets.Uwp.Runtime.Services
 
         private void OnMotion(Subscription subscription, IBuffer buffer)
         {
+            if (subscription.IsDisposed)
+            {
+                return;
+            }
+
             _alerts.HandleMotion(
                 ConnectedDevice.Create(subscription.Address, subscription.Name, isConnected: true),
                 ReadByte(buffer));
@@ -425,8 +442,53 @@ namespace NokiaGadgets.Uwp.Runtime.Services
 
             public List<GattDeviceService> Services { get; } = new List<GattDeviceService>();
 
+            private readonly TreasureTagSubscriptionState _connection = new TreasureTagSubscriptionState();
+            private volatile bool _disposed;
+
+            public bool IsDisposed => _disposed;
+
+            public void WatchConnection()
+            {
+                Device.ConnectionStatusChanged += OnConnectionStatusChanged;
+                _connection.Observe(Device.ConnectionStatus == BluetoothConnectionStatus.Connected);
+            }
+
+            public bool ShouldReplace()
+            {
+                return !IsMock && _connection.ShouldReplace(
+                    Device.ConnectionStatus == BluetoothConnectionStatus.Connected);
+            }
+
+            private void OnConnectionStatusChanged(BluetoothLEDevice sender, object args)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                try
+                {
+                    _connection.Observe(sender.ConnectionStatus == BluetoothConnectionStatus.Connected);
+                }
+                catch (Exception exception)
+                {
+                    RuntimeExceptionLog.Write("WinRtTreasureTagAlertWatcher.ConnectionStatusChanged", exception);
+                }
+            }
+
             public void Dispose()
             {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                if (Device != null)
+                {
+                    Device.ConnectionStatusChanged -= OnConnectionStatusChanged;
+                }
+
                 foreach (var service in Services)
                 {
                     service.Dispose();

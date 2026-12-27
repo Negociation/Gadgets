@@ -20,9 +20,16 @@ SECTION_NAME = b".ngsvc"
 FILTER_RVA = 0x35904
 FILTER_SIZE = 0x50
 GET_SVC_RVA = 0x377D8
+RAISE_EVENT_RVA = 0x2A484
+RAISE_EVENT_PROLOGUE = bytes.fromhex("2de9f04f0df11c0b")
+WORKER_INTERVAL_MS = 2000
+EVENT_COALESCE_MS = 100
 TRIGGER_CALL_RVA = 0x430F6
 TRIGGER_THUNK_RVA = 0x65010
 LAUNCH_APP_RVA = 0x6790
+# PlaySound RPC handler: (unused, const wchar_t *file, int maximumVolume).
+PLAY_SOUND_RVA = 0x46B04
+PLAY_SOUND_PROLOGUE = bytes.fromhex("2de9f048")
 LEGACY_LAUNCH_CALL_RVAS = (0x287E6, 0x28A2E)
 EVENTS_BLOB = Path(__file__).resolve().with_name("devicehub_events.json")
 EVENT_IMPORTS = (
@@ -451,6 +458,7 @@ def _build_cave(
     saved_aumid_va = cave.emit(b"\x00" * 80)
     cave.align4()
     api_va = cave.emit(b"\x00" * (4 * (len(EVENT_IMPORTS) + 2)))
+    wake_event_va = cave.emit(b"\x00" * 4)
 
     def call_iat(name: str) -> str:
         addr = iat[name]
@@ -983,12 +991,42 @@ def _build_cave(
         "pop {r4, r5, pc}\n"
     )
 
+    worker_wait = cave.va
+    cave.emit_asm(
+        "push {r4, lr}\n"
+        + load_imm("r0", wake_event_va)
+        + "ldr r0, [r0]\n"
+        "cmp r0, #0\n"
+        "beq wait_fallback\n"
+        + load_imm("r1", WORKER_INTERVAL_MS)
+        + call_iat("WaitForSingleObject")
+        + "cmp r0, #0\n"
+        "beq wait_signaled\n"
+        "adds r0, #1\n"
+        "beq wait_fallback\n"
+        "pop {r4, pc}\n"
+        "wait_signaled:\n"
+        + load_imm("r0", EVENT_COALESCE_MS)
+        + call_iat("Sleep")
+        + "pop {r4, pc}\n"
+        "wait_fallback:\n"
+        + load_imm("r0", WORKER_INTERVAL_MS)
+        + call_iat("Sleep")
+        + "pop {r4, pc}\n"
+    )
+
     worker_sync = (forward["worker_sync"] & ~1) if forward else section_va
     worker_scan = (forward["worker_scan"] & ~1) if forward else section_va
     worker = cave.va
     cave.emit_asm(
         "push {r4, lr}\n"
-        f"bl #{resolve_writefile}\n"
+        "movs r0, #0\n"
+        "movs r1, #0\n"
+        "movs r2, #0\n"
+        "movs r3, #0\n"
+        + call_iat("CreateEventW")
+        + store_word(wake_event_va)
+        + f"bl #{resolve_writefile}\n"
         f"bl #{resolve_createdirectory}\n"
         f"bl #{resolve_copyfile}\n"
         "worker_loop:\n"
@@ -1001,9 +1039,8 @@ def _build_cave(
         f"bl #{write_log}\n"
         f"bl #{worker_scan}\n"
         "worker_sleep:\n"
-        + load_imm("r0", 2000)
-        + call_iat("Sleep")
-        + "b worker_loop\n"
+        f"bl #{worker_wait}\n"
+        "b worker_loop\n"
     )
 
     ensure_thread = cave.va
@@ -1069,6 +1106,33 @@ def _build_cave(
     cave.emit(stolen)
 
     cave.align4()
+    # Signal before the original function, which queues events only for registered RPC clients.
+    raise_event_hook = cave.va
+    cave.emit_asm(
+        "push {r0, r1, r2, r3, r4, lr}\n"
+        + load_imm("r0", modern_va)
+        + "ldr r0, [r0]\n"
+        "cmp r0, #0\n"
+        "beq raise_event_done\n"
+        + load_imm("r0", wake_event_va)
+        + "ldr r0, [r0]\n"
+        "cmp r0, #0\n"
+        "beq raise_event_done\n"
+        + call_iat("GetLastError")
+        + "mov r4, r0\n"
+        + load_imm("r0", wake_event_va)
+        + "ldr r0, [r0]\n"
+        + call_iat("SetEvent")
+        + "mov r0, r4\n"
+        + call_iat("SetLastError")
+        + "raise_event_done:\n"
+        "pop {r0, r1, r2, r3, r4, lr}\n"
+        "push.w {r4, r5, r6, r7, r8, sb, sl, fp, lr}\n"
+        "add.w fp, sp, #0x1c\n"
+        f"b.w #{IMAGE_BASE + RAISE_EVENT_RVA + 8}\n"
+    )
+
+    cave.align4()
     initialize_api = cave.va
     initialization = "push {r4, lr}\n" + load_imm("r4", api_va)
     for index, name in enumerate(EVENT_IMPORTS):
@@ -1089,6 +1153,9 @@ def _build_cave(
     cave.emit_asm(
         "push {r4, lr}\n"
         f"bl #{initialize_api}\n"
+        + load_imm("r1", (IMAGE_BASE + PLAY_SOUND_RVA) | 1)
+        + load_imm("r0", api_va)
+        + f"bl #{target('ng_sound_start')}\n"
         "mov r1, r4\n"
         + load_imm("r0", api_va)
         + f"bl #{target('ng_sync_mode')}\n"
@@ -1150,6 +1217,7 @@ def _build_cave(
         "worker_scan": actual_worker_scan | 1,
         "trigger_hook": trigger_hook | 1,
         "launch_hook": launch_hook | 1,
+        "raise_event_hook": raise_event_hook | 1,
         "events": events_va,
         "handwritten_size": handwritten_size,
     }
@@ -1174,6 +1242,10 @@ def patch(original: bytes) -> bytes:
         "FindClose",
         "CreateThread",
         "Sleep",
+        "CreateEventW",
+        "SetEvent",
+        "WaitForSingleObject",
+        "SetLastError",
         "GetProcAddress",
         "LoadLibraryExW",
         "GetLastError",
@@ -1186,6 +1258,9 @@ def patch(original: bytes) -> bytes:
     missing = [name for name in needed if name not in iat]
     if missing:
         raise RuntimeError("missing imports: " + ", ".join(missing))
+
+    if pe.get_data(PLAY_SOUND_RVA, len(PLAY_SOUND_PROLOGUE)) != PLAY_SOUND_PROLOGUE:
+        raise RuntimeError("unexpected PlaySound prologue")
 
     data = bytearray(original)
     grow_headers(data)
@@ -1217,6 +1292,13 @@ def patch(original: bytes) -> bytes:
         # Fall back to a literal jump sequence.
         hook = b"\xdf\xf8\x00\xf0" + struct.pack("<I", tramp)
     data[get_off : get_off + 8] = hook[:8]
+
+    event_off = rva_to_off_after_grow(bytes(data), RAISE_EVENT_RVA)
+    if bytes(data[event_off : event_off + 8]) != RAISE_EVENT_PROLOGUE:
+        raise RuntimeError("unexpected RaiseDeviceHubEvent prologue")
+    data[event_off : event_off + 8] = (
+        b"\xdf\xf8\x00\xf0" + struct.pack("<I", labels["raise_event_hook"])
+    )
 
     redirects = [(TRIGGER_CALL_RVA, TRIGGER_THUNK_RVA, labels["trigger_hook"])]
     redirects.extend(
@@ -1322,7 +1404,10 @@ def add_runtime_relocs(
 ) -> None:
     pe = pefile.PE(data=bytes(data))
     image_size = pe.OPTIONAL_HEADER.SizeOfImage
-    extra = [(GET_SVC_RVA + 4, IMAGE_REL_BASED_HIGHLOW)]
+    extra = [
+        (GET_SVC_RVA + 4, IMAGE_REL_BASED_HIGHLOW),
+        (RAISE_EVENT_RVA + 4, IMAGE_REL_BASED_HIGHLOW),
+    ]
     extra.extend(
         (rva, IMAGE_REL_BASED_ARM_MOV32)
         for rva in collect_ngsvc_mov32(bytes(data), section_rva, section_size, image_size)
@@ -1383,6 +1468,8 @@ def verify(patched: bytes) -> None:
     }
     if relocs.get(GET_SVC_RVA + 4) != IMAGE_REL_BASED_HIGHLOW:
         raise RuntimeError("GET_SVC trampoline is missing a HIGHLOW reloc")
+    if relocs.get(RAISE_EVENT_RVA + 4) != IMAGE_REL_BASED_HIGHLOW:
+        raise RuntimeError("RaiseDeviceHubEvent hook is missing a HIGHLOW reloc")
     section = next(s for s in pe.sections if s.Name.startswith(SECTION_NAME))
     mov32 = collect_ngsvc_mov32(
         patched,

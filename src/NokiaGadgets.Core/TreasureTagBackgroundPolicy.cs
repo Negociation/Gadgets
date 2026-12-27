@@ -89,6 +89,31 @@ public sealed class TreasureTagBackgroundTrigger
         return name != null && name.StartsWith(TreasureTagBackgroundPolicy.TaskPrefix, StringComparison.Ordinal);
     }
 
+    private const string ConnectionSuffix = "Connection";
+    public const string ConnectionTaskEntryPoint = "NokiaGadgets.Background.TreasureTagConnectionTask";
+
+    public static string ConnectionNameFor(string address)
+    {
+        return DevicePrefix(address) + ConnectionSuffix;
+    }
+
+    public static string? ParseConnectionAddress(string? name)
+    {
+        if (!IsTreasureTagTask(name))
+        {
+            return null;
+        }
+
+        var parts = name!.Substring(TreasureTagBackgroundPolicy.TaskPrefix.Length).Split(Separator);
+        if (parts.Length != 2 || parts[1] != ConnectionSuffix
+            || parts[0].Length != AddressLength || !ConnectedDevice.IsBluetoothAddress(parts[0]))
+        {
+            return null;
+        }
+
+        return ConnectedDevice.NormalizeAddress(parts[0]);
+    }
+
     public static TreasureTagBackgroundTrigger? Parse(string? name)
     {
         if (!IsTreasureTagTask(name))

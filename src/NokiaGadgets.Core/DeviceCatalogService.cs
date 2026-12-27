@@ -164,6 +164,34 @@ public sealed class DeviceCatalogService
         return updated;
     }
 
+    public async Task<ConnectedDevice?> ApplyLiveBatteryAsync(ConnectedDevice battery)
+    {
+        if (battery is null)
+        {
+            throw new ArgumentNullException(nameof(battery));
+        }
+
+        await _store.InitializeAsync().ConfigureAwait(false);
+        if (await IsHiddenAsync(battery.BluetoothAddress).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        var current = (await _store.LoadAsync().ConfigureAwait(false)).FirstOrDefault(device =>
+            string.Equals(device.BluetoothAddress, battery.BluetoothAddress, StringComparison.OrdinalIgnoreCase));
+        if (current == null || !current.IsConnected || !battery.IsConnected)
+        {
+            return null;
+        }
+
+        var updated = current.WithConnection(
+            true,
+            battery.BatteryPercent ?? current.BatteryPercent,
+            battery.IsCharging);
+        await _store.UpdateAsync(updated).ConfigureAwait(false);
+        return updated;
+    }
+
     public async Task AddFromConnectionAsync(ConnectedDevice device)
     {
         if (device is null)

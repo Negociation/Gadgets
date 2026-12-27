@@ -7,6 +7,8 @@ namespace NokiaGadgets.Uwp.Services
     {
         public static event EventHandler<ConnectedDevice> Changed;
 
+        public static event EventHandler ListingChanged;
+
         public static void Publish(ConnectedDevice device)
         {
             if (device == null)
@@ -15,6 +17,11 @@ namespace NokiaGadgets.Uwp.Services
             }
 
             Changed?.Invoke(null, device);
+        }
+
+        public static void PublishListing()
+        {
+            ListingChanged?.Invoke(null, EventArgs.Empty);
         }
     }
 }

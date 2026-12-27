@@ -20,6 +20,63 @@ namespace NokiaGadgets.Uwp.Runtime.Services
         private static readonly object Gate = new object();
         private static TreasureTagBackgroundSynchronizer _synchronizer;
         private static int _synchronizationPending;
+        private static Windows.UI.Core.CoreDispatcher _foregroundDispatcher;
+        private static readonly Dictionary<string, TreasureTagAccess> AccessResults =
+            new Dictionary<string, TreasureTagAccess>(StringComparer.OrdinalIgnoreCase);
+
+        public static bool IsForeground
+        {
+            get
+            {
+                lock (Gate)
+                {
+                    return _foregroundDispatcher != null;
+                }
+            }
+        }
+
+        public static void EnterForeground(Windows.UI.Core.CoreDispatcher dispatcher)
+        {
+            if (dispatcher == null)
+            {
+                return;
+            }
+
+            lock (Gate)
+            {
+                _foregroundDispatcher = dispatcher;
+                foreach (var address in AccessResults
+                    .Where(pair => pair.Value == TreasureTagAccess.Denied)
+                    .Select(pair => pair.Key)
+                    .ToList())
+                {
+                    AccessResults.Remove(address);
+                }
+            }
+
+            if (IsEnabled())
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await GetSynchronizer().SynchronizeForegroundAsync().ConfigureAwait(false);
+                    }
+                    catch (Exception exception)
+                    {
+                        RuntimeExceptionLog.Write("WinRtTreasureTagBackground.Foreground", exception);
+                    }
+                });
+            }
+        }
+
+        public static void LeaveForeground()
+        {
+            lock (Gate)
+            {
+                _foregroundDispatcher = null;
+            }
+        }
 
         private static string Folder => ApplicationData.Current.LocalFolder.Path;
 
@@ -42,9 +99,13 @@ namespace NokiaGadgets.Uwp.Runtime.Services
             ITreasureTagAlertDeduplicator shared = platform == MonitoringPlatform.Desktop
                 ? null
                 : new FileTreasureTagAlertDeduplicator(Folder, source);
+            var alertToasts = new TreasureTagSoundToastSink(
+                toasts,
+                WinRtTreasureTagAlertSoundPlayer.Shared,
+                exception => RuntimeExceptionLog.Write("TreasureTagSoundToastSink", exception));
             return new TreasureTagAlertCoordinator(
                 settings,
-                toasts,
+                alertToasts,
                 quietZones: quietZones,
                 wifi: wifi,
                 sharedAlerts: shared);
@@ -133,6 +194,7 @@ namespace NokiaGadgets.Uwp.Runtime.Services
             var prefix = TreasureTagBackgroundTrigger.DevicePrefix(bluetoothAddress);
             lock (Gate)
             {
+                AccessResults.Remove(ConnectedDevice.NormalizeAddress(bluetoothAddress));
                 foreach (var task in BackgroundTaskRegistration.AllTasks.ToList())
                 {
                     if (task.Value.Name != null && task.Value.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
@@ -214,7 +276,44 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                 .ToList();
         }
 
-        private sealed class Transport : ITreasureTagBackgroundTransport
+        public static async Task HandleConnectionAsync(IBackgroundTaskInstance taskInstance)
+        {
+            var name = taskInstance.Task.Name;
+            var address = TreasureTagBackgroundTrigger.ParseConnectionAddress(name);
+            if (address == null)
+            {
+                RuntimeDiagnosticLog.Write("treasure-tag", "invalid connection task=" + name);
+                return;
+            }
+
+            var devices = await LoadDevicesAsync().ConfigureAwait(false);
+            var device = TreasureTagBackgroundPolicy.FindDevice(devices, address);
+            if (!IsEnabled() || device == null || !TreasureTagBackgroundPolicy.CanListen(Folder, device))
+            {
+                new Transport().Unregister(name);
+                return;
+            }
+
+            var numericAddress = Convert.ToUInt64(address.Replace(":", string.Empty), 16);
+            using (var lowEnergy = await BluetoothLEDevice.FromBluetoothAddressAsync(numericAddress))
+            {
+                if (lowEnergy == null)
+                {
+                    return;
+                }
+
+                var connected = lowEnergy.ConnectionStatus == BluetoothConnectionStatus.Connected;
+                RuntimeDiagnosticLog.Write("treasure-tag", "connection changed address=" + address + " connected=" + connected);
+                if (!connected)
+                {
+                    return;
+                }
+            }
+
+            await GetSynchronizer().RestoreAfterConnectionAsync(address).ConfigureAwait(false);
+        }
+
+        private sealed class Transport : ITreasureTagConnectionTransport
         {
             public IReadOnlyList<string> GetRegisteredTaskNames()
             {
@@ -305,7 +404,10 @@ namespace NokiaGadgets.Uwp.Runtime.Services
             }
         }
 
-        private sealed class Connection : ITreasureTagBackgroundConnection
+        private sealed class Connection :
+            ITreasureTagBackgroundConnection,
+            ITreasureTagConnectionRegistration,
+            ITreasureTagAccessConnection
         {
             private readonly BluetoothLEDevice _device;
             private readonly GattDeviceService _service;
@@ -317,6 +419,111 @@ namespace NokiaGadgets.Uwp.Runtime.Services
             {
                 _device = device;
                 _service = service;
+            }
+
+            private string Address =>
+                ConnectedDevice.NormalizeAddress(_device.BluetoothAddress.ToString("X12"));
+
+            public async Task<TreasureTagAccess> RequestAccessAsync()
+            {
+                var address = Address;
+                Windows.UI.Core.CoreDispatcher dispatcher;
+                lock (Gate)
+                {
+                    if (AccessResults.TryGetValue(address, out var previous))
+                    {
+                        return previous;
+                    }
+
+                    dispatcher = _foregroundDispatcher;
+                }
+
+                if (dispatcher == null)
+                {
+                    return TreasureTagAccess.Unavailable;
+                }
+
+                try
+                {
+                    var completion = new TaskCompletionSource<TreasureTagAccess>(
+                        TaskCreationOptions.RunContinuationsAsynchronously);
+                    await dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Normal, async () =>
+                    {
+                        try
+                        {
+                            if (!IsForeground || !IsEnabled())
+                            {
+                                completion.TrySetResult(TreasureTagAccess.Unavailable);
+                                return;
+                            }
+
+                            try
+                            {
+                                var background = await BackgroundExecutionManager.RequestAccessAsync();
+                                RuntimeDiagnosticLog.Write("treasure-tag", "background access=" + background);
+                            }
+                            catch (Exception exception)
+                            {
+                                RuntimeExceptionLog.Write("WinRtTreasureTagBackground.BackgroundAccess", exception);
+                            }
+
+                            completion.TrySetResult(await RequestDeviceAccessAsync(address));
+                        }
+                        catch (Exception exception)
+                        {
+                            completion.TrySetException(exception);
+                        }
+                    });
+
+                    var result = await completion.Task.ConfigureAwait(false);
+                    if (result != TreasureTagAccess.Unavailable)
+                    {
+                        lock (Gate)
+                        {
+                            AccessResults[address] = result;
+                        }
+                    }
+
+                    return result;
+                }
+                catch (Exception exception)
+                {
+                    RuntimeExceptionLog.Write("WinRtTreasureTagBackground.RequestAccess", exception);
+                    return TreasureTagAccess.Unavailable;
+                }
+            }
+
+            // Called on the UI thread so Windows can display its consent prompt.
+            private async Task<TreasureTagAccess> RequestDeviceAccessAsync(string address)
+            {
+                var deviceAccess = await _device.RequestAccessAsync();
+                RuntimeDiagnosticLog.Write(
+                    "treasure-tag",
+                    "device access address=" + address + " status=" + deviceAccess);
+                if (IsDenied(deviceAccess))
+                {
+                    return TreasureTagAccess.Denied;
+                }
+
+                var serviceAccess = await _service.RequestAccessAsync();
+                RuntimeDiagnosticLog.Write(
+                    "treasure-tag",
+                    "service access address=" + address + " status=" + serviceAccess);
+                if (IsDenied(serviceAccess))
+                {
+                    return TreasureTagAccess.Denied;
+                }
+
+                return deviceAccess == Windows.Devices.Enumeration.DeviceAccessStatus.Allowed
+                    && serviceAccess == Windows.Devices.Enumeration.DeviceAccessStatus.Allowed
+                    ? TreasureTagAccess.Allowed
+                    : TreasureTagAccess.Unavailable;
+            }
+
+            private static bool IsDenied(Windows.Devices.Enumeration.DeviceAccessStatus status)
+            {
+                return status == Windows.Devices.Enumeration.DeviceAccessStatus.DeniedByUser
+                    || status == Windows.Devices.Enumeration.DeviceAccessStatus.DeniedBySystem;
             }
 
             public async Task<bool> PrepareAsync(TreasureTagBackgroundTrigger trigger)
@@ -381,6 +588,61 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                     builder.Register();
                     RuntimeDiagnosticLog.Write("treasure-tag", "background registered task=" + trigger.TaskName);
                 }
+            }
+
+            public async Task RegisterConnectionAsync(string taskName)
+            {
+                if (!ApiInformation.IsTypePresent("Windows.ApplicationModel.Background.DeviceConnectionChangeTrigger"))
+                {
+                    throw new NotSupportedException("Device connection change trigger is unavailable.");
+                }
+
+                var address = TreasureTagBackgroundTrigger.ParseConnectionAddress(taskName);
+                if (address == null)
+                {
+                    throw new ArgumentException("Invalid Treasure Tag connection task.", nameof(taskName));
+                }
+
+                var trigger = await DeviceConnectionChangeTrigger.FromIdAsync(_device.DeviceId);
+                if (trigger == null)
+                {
+                    throw new InvalidOperationException("Windows did not create a connection trigger for " + address);
+                }
+
+                if (trigger.CanMaintainConnection)
+                {
+                    trigger.MaintainConnection = true;
+                }
+
+                lock (Gate)
+                {
+                    if (!IsEnabled()
+                        || BluetoothManualDisconnectStore.Contains(Folder, address)
+                        || BluetoothDisconnectHoldStore.Contains(Folder, address))
+                    {
+                        return;
+                    }
+
+                    if (BackgroundTaskRegistration.AllTasks.Any(task =>
+                        string.Equals(task.Value.Name, taskName, StringComparison.Ordinal)))
+                    {
+                        return;
+                    }
+
+                    var builder = new BackgroundTaskBuilder
+                    {
+                        Name = taskName,
+                        TaskEntryPoint = TreasureTagBackgroundTrigger.ConnectionTaskEntryPoint
+                    };
+                    builder.SetTrigger(trigger);
+                    builder.Register();
+                    RuntimeDiagnosticLog.Write("treasure-tag", "background registered task=" + taskName);
+                }
+            }
+
+            public void UnregisterConnection(string taskName)
+            {
+                new Transport().Unregister(taskName);
             }
 
             public void Dispose()

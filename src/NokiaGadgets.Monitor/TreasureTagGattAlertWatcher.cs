@@ -110,6 +110,16 @@ internal sealed class TreasureTagGattAlertWatcher
         foreach (var pair in wanted)
         {
             await MaintainAsync(pair.Key).ConfigureAwait(false);
+            lock (_gate)
+            {
+                if (_subscriptions.TryGetValue(pair.Key, out var existing) && existing.ShouldReplace())
+                {
+                    existing.Dispose();
+                    _subscriptions.Remove(pair.Key);
+                    Program.WriteTrace(pair.Key + " treasure-alert reconnecting");
+                }
+            }
+
             if (HasSubscription(pair.Key))
             {
                 continue;
@@ -192,6 +202,7 @@ internal sealed class TreasureTagGattAlertWatcher
             var subscription = new Subscription(address, stored.Name, device);
             try
             {
+                subscription.WatchConnection();
                 if (TreasureTagAlertPolicy.AppliesToFindPhone(profile.Kind))
                 {
                     await WriteKeyPressModeAsync(subscription).ConfigureAwait(false);
@@ -248,6 +259,11 @@ internal sealed class TreasureTagGattAlertWatcher
     {
         try
         {
+            if (subscription.IsDisposed)
+            {
+                return;
+            }
+
             var value = ReadByte(buffer);
             if (!TreasureTagAlertPolicy.IsPressed(value))
             {
@@ -514,8 +530,56 @@ internal sealed class TreasureTagGattAlertWatcher
 
         public List<GattDeviceService> Services { get; } = new();
 
+        private readonly TreasureTagSubscriptionState _connection = new();
+        private volatile bool _disposed;
+
+        public bool IsDisposed => _disposed;
+
+        public void WatchConnection()
+        {
+            if (Device != null)
+            {
+                Device.ConnectionStatusChanged += OnConnectionStatusChanged;
+                _connection.Observe(Device.ConnectionStatus == BluetoothConnectionStatus.Connected);
+            }
+        }
+
+        public bool ShouldReplace()
+        {
+            return !IsMock && Device != null && _connection.ShouldReplace(
+                Device.ConnectionStatus == BluetoothConnectionStatus.Connected);
+        }
+
+        private void OnConnectionStatusChanged(BluetoothLEDevice sender, object args)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            try
+            {
+                _connection.Observe(sender.ConnectionStatus == BluetoothConnectionStatus.Connected);
+            }
+            catch (Exception exception)
+            {
+                Program.WriteError(exception);
+            }
+        }
+
         public void Dispose()
         {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            if (Device != null)
+            {
+                Device.ConnectionStatusChanged -= OnConnectionStatusChanged;
+            }
+
             foreach (var service in Services)
             {
                 service.Dispose();

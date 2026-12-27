@@ -91,11 +91,14 @@ namespace NokiaGadgets.Uwp.ViewModels
         {
             AccessoryLiveConnectionHub.Changed -= OnLiveConnectionChanged;
             AccessoryLiveConnectionHub.Changed += OnLiveConnectionChanged;
+            AccessoryLiveConnectionHub.ListingChanged -= OnLiveListingChanged;
+            AccessoryLiveConnectionHub.ListingChanged += OnLiveListingChanged;
         }
 
         public void StopLiveUpdates()
         {
             AccessoryLiveConnectionHub.Changed -= OnLiveConnectionChanged;
+            AccessoryLiveConnectionHub.ListingChanged -= OnLiveListingChanged;
         }
 
         public void AttachHid(ISurfaceHidClient hid)
@@ -471,6 +474,27 @@ namespace NokiaGadgets.Uwp.ViewModels
             }
 
             LiveConnectionChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private async void OnLiveListingChanged(object sender, EventArgs e)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(_address))
+                {
+                    return;
+                }
+
+                var device = await _catalog.FindAsync(_address);
+                if (device != null)
+                {
+                    OnLiveConnectionChanged(sender, device);
+                }
+            }
+            catch (Exception exception)
+            {
+                NokiaGadgets.Uwp.Runtime.Services.RuntimeExceptionLog.Write("DeviceDetailViewModel.LiveListing", exception);
+            }
         }
 
         private async void OnLiveConnectionChanged(object sender, ConnectedDevice change)

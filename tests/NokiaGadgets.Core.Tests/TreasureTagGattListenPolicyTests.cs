@@ -23,6 +23,23 @@ public sealed class TreasureTagGattListenPolicyTests
     }
 
     [Fact]
+    public void Subscription_is_replaced_when_the_tag_reconnects_even_if_disconnection_was_brief()
+    {
+        var state = new TreasureTagSubscriptionState();
+        Assert.False(state.ShouldReplace(isConnected: true));
+
+        state.Observe(isConnected: false);
+        Assert.False(state.ShouldReplace(isConnected: false));
+
+        state.Observe(isConnected: true);
+        Assert.True(state.ShouldReplace(isConnected: true));
+
+        var missedEvent = new TreasureTagSubscriptionState();
+        Assert.False(missedEvent.ShouldReplace(isConnected: false));
+        Assert.True(missedEvent.ShouldReplace(isConnected: true));
+    }
+
+    [Fact]
     public void Valora_subscription_needs_both_key_press_and_motion()
     {
         Assert.False(TreasureTagGattListenPolicy.ShouldRetain(AccessoryKind.Valora, keyPressListening: true, motionListening: false));

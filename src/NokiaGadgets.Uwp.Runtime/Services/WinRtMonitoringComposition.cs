@@ -47,6 +47,21 @@ namespace NokiaGadgets.Uwp.Runtime.Services
         public IBluetoothScanSource ScanSource { get; }
         public DeviceHubEventQueue Events { get; }
 
+        public ILiveAccessorySource CreateLiveAccessorySource()
+        {
+            switch (Context.Platform)
+            {
+                case MonitoringPlatform.MobileModern:
+                    return new DeviceHubLiveAccessorySource();
+                case MonitoringPlatform.MobileLegacy:
+                    return new WindowsLiveAccessorySource();
+                case MonitoringPlatform.Desktop:
+                    return new DesktopLiveAccessorySource();
+                default:
+                    throw new InvalidOperationException("Unknown monitoring platform.");
+            }
+        }
+
         public static WinRtMonitoringComposition Foreground
         {
             get

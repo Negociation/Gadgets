@@ -115,6 +115,63 @@ class PatchNokCgSvcTests(unittest.TestCase):
         relocs = reloc_map(self.pe)
         self.assertEqual(relocs.get(patcher.GET_SVC_RVA + 4), IMAGE_REL_BASED_HIGHLOW)
 
+    def test_device_hub_events_wake_worker_and_preserve_original_function(self) -> None:
+        rva = 0x2A484
+        hook = disassemble(self.patched, self.pe, rva, 4)[0]
+        self.assertEqual(hook.mnemonic, "ldr.w")
+        self.assertTrue(hook.op_str.startswith("pc,"))
+        target = struct.unpack_from("<I", self.patched, self.pe.get_offset_from_rva(rva + 4))[0]
+        self.assertEqual(target & 1, 1)
+        self.assertEqual(reloc_map(self.pe).get(rva + 4), IMAGE_REL_BASED_HIGHLOW)
+
+        section = next(s for s in self.pe.sections if s.Name.startswith(b".ngsvc"))
+        payload = self.patched[
+            section.PointerToRawData : section.PointerToRawData + section.Misc_VirtualSize
+        ]
+        insns = disassemble(
+            self.patched, self.pe, section.VirtualAddress, len(payload)
+        )
+        body = disassemble(
+            self.patched,
+            self.pe,
+            (target & ~1) - self.pe.OPTIONAL_HEADER.ImageBase,
+            240,
+        )
+        end = next(
+            i for i, insn in enumerate(body)
+            if insn.mnemonic == "b.w"
+            and insn.op_str == f"#{self.pe.OPTIONAL_HEADER.ImageBase + rva + 8:#x}"
+        )
+        body = body[: end + 1]
+        self.assertEqual(body[0].mnemonic, "push")
+        self.assertIn("push.w {r4, r5, r6, r7, r8, sb, sl, fp, lr}",
+                      [f"{i.mnemonic} {i.op_str}" for i in body])
+        self.assertIn("add.w fp, sp, #0x1c", [f"{i.mnemonic} {i.op_str}" for i in body])
+
+        def addresses(items):
+            values = []
+            for first, second in zip(items, items[1:]):
+                if first.mnemonic == "movw" and second.mnemonic == "movt":
+                    low = int(first.op_str.split("#", 1)[1], 0)
+                    high = int(second.op_str.split("#", 1)[1], 0)
+                    values.append((high << 16) | low)
+            return values
+
+        iat = patcher.iat_map(pefile.PE(data=self.original))
+        self.assertIn(iat["SetEvent"], addresses(body))
+        self.assertIn(iat["GetLastError"], addresses(body))
+        self.assertIn(iat["SetLastError"], addresses(body))
+        all_addresses = addresses(insns)
+        self.assertIn(iat["CreateEventW"], all_addresses)
+        self.assertIn(iat["WaitForSingleObject"], all_addresses)
+        self.assertIn(iat["Sleep"], all_addresses)
+
+        installer = (PATCHER_DIR / "setup.ps1").read_text(encoding="utf-8-sig")
+        self.assertIn(
+            "95B52AB49BE5212D5E3243B4AA90D1998CFED3D396E9088CA0E413CEDEB0A5E6",
+            installer,
+        )
+
     def test_filter_vtable_entries_keep_highlow_relocs(self) -> None:
         relocs = reloc_map(self.pe)
         for rva in patcher.VTABLE_RVAS:
@@ -320,6 +377,26 @@ class PatchNokCgSvcTests(unittest.TestCase):
             joined,
         )
 
+    def is_compiled_leaf(self, target: int) -> bool:
+        """The C compiler omits push/pop for small functions that call nothing."""
+        section = next(s for s in self.pe.sections if s.Name.startswith(b".ngsvc"))
+        original = pefile.PE(data=self.original)
+        _, labels = patcher.build_cave(
+            patcher.IMAGE_BASE + section.VirtualAddress,
+            original.get_data(patcher.FILTER_RVA, patcher.FILTER_SIZE),
+            patcher.iat_map(original),
+        )
+        if target < labels["events"]:
+            return False
+        for instruction in disassemble(
+            self.patched, self.pe, target - self.pe.OPTIONAL_HEADER.ImageBase, 80
+        ):
+            if instruction.mnemonic == "bx" and instruction.op_str == "lr":
+                return True
+            if instruction.mnemonic.startswith(("push", "pop", "bl")) or "sp" in instruction.op_str:
+                return False
+        return False
+
     def test_generated_calls_enter_at_the_start_of_each_function(self) -> None:
         section = next(s for s in self.pe.sections if s.Name.startswith(b".ngsvc"))
         payload = self.patched[
@@ -345,7 +422,7 @@ class PatchNokCgSvcTests(unittest.TestCase):
                 continue
             calls += 1
             first = disassemble(self.patched, self.pe, target - self.pe.OPTIONAL_HEADER.ImageBase, 4)[0]
-            if not first.mnemonic.startswith("push"):
+            if not first.mnemonic.startswith("push") and not self.is_compiled_leaf(target):
                 bad.append(
                     f"{insn.address:#x} -> {target:#x}: {first.mnemonic} {first.op_str}"
                 )
