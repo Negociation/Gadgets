@@ -2,6 +2,7 @@ using System;
 using Microsoft.Extensions.DependencyInjection;
 using NokiaGadgets.Core;
 using NokiaGadgets.Domain;
+using NokiaGadgets.Uwp.Controls;
 using NokiaGadgets.Uwp.Helpers;
 using NokiaGadgets.Uwp.Services;
 using NokiaGadgets.Uwp.ViewModels;
@@ -135,6 +136,54 @@ namespace NokiaGadgets.Uwp.Views
             _usesList = usesList;
             _listWidth = listWidth;
             ViewModel.ApplyListing(usesList, listWidth);
+            ApplyListingScroll(windowWidth, usesList);
+        }
+
+        private void ApplyListingScroll(double windowWidth, bool usesList)
+        {
+            if (ListingPageScroll == null || ListingPageRoot == null)
+            {
+                return;
+            }
+
+            var chainHeader = ListingLayout.ChainsHeaderWithListing(ActualHeight, windowWidth);
+            VisualStateManager.GoToState(this, chainHeader ? "ShortListingViewport" : "TallListingViewport", false);
+            ListingPageScroll.VerticalScrollMode = chainHeader ? ScrollMode.Enabled : ScrollMode.Disabled;
+            ListingPageScroll.VerticalScrollBarVisibility = chainHeader
+                ? ScrollBarVisibility.Auto
+                : ScrollBarVisibility.Disabled;
+            ListingPageRoot.Height = chainHeader ? double.NaN : ActualHeight;
+
+            var listing = usesList ? (ListViewBase)ConnectedDeviceRows : ConnectedDeviceList;
+            var other = usesList ? (ListViewBase)ConnectedDeviceList : ConnectedDeviceRows;
+            listing.Height = chainHeader ? ResolveChainedListingHeight(usesList) : double.NaN;
+            other.Height = double.NaN;
+            ScrollViewer.SetVerticalScrollMode(listing, chainHeader ? ScrollMode.Disabled : ScrollMode.Enabled);
+            ScrollViewer.SetVerticalScrollBarVisibility(
+                listing,
+                chainHeader ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
+        }
+
+        private double ResolveChainedListingHeight(bool usesList)
+        {
+            var count = ViewModel.Tiles == null ? 0 : ViewModel.Tiles.Count;
+            if (count <= 0)
+            {
+                return ListingLayout.MinimumListingViewport;
+            }
+
+            if (usesList)
+            {
+                return (count * ListingLayout.ListItemSlotHeight) + ListingLayout.ScrollBottomPadding;
+            }
+
+            var columns = ListingLayout.ResolveItemColumnCount(
+                ActualWidth,
+                DevicePlatform.IsDesktop,
+                ActualWidth);
+            var rows = (int)Math.Ceiling(count / (double)Math.Max(1, columns));
+            var tileSlot = TileLayout.MaxSize + (ListingLayout.TileMargin * 2);
+            return (rows * tileSlot) + ListingLayout.ScrollBottomPadding;
         }
 
         private void ApplyListingHeader(double windowWidth)
@@ -403,13 +452,18 @@ namespace NokiaGadgets.Uwp.Views
 
         private async System.Threading.Tasks.Task ConfirmRemoveAsync(DeviceTileViewModel tile)
         {
-            var dialog = new ContentDialog
+            var dialog = new GadgetContentDialog
             {
                 Title = UiCopy.Get(UiStringKeys.ListingRemoveTitle),
-                Content = UiCopy.Format(UiStringKeys.ListingRemoveBody, tile.DisplayName),
+                Content = UiCopy.Format(
+                    NokiaGadgets.Domain.ConnectedDevice.IsBluetoothAddress(tile.BluetoothAddress)
+                        ? UiStringKeys.ListingRemoveBluetoothBody
+                        : UiStringKeys.ListingRemoveBody,
+                    tile.DisplayName),
                 PrimaryButtonText = UiCopy.Get(UiStringKeys.ListingRemove),
                 CloseButtonText = UiCopy.Get(UiStringKeys.ListingCancel)
             };
+            GadgetDialogChrome.PrepareForShow(dialog);
             if (await dialog.ShowAsync() != ContentDialogResult.Primary)
             {
                 return;

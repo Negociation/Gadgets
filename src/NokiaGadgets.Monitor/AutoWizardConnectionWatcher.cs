@@ -18,7 +18,7 @@ internal sealed class AutoWizardConnectionWatcher
 
     public AutoWizardConnectionWatcher()
     {
-        _store = new SqliteDeviceStore(Path.Combine(ApplicationData.Current.LocalFolder.Path, "nokia-gadgets.db"));
+        _store = MonitorDeviceStoreFactory.Create();
     }
 
     public async Task RunAsync()
@@ -28,9 +28,10 @@ internal sealed class AutoWizardConnectionWatcher
         {
             try
             {
-                if (Program.IsAutoWizardEnabled())
+                var autoWizardEnabled = Program.IsAutoWizardEnabled();
+                if (autoWizardEnabled || Program.ShouldWatchAccessories())
                 {
-                    await PollAsync().ConfigureAwait(false);
+                    await PollAsync(autoWizardEnabled).ConfigureAwait(false);
                 }
             }
             catch (Exception exception)
@@ -42,9 +43,20 @@ internal sealed class AutoWizardConnectionWatcher
         }
     }
 
-    private async Task PollAsync()
+    private async Task PollAsync(bool autoWizardEnabled)
     {
         var snapshots = await ListConnectionsAsync().ConfigureAwait(false);
+        await ObserveDeletedDevicesAsync(snapshots).ConfigureAwait(false);
+        if (!autoWizardEnabled)
+        {
+            _primed = false;
+            return;
+        }
+
+        var pendingSetup = new HashSet<string>(
+            await _store.LoadPendingSetupAsync().ConfigureAwait(false),
+            StringComparer.OrdinalIgnoreCase);
+        await LaunchPendingSetupAsync(snapshots).ConfigureAwait(false);
         if (!_primed)
         {
             _tracker.Prime(snapshots);
@@ -55,6 +67,11 @@ internal sealed class AutoWizardConnectionWatcher
         var launched = _tracker.Observe(snapshots, settingEnabled: true);
         foreach (var address in launched)
         {
+            if (pendingSetup.Contains(address))
+            {
+                continue;
+            }
+
             var snapshot = snapshots.FirstOrDefault(item =>
                 string.Equals(item.BluetoothAddress, address, StringComparison.OrdinalIgnoreCase));
             if (snapshot == null)
@@ -64,6 +81,60 @@ internal sealed class AutoWizardConnectionWatcher
 
             await RememberDeviceAsync(snapshot).ConfigureAwait(false);
             await LaunchWizardAsync(address).ConfigureAwait(false);
+        }
+    }
+
+    private async Task ObserveDeletedDevicesAsync(List<AutoWizardDeviceSnapshot> snapshots)
+    {
+        var deleted = (await _store.LoadDeletedDevicesAsync().ConfigureAwait(false))
+            .Where(entry => entry.IsDeleted)
+            .ToList();
+        foreach (var entry in deleted)
+        {
+            if (!ConnectedDevice.IsBluetoothAddress(entry.BluetoothAddress))
+            {
+                continue;
+            }
+
+            var snapshot = snapshots.FirstOrDefault(item =>
+                string.Equals(item.BluetoothAddress, entry.BluetoothAddress, StringComparison.OrdinalIgnoreCase));
+            var observed = ConnectedDevice.Create(
+                entry.BluetoothAddress,
+                snapshot?.Name ?? entry.Name,
+                snapshot?.IsConnected ?? false,
+                audioLink: snapshot?.IsBluetoothAudio == true ? AudioLink.Bluetooth : AudioLink.None,
+                hasMicrophone: snapshot?.IsBluetoothAudio == true);
+            var result = await _store.ObserveDeletedDeviceAsync(observed).ConfigureAwait(false);
+            if (result == DeletedDeviceObservation.Restored)
+            {
+                Program.WriteTrace("restored deleted device " + entry.BluetoothAddress);
+            }
+        }
+    }
+
+    private async Task LaunchPendingSetupAsync(List<AutoWizardDeviceSnapshot> snapshots)
+    {
+        foreach (var address in await _store.ClaimSetupNotificationsAsync().ConfigureAwait(false))
+        {
+            var device = (await _store.LoadAsync().ConfigureAwait(false))
+                .FirstOrDefault(item => string.Equals(item.BluetoothAddress, address, StringComparison.OrdinalIgnoreCase));
+            if (device == null)
+            {
+                continue;
+            }
+
+            var snapshot = snapshots.FirstOrDefault(item =>
+                string.Equals(item.BluetoothAddress, address, StringComparison.OrdinalIgnoreCase));
+            if (AutoWizardPolicy.ShouldLaunch(
+                    true,
+                    device.IsConnected,
+                    await _store.IsOobeCompletedAsync(address).ConfigureAwait(false),
+                    false,
+                    device.Name,
+                    device.AudioLink == AudioLink.Bluetooth || snapshot?.IsBluetoothAudio == true))
+            {
+                await LaunchWizardAsync(address).ConfigureAwait(false);
+            }
         }
     }
 
@@ -164,16 +235,13 @@ internal sealed class AutoWizardConnectionWatcher
 
     private async Task RememberDeviceAsync(AutoWizardDeviceSnapshot snapshot)
     {
-        var stored = (await _store.LoadAsync().ConfigureAwait(false)).ToList();
-        stored.RemoveAll(device =>
-            string.Equals(device.BluetoothAddress, snapshot.BluetoothAddress, StringComparison.OrdinalIgnoreCase));
-        stored.Add(ConnectedDevice.Create(
+        var device = ConnectedDevice.Create(
             snapshot.BluetoothAddress,
             snapshot.Name,
             snapshot.IsConnected,
             audioLink: snapshot.IsBluetoothAudio ? AudioLink.Bluetooth : AudioLink.None,
-            hasMicrophone: snapshot.IsBluetoothAudio));
-        await _store.SaveAsync(stored).ConfigureAwait(false);
+            hasMicrophone: snapshot.IsBluetoothAudio);
+        await _store.UpdateAsync(device).ConfigureAwait(false);
     }
 
     private static async Task LaunchWizardAsync(string address)

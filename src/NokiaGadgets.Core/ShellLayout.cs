@@ -8,6 +8,7 @@ public static class ShellLayout
     public const double OpenPaneLength = 280;
     public const double MinWindowWidth = 500;
     public const double MinWindowHeight = 320;
+    public const double MobileContentTopMargin = -20;
 
     public const bool PlacesSettingsInPaneFooter = true;
 
@@ -23,12 +24,22 @@ public static class ShellLayout
 
     public static bool UsesCompactPane(double windowWidth)
     {
-        return windowWidth > 0 && windowWidth < CompactPaneBreakpoint;
+        return windowWidth >= PaneCloseBreakpoint && windowWidth < CompactPaneBreakpoint;
     }
 
     public static bool UsesMinimalPane(double windowWidth)
     {
-        return false;
+        return windowWidth > 0 && windowWidth < PaneCloseBreakpoint;
+    }
+
+    public static bool ShowsTitleBarMenuButton(double windowWidth)
+    {
+        return UsesMinimalPane(windowWidth);
+    }
+
+    public static bool ShowsTitleBarLogo(double windowWidth)
+    {
+        return !UsesMinimalPane(windowWidth);
     }
 
     public static bool ShowsTitleBarSearch(double windowWidth)

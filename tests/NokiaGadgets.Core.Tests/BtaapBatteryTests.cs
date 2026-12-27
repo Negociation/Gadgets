@@ -1,0 +1,46 @@
+using NokiaGadgets.Core;
+
+namespace NokiaGadgets.Core.Tests;
+
+public sealed class BtaapBatteryTests
+{
+    [Fact]
+    public void Battery_request_matches_device_hub_get_accessory_conf()
+    {
+        var request = BtaapBattery.CreateReadRequest();
+
+        Assert.Equal(
+            new byte[]
+            {
+                0x04, 0x0C, 0x00, 0x14, 0x01, 0x06, 0xA4, 0x04,
+                0x00, 0x00, 0x00, 0x01, 0x00, 0x0A, 0x00, 0x08,
+                0x00, 0x01, 0x00, 0x64
+            },
+            request);
+    }
+
+    [Fact]
+    public void Reads_percent_from_int8_battery_sub_block()
+    {
+        var raw = new byte[]
+        {
+            0x04, 0x0C, 0x00, 0x14, 0x01, 0x06, 0x40, 0x05,
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x03, 0x00, 0x08,
+            0x00, 0x64, 0x00, 0x28
+        };
+
+        Assert.Equal(40, BtaapBattery.TryReadPercent(raw));
+    }
+
+    [Fact]
+    public void Rejects_gaia_frames_and_out_of_range_percent()
+    {
+        Assert.Null(BtaapBattery.TryReadPercent(new byte[] { 0xFF, 0x01, 0x00, 0x03, 0x00, 0x0A, 0x83, 0x02 }));
+        Assert.Null(BtaapBattery.TryReadPercent(new byte[]
+        {
+            0x04, 0x0C, 0x00, 0x14, 0x01, 0x06, 0x40, 0x05,
+            0x00, 0x00, 0x00, 0x01, 0x00, 0x03, 0x00, 0x08,
+            0x00, 0x64, 0x00, 0xC8
+        }));
+    }
+}

@@ -17,6 +17,7 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                 File.AppendAllText(
                     Path.Combine(ApplicationData.Current.LocalFolder.Path, "unhandled-errors.log"),
                     builder + Environment.NewLine);
+                RuntimeDiagnosticLog.Write(source, exception);
             }
             catch (Exception)
             {

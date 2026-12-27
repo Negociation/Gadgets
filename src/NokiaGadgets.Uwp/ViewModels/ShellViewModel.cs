@@ -22,6 +22,8 @@ namespace NokiaGadgets.Uwp.ViewModels
 
         public string SettingsTitle => UiCopy.Get(UiStringKeys.ShellSettings);
 
+        public string DebugTitle => UiCopy.Get(UiStringKeys.ShellDebug);
+
         public string SearchQuery
         {
             get => _searchQuery;
@@ -39,6 +41,12 @@ namespace NokiaGadgets.Uwp.ViewModels
             if (tag == "settings")
             {
                 _navigator.NavigateInShellAndClear(NavigationDestination.Settings);
+                return;
+            }
+
+            if (tag == "debug")
+            {
+                _navigator.NavigateInShellAndClear(NavigationDestination.Debug);
             }
         }
 

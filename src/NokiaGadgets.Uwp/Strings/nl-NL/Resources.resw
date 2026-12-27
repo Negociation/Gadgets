@@ -757,6 +757,12 @@
   <data name="Listing_RemoveBody" xml:space="preserve">
     <value>{0} uit deze lijst verwijderen? De Windows-koppeling blijft.</value>
   </data>
+  <data name="Listing_RemoveBluetoothBody" xml:space="preserve">
+    <value>{0} uit deze lijst verwijderen? De Bluetooth-verbinding wordt verbroken. De Windows-koppeling blijft.</value>
+  </data>
+  <data name="Listing_RemoveDisconnectFailed" xml:space="preserve">
+    <value>Het apparaat is uit de lijst verwijderd, maar de Bluetooth-verbinding kon niet worden verbroken: {0}</value>
+  </data>
   <data name="Listing_RemoveDevice" xml:space="preserve">
     <value>Apparaat verwijderen</value>
   </data>
@@ -1131,5 +1137,35 @@
   </data>
   <data name="Device_InclusionDisabledHelp" xml:space="preserve">
     <value>Zet tagmeldingen voor notificaties aan om te kiezen welke apps de Treasure Tag laten klinken.</value>
+  </data>
+  <data name="Shell_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_Title" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_LoggingTitle" xml:space="preserve">
+    <value>Logs</value>
+  </data>
+  <data name="Debug_LoggingDescription" xml:space="preserve">
+    <value>Scan, OEM-samenvoeging, gedeelde GATT en RFCOMM-spoor. Sla het bestand op om het te versturen.</value>
+  </data>
+  <data name="Debug_SaveLog" xml:space="preserve">
+    <value>Log opslaan</value>
+  </data>
+  <data name="Debug_ClearLog" xml:space="preserve">
+    <value>Wissen</value>
+  </data>
+  <data name="Debug_Empty" xml:space="preserve">
+    <value>Wachten op logs...</value>
+  </data>
+  <data name="Debug_Saved" xml:space="preserve">
+    <value>Log opgeslagen in {0}</value>
+  </data>
+  <data name="Debug_SaveFailed" xml:space="preserve">
+    <value>Log kon niet worden opgeslagen: {0}</value>
+  </data>
+  <data name="DeletedDevice_SetupNotification" xml:space="preserve">
+    <value>Tik om dit accessoire opnieuw in te stellen.</value>
   </data>
 </root>

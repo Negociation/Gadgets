@@ -33,6 +33,14 @@ _pkginfo.txt
 !**/packages/build/
 
 artifacts/
+tools/devicehub-service/backup/
+tools/devicehub-service/backup - Copia/
+tools/devicehub-service/log_*.txt
+tools/devicehub-service/NokCgSvc.patched.dll
+tools/devicehub-service/NokCgSvc.previous.dll
+tools/devicehub-service/NokCgSvc.probe.dll
+**/__pycache__/
+*.pyc
 cdb-cmds.txt
 cdb-crash.log
 *.pfx
@@ -40,3 +48,6 @@ cdb-crash.log
 # Local SDK / tooling
 .idea/
 *.DotSettings.user
+tools/btag-service/backup/
+tools/btag-service/log_*.txt
+tools/btag-service/BTAGService.patched.dll

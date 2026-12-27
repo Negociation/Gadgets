@@ -6,7 +6,8 @@ public enum BluetoothRadioAction
 {
     Connect = 0,
     Disconnect = 1,
-    ReleaseBle = 2
+    ReleaseBle = 2,
+    DisconnectRemovedDevice = 3
 }
 
 public sealed class BluetoothRadioCommand

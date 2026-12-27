@@ -17,12 +17,13 @@ namespace NokiaGadgets.Uwp.Services
         {
             try
             {
-                var dialog = new ContentDialog
+                var dialog = new GadgetContentDialog
                 {
                     Title = title,
                     Content = content,
                     CloseButtonText = closeButtonText
                 };
+                GadgetDialogChrome.PrepareForShow(dialog);
                 await dialog.ShowAsync();
             }
             catch (Exception exception)
@@ -55,12 +56,13 @@ namespace NokiaGadgets.Uwp.Services
                     });
                 }
 
-                var dialog = new ContentDialog
+                var dialog = new GadgetContentDialog
                 {
                     Title = app.DisplayName,
                     Content = panel,
                     CloseButtonText = UiCopy.Get(UiStringKeys.DeviceExclusionDialogClose)
                 };
+                GadgetDialogChrome.PrepareForShow(dialog);
                 await dialog.ShowAsync();
             }
             catch (Exception exception)
@@ -82,13 +84,14 @@ namespace NokiaGadgets.Uwp.Services
                 {
                     DataContext = details
                 };
-                var dialog = new ContentDialog
+                var dialog = new GadgetContentDialog
                 {
                     Title = UiCopy.Get(UiStringKeys.ListingDetails),
                     Content = panel,
                     CloseButtonText = UiCopy.Get(UiStringKeys.ListingDetailsClose),
                     DataContext = details
                 };
+                GadgetDialogChrome.PrepareForShow(dialog);
                 await dialog.ShowAsync();
             }
             catch (Exception exception)
@@ -101,13 +104,14 @@ namespace NokiaGadgets.Uwp.Services
         {
             try
             {
-                var dialog = new ContentDialog
+                var dialog = new GadgetContentDialog
                 {
                     Title = UiCopy.Get(UiStringKeys.BluetoothOffDialogTitle),
                     Content = UiCopy.Get(UiStringKeys.BluetoothOffDialogMessage),
                     PrimaryButtonText = UiCopy.Get(UiStringKeys.BluetoothTurnOn),
                     CloseButtonText = UiCopy.Get(UiStringKeys.BluetoothOffDialogClose)
                 };
+                GadgetDialogChrome.PrepareForShow(dialog);
                 return await dialog.ShowAsync() == ContentDialogResult.Primary;
             }
             catch (Exception exception)

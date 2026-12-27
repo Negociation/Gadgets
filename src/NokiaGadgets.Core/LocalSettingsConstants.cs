@@ -11,6 +11,8 @@ public static class LocalSettingsConstants
     public const string AppLanguageFileName = "app-language.txt";
     public const string AutoWizardEnabled = "AutoWizardEnabled";
     public const string AutoWizardEnabledFileName = "auto-wizard.txt";
+    public const string ModernGadgetsEnabled = "ModernGadgetsEnabled";
+    public const string ModernGadgetsEnabledFileName = "modern-gadgets.txt";
     public const string TileLocationPreviewEnabled = "TileLocationPreviewEnabled";
     public const string NotificationBlinkActiveFileName = "notification-blink-active.txt";
     public const string BluetoothRadioCommandFileName = "bluetooth-radio-command.txt";

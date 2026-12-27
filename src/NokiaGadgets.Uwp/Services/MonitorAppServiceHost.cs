@@ -88,44 +88,23 @@ namespace NokiaGadgets.Uwp.Services
         private static async Task DispatchAsync(AccessoryChangeNotice notice)
         {
             var catalog = App.Services.GetRequiredService<DeviceCatalogService>();
-            var stored = await catalog.LoadStoredDevicesAsync().ConfigureAwait(false);
-            var storedDevice = stored.FirstOrDefault(item =>
-                string.Equals(item.BluetoothAddress, notice.BluetoothAddress, StringComparison.OrdinalIgnoreCase));
-            if (storedDevice == null)
-            {
-                return;
-            }
-
-            var name = string.IsNullOrWhiteSpace(notice.Name) ? storedDevice.Name : notice.Name;
-            var device = ConnectedDevice.Create(
-                notice.BluetoothAddress,
-                name,
-                notice.IsConnected,
-                notice.BatteryPercent,
-                storedDevice.IsCharging,
-                storedDevice.AudioLink,
-                storedDevice.HasMicrophone);
-            await catalog.ApplyConnectionChangeAsync(device).ConfigureAwait(false);
-            AccessoryLiveConnectionHub.Publish(device);
-
-            if (!WinRtBackgroundExecutionSettings.IsEnabled())
-            {
-                return;
-            }
-
-            await WinRtBluetoothRadioMonitor.Shared.RefreshNowAsync().ConfigureAwait(false);
-            var notifications = new CoreNotifications(
-                new WinRtAccessorySnapshotStore(),
-                new WinRtDeviceNotificationSettings(),
-                new WinRtAccessoryToastSink(),
-                App.Services.GetRequiredService<TreasureTagAlertCoordinator>(),
-                WinRtBatteryProgressToast.CreateIfSupported(),
-                WinRtBluetoothRadioMonitor.Shared);
-            notifications.ObserveChange(device);
-
-            var stamp = DateTime.UtcNow.ToString("o");
-            Windows.Storage.ApplicationData.Current.LocalSettings.Values[AccessoryMonitorSchedule.LastRunSettingsKey] = stamp;
-            File.WriteAllText(Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "monitor-last-run.txt"), stamp);
+            var notifications = WinRtMonitoringComposition.CreateBackgroundNotifications(
+                App.Services.GetRequiredService<TreasureTagAlertCoordinator>());
+            var coordinator = WinRtMonitoringComposition.Foreground.CreateCoordinator(
+                catalog,
+                notifications,
+                new AccessoryChangeCoordinatorOptions
+                {
+                    Changed = AccessoryLiveConnectionHub.Publish,
+                    NotificationsEnabled = WinRtBackgroundExecutionSettings.IsEnabled,
+                    Notified = () =>
+                    {
+                        var stamp = DateTime.UtcNow.ToString("o");
+                        Windows.Storage.ApplicationData.Current.LocalSettings.Values[AccessoryMonitorSchedule.LastRunSettingsKey] = stamp;
+                        File.WriteAllText(Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "monitor-last-run.txt"), stamp);
+                    }
+                });
+            await coordinator.DispatchAsync(notice, AccessoryChangeSources.DesktopMonitor).ConfigureAwait(false);
         }
 
         private static async Task DispatchTreasureTagAlertAsync(TreasureTagAlertNotice notice)

@@ -1,3 +1,5 @@
+using NokiaGadgets.Domain;
+
 namespace NokiaGadgets.Core;
 
 public sealed class BatteryBadge
@@ -23,6 +25,26 @@ public sealed class BatteryBadge
         }
 
         return new BatteryBadge(true, batteryPercent.Value + "%", GlyphFor(batteryPercent.Value, isCharging));
+    }
+
+    public static BatteryBadge ForDevice(ConnectedDevice device)
+    {
+        return ForDevice(device, NokiaAccessoryCatalog.Resolve(device));
+    }
+
+    public static BatteryBadge ForDevice(ConnectedDevice device, AccessoryProfile profile)
+    {
+        if (!device.IsConnected || !AccessoryGattBatteryPolicy.UsesGenericBattery(device.BluetoothAddress, profile))
+        {
+            return For(device.IsConnected, device.BatteryPercent, device.IsCharging);
+        }
+
+        if (device.BatteryPercent is >= 0 and <= 100)
+        {
+            return For(true, device.BatteryPercent, device.IsCharging);
+        }
+
+        return new BatteryBadge(true, GenericGattBattery.UnavailableText, "\uE996");
     }
 
     public static string GlyphFor(int batteryPercent, bool isCharging = false)

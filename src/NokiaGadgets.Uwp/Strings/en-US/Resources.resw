@@ -757,6 +757,12 @@
   <data name="Listing_RemoveBody" xml:space="preserve">
     <value>Remove {0} from this list? Windows pairing stays.</value>
   </data>
+  <data name="Listing_RemoveBluetoothBody" xml:space="preserve">
+    <value>Remove {0} from this list? The Bluetooth connection will be closed. Windows pairing stays.</value>
+  </data>
+  <data name="Listing_RemoveDisconnectFailed" xml:space="preserve">
+    <value>The device was removed from the list, but the Bluetooth connection could not be closed: {0}</value>
+  </data>
   <data name="Listing_RemoveDevice" xml:space="preserve">
     <value>Remove device</value>
   </data>
@@ -1131,5 +1137,35 @@
   </data>
   <data name="Device_InclusionDisabledHelp" xml:space="preserve">
     <value>Turn on tag alerts for notifications to choose which apps sound the Treasure Tag.</value>
+  </data>
+  <data name="Shell_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_Title" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_LoggingTitle" xml:space="preserve">
+    <value>Logs</value>
+  </data>
+  <data name="Debug_LoggingDescription" xml:space="preserve">
+    <value>Scan, OEM merge, shared GATT and RFCOMM trace. Save the file to send it.</value>
+  </data>
+  <data name="Debug_SaveLog" xml:space="preserve">
+    <value>Save log</value>
+  </data>
+  <data name="Debug_ClearLog" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Debug_Empty" xml:space="preserve">
+    <value>Waiting for logs...</value>
+  </data>
+  <data name="Debug_Saved" xml:space="preserve">
+    <value>Log saved to {0}</value>
+  </data>
+  <data name="Debug_SaveFailed" xml:space="preserve">
+    <value>Could not save the log: {0}</value>
+  </data>
+  <data name="DeletedDevice_SetupNotification" xml:space="preserve">
+    <value>Tap to set up this accessory again.</value>
   </data>
 </root>

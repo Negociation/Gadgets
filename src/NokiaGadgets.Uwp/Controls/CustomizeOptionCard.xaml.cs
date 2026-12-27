@@ -63,9 +63,36 @@ namespace NokiaGadgets.Uwp.Controls
         public CustomizeOptionCard()
         {
             InitializeComponent();
-            ValueToggle.OnContent = UiCopy.Get(UiStringKeys.SettingsOn);
-            ValueToggle.OffContent = UiCopy.Get(UiStringKeys.SettingsOff);
+            Loaded += OnLoaded;
             ApplyButton.Content = UiCopy.Get(UiStringKeys.DeviceApply);
+            ApplyCompactLayout();
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            ApplyCompactLayout();
+        }
+
+        private void OnSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            ApplyCompactLayout();
+        }
+
+        private void ApplyCompactLayout()
+        {
+            var windowWidth = CompactOptionChrome.ResolveWindowWidth(this);
+            CompactOptionChrome.ApplyToggleLabels(
+                ValueToggle,
+                SettingsLayout.HidesToggleLabels(windowWidth),
+                UiCopy.Get(UiStringKeys.SettingsOn),
+                UiCopy.Get(UiStringKeys.SettingsOff));
+            var stretchButtons = SettingsLayout.StacksControlBelowCopy(windowWidth);
+            ApplyButton.HorizontalAlignment = stretchButtons
+                ? HorizontalAlignment.Stretch
+                : HorizontalAlignment.Left;
+            ActionButton.HorizontalAlignment = stretchButtons
+                ? HorizontalAlignment.Stretch
+                : HorizontalAlignment.Left;
         }
 
         public string OptionId

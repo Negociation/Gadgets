@@ -16,4 +16,11 @@ public sealed class BluetoothDisconnectPlan
     {
         return new BluetoothDisconnectPlan(bleConnected, classicConnected);
     }
+
+    public static BluetoothDisconnectPlan For(bool bleConnected, bool classicConnected, bool deviceHubConnected)
+    {
+        // Device Hub can report a connection that WinRT does not expose on Windows 10 Mobile.
+        var useOemFallback = deviceHubConnected && !bleConnected && !classicConnected;
+        return new BluetoothDisconnectPlan(bleConnected, classicConnected || useOemFallback);
+    }
 }

@@ -45,9 +45,9 @@ namespace NokiaGadgets.Uwp.Services
 
         private async Task EnsureFakeDt910Async()
         {
-            var existing = await _catalog.FindAsync(NokiaNfcUriParser.DeviceIdFor(NokiaNfcUriParser.FakeDt910Serial))
-                .ConfigureAwait(true);
-            if (existing != null)
+            var address = NokiaNfcUriParser.DeviceIdFor(NokiaNfcUriParser.FakeDt910Serial);
+            var existing = await _catalog.FindAsync(address).ConfigureAwait(true);
+            if (existing != null || await _catalog.IsHiddenAsync(address).ConfigureAwait(true))
             {
                 return;
             }

@@ -757,6 +757,12 @@
   <data name="Listing_RemoveBody" xml:space="preserve">
     <value>¿Quitar {0} de esta lista? El emparejamiento de Windows se mantiene.</value>
   </data>
+  <data name="Listing_RemoveBluetoothBody" xml:space="preserve">
+    <value>¿Quitar {0} de esta lista? Se cerrará la conexión Bluetooth. El emparejamiento de Windows se mantiene.</value>
+  </data>
+  <data name="Listing_RemoveDisconnectFailed" xml:space="preserve">
+    <value>El dispositivo se quitó de la lista, pero no se pudo cerrar la conexión Bluetooth: {0}</value>
+  </data>
   <data name="Listing_RemoveDevice" xml:space="preserve">
     <value>Quitar dispositivo</value>
   </data>
@@ -1131,5 +1137,35 @@
   </data>
   <data name="Device_InclusionDisabledHelp" xml:space="preserve">
     <value>Active la alerta de la etiqueta para notificaciones para elegir qué aplicaciones hacen sonar el Treasure Tag.</value>
+  </data>
+  <data name="Shell_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_Title" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_LoggingTitle" xml:space="preserve">
+    <value>Registros</value>
+  </data>
+  <data name="Debug_LoggingDescription" xml:space="preserve">
+    <value>Rastro del escaneo, fusion OEM, GATT compartido y RFCOMM. Guarde el archivo para enviarlo.</value>
+  </data>
+  <data name="Debug_SaveLog" xml:space="preserve">
+    <value>Guardar registro</value>
+  </data>
+  <data name="Debug_ClearLog" xml:space="preserve">
+    <value>Borrar</value>
+  </data>
+  <data name="Debug_Empty" xml:space="preserve">
+    <value>Esperando registros...</value>
+  </data>
+  <data name="Debug_Saved" xml:space="preserve">
+    <value>Registro guardado en {0}</value>
+  </data>
+  <data name="Debug_SaveFailed" xml:space="preserve">
+    <value>No se pudo guardar el registro: {0}</value>
+  </data>
+  <data name="DeletedDevice_SetupNotification" xml:space="preserve">
+    <value>Toca para configurar este accesorio de nuevo.</value>
   </data>
 </root>

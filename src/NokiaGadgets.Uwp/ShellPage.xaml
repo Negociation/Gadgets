@@ -26,8 +26,8 @@
 
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="TitleBarLeftColumn" Width="Auto" />
+                    <ColumnDefinition x:Name="TitleBarMiddleColumn" Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
@@ -35,6 +35,24 @@
                     Grid.Column="0"
                     Orientation="Horizontal"
                     VerticalAlignment="Center">
+                    <Button
+                        x:Name="MenuButton"
+                        Width="40"
+                        Height="32"
+                        Padding="0"
+                        Margin="0,0,4,0"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Visibility="Collapsed"
+                        Click="MenuButton_Click">
+                        <TextBlock
+                            Text="&#xE700;"
+                            FontFamily="{StaticResource IconFont}"
+                            FontSize="16"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center" />
+                    </Button>
+
                     <Button
                         x:Name="BackButton"
                         Width="40"
@@ -70,6 +88,7 @@
                         FontWeight="SemiBold"
                         VerticalAlignment="Center"
                         Margin="0,0,12,0"
+                        TextTrimming="CharacterEllipsis"
                         IsHitTestVisible="False" />
                 </StackPanel>
 
@@ -86,6 +105,27 @@
                         PlaceholderText="{x:Bind ViewModel.SearchPlaceholder, Mode=OneWay}"
                         QueryChanged="GadgetSearch_QueryChanged" />
                 </Grid>
+
+                <Button
+                    x:Name="TitleBarSearchButton"
+                    Grid.Column="2"
+                    Width="40"
+                    Height="32"
+                    Padding="0"
+                    Margin="0,0,8,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Visibility="Collapsed"
+                    Click="TitleBarSearchButton_Click">
+                    <TextBlock
+                        Text="&#xE721;"
+                        FontFamily="{StaticResource IconFont}"
+                        FontSize="16"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center" />
+                </Button>
             </Grid>
         </Grid>
 
@@ -101,13 +141,23 @@
                             <Setter Target="NavView.IsPaneOpen" Value="True" />
                         </VisualState.Setters>
                     </VisualState>
-                    <VisualState x:Name="NarrowPane">
+                    <VisualState x:Name="CompactPane">
                         <VisualState.StateTriggers>
-                            <AdaptiveTrigger MinWindowWidth="0" />
+                            <AdaptiveTrigger MinWindowWidth="500" />
                         </VisualState.StateTriggers>
                         <VisualState.Setters>
                             <Setter Target="NavView.PaneDisplayMode" Value="LeftCompact" />
                             <Setter Target="NavView.IsPaneOpen" Value="False" />
+                        </VisualState.Setters>
+                    </VisualState>
+                    <VisualState x:Name="MinimalPane">
+                        <VisualState.StateTriggers>
+                            <AdaptiveTrigger MinWindowWidth="0" />
+                        </VisualState.StateTriggers>
+                        <VisualState.Setters>
+                            <Setter Target="NavView.PaneDisplayMode" Value="LeftMinimal" />
+                            <Setter Target="NavView.IsPaneOpen" Value="False" />
+                            <Setter Target="NavView.IsPaneToggleButtonVisible" Value="False" />
                         </VisualState.Setters>
                     </VisualState>
                 </VisualStateGroup>
@@ -120,12 +170,26 @@
                 IsPaneToggleButtonVisible="True"
                 IsBackButtonVisible="Collapsed"
                 IsSettingsVisible="False"
+                IsTitleBarAutoPaddingEnabled="False"
                 OpenPaneLength="280"
                 Background="Transparent"
                 PaneOpened="NavView_PaneOpened"
                 PaneClosed="NavView_PaneClosed"
-                ItemInvoked="NavView_ItemInvoked"
                 SelectionChanged="NavView_SelectionChanged">
+                <muxc:NavigationView.Resources>
+                    <Thickness x:Key="NavigationViewContentMargin">0,0,0,0</Thickness>
+                    <Thickness x:Key="NavigationViewMinimalContentMargin">0,0,0,0</Thickness>
+                    <Thickness x:Key="NavigationViewContentPresenterMargin">0,0,0,0</Thickness>
+                    <Thickness x:Key="NavigationViewHeaderMargin">0,0,0,0</Thickness>
+                    <Thickness x:Key="NavigationViewMinimalHeaderMargin">0,0,0,0</Thickness>
+                </muxc:NavigationView.Resources>
+                <muxc:NavigationView.AutoSuggestBox>
+                    <AutoSuggestBox
+                        x:Name="PaneQuerySearch"
+                        QueryIcon="Find"
+                        PlaceholderText="{x:Bind ViewModel.SearchPlaceholder, Mode=OneWay}"
+                        TextChanged="PaneQuerySearch_TextChanged" />
+                </muxc:NavigationView.AutoSuggestBox>
                 <muxc:NavigationView.PaneCustomContent>
                     <Grid
                         x:Name="PaneSearchHost"
@@ -144,6 +208,7 @@
                 </muxc:NavigationView.MenuItems>
                 <muxc:NavigationView.FooterMenuItems>
                     <muxc:NavigationViewItem x:Name="SettingsNavItem" Content="Configurações" Tag="settings" Icon="Setting" />
+                    <muxc:NavigationViewItem x:Name="DebugNavItem" Content="Debug" Tag="debug" Icon="Repair" />
                 </muxc:NavigationView.FooterMenuItems>
                 <Frame x:Name="ContentFrame" Background="Transparent" />
             </muxc:NavigationView>

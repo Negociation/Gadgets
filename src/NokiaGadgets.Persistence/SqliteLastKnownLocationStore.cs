@@ -29,13 +29,21 @@ public sealed class SqliteLastKnownLocationStore : ILastKnownLocationStore
         }
 
         await EnsureInitializedAsync().ConfigureAwait(false);
-        await Connection().InsertOrReplaceAsync(new LastKnownLocationRow
+        await Connection().RunInTransactionAsync(db =>
         {
-            BluetoothAddress = location.BluetoothAddress,
-            Latitude = location.Latitude,
-            Longitude = location.Longitude,
-            PlaceName = location.PlaceName,
-            RecordedAtUtc = location.RecordedAtUtc
+            if (DeletedDeviceGuard.IsDeleted(db, location.BluetoothAddress))
+            {
+                return;
+            }
+
+            db.InsertOrReplace(new LastKnownLocationRow
+            {
+                BluetoothAddress = location.BluetoothAddress,
+                Latitude = location.Latitude,
+                Longitude = location.Longitude,
+                PlaceName = location.PlaceName,
+                RecordedAtUtc = location.RecordedAtUtc
+            });
         }).ConfigureAwait(false);
     }
 

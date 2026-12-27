@@ -235,8 +235,24 @@ namespace NokiaGadgets.Uwp.Views
             ApplyCompactBarChrome();
             ApplySectionScrollPadding();
             ApplyOverviewScroll();
+            ApplyCompactOptionButtons();
             ExpandOptionList();
             QueueOptionListExpand();
+        }
+
+        private void ApplyCompactOptionButtons()
+        {
+            var windowWidth = Window.Current == null ? ActualWidth : Window.Current.Bounds.Width;
+            var stackControl = SettingsLayout.StacksControlBelowCopy(windowWidth);
+            CompactOptionChrome.StackControlBelowCopy(FindPlaySoundDescription, FindPlaySoundButton, stackControl);
+            if (!stackControl)
+            {
+                FindPlaySoundButton.Margin = new Thickness(12, 0, 0, 0);
+            }
+
+            QuietZoneAddButton.HorizontalAlignment = stackControl
+                ? HorizontalAlignment.Stretch
+                : HorizontalAlignment.Left;
         }
 
         private void ApplyHeroIconSize()

@@ -6,6 +6,7 @@ using NokiaGadgets.Core;
 using NokiaGadgets.Domain;
 using NokiaGadgets.Persistence;
 using NokiaGadgets.Uwp.Runtime.Services;
+using NokiaGadgets.Uwp.Helpers;
 using NokiaGadgets.Uwp.Services;
 using NokiaGadgets.Uwp.ViewModels;
 using NokiaGadgets.Uwp.Views;
@@ -16,6 +17,7 @@ using Windows.ApplicationModel.Background;
 using Windows.ApplicationModel.Core;
 using Windows.UI.Notifications;
 using Windows.Foundation;
+using Windows.Foundation.Metadata;
 using Windows.UI;
 using Windows.UI.ViewManagement;
 using Windows.UI.Xaml;
@@ -37,6 +39,99 @@ namespace NokiaGadgets.Uwp
             Resuming += OnResuming;
             EnteredBackground += OnEnteredBackground;
             LeavingBackground += OnLeavingBackground;
+        }
+
+        private static readonly string[] DisabledBackgroundKeys =
+        {
+            "ButtonBackgroundDisabled",
+            "AccentButtonBackgroundDisabled",
+            "ToggleButtonBackgroundDisabled",
+            "ComboBoxBackgroundDisabled",
+            "TextControlBackgroundDisabled",
+            "TextBoxBackgroundDisabled"
+        };
+
+        private static void ApplyMobileSurfaces()
+        {
+            var resources = Current.Resources;
+            SetSurface(resources, "SettingsSurfaceBrush", SurfacePalette.MobileDetailGray);
+            SetSurface(resources, "DisconnectedTileBrush", SurfacePalette.MobileDisabledGray);
+            SetSurface(resources, "AddDeviceTileBrush", SurfacePalette.MobileAddDeviceGray);
+            foreach (var key in DisabledBackgroundKeys)
+            {
+                SetSurface(resources, key, SurfacePalette.MobileDisabledGray);
+            }
+
+            foreach (var theme in new[] { "Default", "Dark" })
+            {
+                ResourceDictionary dictionary;
+                if (resources.ThemeDictionaries.ContainsKey(theme)
+                    && resources.ThemeDictionaries[theme] is ResourceDictionary existing)
+                {
+                    dictionary = existing;
+                }
+                else
+                {
+                    dictionary = new ResourceDictionary();
+                    resources.ThemeDictionaries[theme] = dictionary;
+                }
+
+                foreach (var key in DisabledBackgroundKeys)
+                {
+                    SetSurface(dictionary, key, SurfacePalette.MobileDisabledGray);
+                }
+            }
+        }
+
+        private static void SetSurface(ResourceDictionary resources, string key, byte gray)
+        {
+            var color = Color.FromArgb(255, gray, gray, gray);
+            if (resources.ContainsKey(key) && resources[key] is SolidColorBrush brush)
+            {
+                brush.Color = color;
+                return;
+            }
+
+            resources[key] = new SolidColorBrush(color);
+        }
+
+        private static void ApplyHostBackdropSurface()
+        {
+            if (!DevicePlatform.IsDesktop)
+            {
+                ApplyMobileSurfaces();
+            }
+
+            if (!ApiInformation.IsTypePresent("Windows.UI.Xaml.Media.AcrylicBrush"))
+            {
+                return;
+            }
+
+            try
+            {
+                Current.Resources["AppAcrylicBrush"] = CreateHostBackdropAcrylicBrush();
+            }
+            catch (Exception exception)
+            {
+                RuntimeExceptionLog.Write("App.ApplyHostBackdropSurface", exception);
+            }
+        }
+
+        private static AcrylicBrush CreateHostBackdropAcrylicBrush()
+        {
+            var tint = Color.FromArgb(255, 51, 51, 51);
+            if (Current.Resources.TryGetValue("SystemAltHighColor", out var themeTint) && themeTint is Color themeColor)
+            {
+                tint = themeColor;
+            }
+
+            return new AcrylicBrush
+            {
+                BackgroundSource = AcrylicBackgroundSource.HostBackdrop,
+                TintColor = tint,
+                TintOpacity = 0.8,
+                FallbackColor = tint
+            };
         }
 
         private static void OnUnhandledException(object sender, Windows.UI.Xaml.UnhandledExceptionEventArgs e)
@@ -96,6 +191,7 @@ namespace NokiaGadgets.Uwp
 
         private static async Task StartMonitorAndSyncListenOwnerAsync()
         {
+            ForegroundAccessoryEvents.Start();
             await AccessoryMonitorHost.EnsureStartedAsync(requestStartup: true).ConfigureAwait(true);
             await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(true);
             SyncTreasureTagListenOwner();
@@ -162,6 +258,7 @@ namespace NokiaGadgets.Uwp
                     PendingLaunchArguments = WizardLaunchUri.PendingLaunch(wizardId);
                     EnsureRoot(rootFrame, PendingLaunchArguments);
                     _ = nfc.InitializeAsync();
+                    ForegroundAccessoryEvents.Start();
                     _ = AccessoryMonitorHost.EnsureStartedAsync(requestStartup: true);
                     return;
                 }
@@ -233,8 +330,10 @@ namespace NokiaGadgets.Uwp
 
         internal static void EnsureRoot(Frame rootFrame, string arguments)
         {
+            ApplyHostBackdropSurface();
             var navigator = Services.GetRequiredService<INavigator>();
             navigator.AttachRootFrame(rootFrame);
+            RegisterHardwareBack();
 
             if (ShellLaunchNavigation.OpensPreWizard(arguments)
                 || ShellLaunchNavigation.OpensPreWizard(PendingLaunchArguments))
@@ -260,13 +359,61 @@ namespace NokiaGadgets.Uwp
                 navigator.NavigateAndClear(NavigationDestination.AppShell, arguments);
             }
 
-            ApplicationView.GetForCurrentView().SetPreferredMinSize(new Size(ShellLayout.MinWindowWidth, ShellLayout.MinWindowHeight));
+            if (DevicePlatform.IsDesktop)
+            {
+                ApplicationView.GetForCurrentView().SetPreferredMinSize(new Size(ShellLayout.MinWindowWidth, ShellLayout.MinWindowHeight));
+            }
+            else
+            {
+                RootShellChrome.HideMobileStatusBar();
+            }
+
             if (!(rootFrame.Content is PreWizardPage) && !(rootFrame.Content is DeviceWizardPage))
             {
                 ExtendAcrylicTitleBar();
             }
 
             Window.Current.Activate();
+        }
+
+        private static Windows.UI.Core.SystemNavigationManager _systemNavigation;
+
+        private static void RegisterHardwareBack()
+        {
+            var navigation = Windows.UI.Core.SystemNavigationManager.GetForCurrentView();
+            if (ReferenceEquals(_systemNavigation, navigation))
+            {
+                return;
+            }
+
+            if (_systemNavigation != null)
+            {
+                _systemNavigation.BackRequested -= OnSystemBackRequested;
+            }
+
+            _systemNavigation = navigation;
+            _systemNavigation.BackRequested += OnSystemBackRequested;
+        }
+
+        private static void OnSystemBackRequested(object sender, Windows.UI.Core.BackRequestedEventArgs e)
+        {
+            if (e.Handled || Services == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (Services.GetRequiredService<INavigator>() is IBackNavigator navigator)
+                {
+                    e.Handled = navigator.TryGoBack();
+                }
+            }
+            catch (Exception exception)
+            {
+                RuntimeExceptionLog.Write("App.OnSystemBackRequested", exception);
+                e.Handled = true;
+            }
         }
 
         private static void ExtendAcrylicTitleBar()
@@ -286,8 +433,7 @@ namespace NokiaGadgets.Uwp
             services.AddSingleton<IAppDataPaths, WinRtAppDataPaths>();
             services.AddSingleton<IGattAccessoryClient, WinRtGattAccessoryClient>();
             services.AddSingleton<ISurfaceHidClient, WinRtSurfaceHidClient>();
-            services.AddSingleton<IBluetoothScanner, WinRtBluetoothScanner>();
-            services.AddSingleton<IBluetoothConnectionController, WinRtBluetoothConnectionController>();
+            MonitoringCompositionRoot.Register(services, WinRtMonitoringComposition.Foreground);
             services.AddSingleton<IUnpairedAccessoryScanner, WinRtUnpairedAccessoryScanner>();
             services.AddSingleton<IBluetoothPairingService, WinRtBluetoothPairingService>();
             services.AddSingleton<ILiveTilesService, LiveTilesService>();
@@ -316,7 +462,7 @@ namespace NokiaGadgets.Uwp
             services.AddSingleton<IDeviceStore>(provider =>
             {
                 var paths = provider.GetRequiredService<IAppDataPaths>();
-                return new SqliteDeviceStore(Path.Combine(paths.LocalFolderPath, "nokia-gadgets.db"));
+                return WinRtDeviceStoreFactory.Create(paths.LocalFolderPath);
             });
             services.AddSingleton<INotificationExclusionHistoryStore>(provider =>
             {
@@ -345,12 +491,14 @@ namespace NokiaGadgets.Uwp
                 new ChargerBlinkWriter(provider.GetRequiredService<IGattAccessoryClient>()));
             services.AddSingleton<NokiaGadgets.Uwp.ViewModels.ShellViewModel>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.SettingsViewModel>();
+            services.AddTransient<NokiaGadgets.Uwp.ViewModels.DebugViewModel>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.DevicesViewModel>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.DeviceDetailViewModelFactory>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.PreWizardViewModel>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.WizardPageViewModel>();
             services.AddTransient<NokiaGadgets.Uwp.ViewModels.AddDeviceViewModel>();
             Services = services.BuildServiceProvider();
+            RuntimeDiagnosticLog.Write("app", "start version=" + AppPackageVersion.Display);
             WinRtBluetoothRadioMonitor.Shared.Start();
             Services.GetRequiredService<ILiveTilesService>().Initialize();
             Services.GetRequiredService<INotificationService>().Initialize();
@@ -370,6 +518,7 @@ namespace NokiaGadgets.Uwp
             var deferral = e.SuspendingOperation.GetDeferral();
             try
             {
+                ForegroundAccessoryEvents.Stop();
                 CaptureNavigationState();
             }
             catch (Exception exception)
@@ -392,6 +541,7 @@ namespace NokiaGadgets.Uwp
 
         private void OnEnteredBackground(object sender, EnteredBackgroundEventArgs e)
         {
+            ForegroundAccessoryEvents.Stop();
             CaptureNavigationState();
             SyncTreasureTagListenOwner();
         }

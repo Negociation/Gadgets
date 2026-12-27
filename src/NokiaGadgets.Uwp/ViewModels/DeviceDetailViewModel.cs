@@ -427,6 +427,34 @@ namespace NokiaGadgets.Uwp.ViewModels
             await LoadCustomizeAsync(DisplayNameOrHardware());
         }
 
+        protected async Task SaveAccessoryBatteryAsync(int? percent, bool isCharging)
+        {
+            if (!percent.HasValue || string.IsNullOrWhiteSpace(_address))
+            {
+                return;
+            }
+
+            try
+            {
+                var battery = new SharedGattBatterySnapshot(percent, isCharging);
+                ConnectedDevice updated;
+                using (await WinRtAccessorySnapshotStore.SharedLock.AcquireAsync())
+                {
+                    updated = await _catalog.ApplyBatteryAsync(_address, battery);
+                }
+
+                if (updated != null)
+                {
+                    WinRtMonitoringComposition.SharedBatteryCache.Store(_address, battery);
+                    AccessoryLiveConnectionHub.Publish(updated);
+                }
+            }
+            catch (Exception exception)
+            {
+                RuntimeDiagnosticLog.Write("battery", exception);
+            }
+        }
+
         public async Task ApplyLiveChangeAsync(ConnectedDevice change)
         {
             if (change == null
@@ -475,7 +503,7 @@ namespace NokiaGadgets.Uwp.ViewModels
             var stored = await _catalog.LoadStoredDevicesAsync();
             var pinned = await _catalog.LoadPinnedAddressesAsync();
             await _liveTiles.RefreshAsync(stored, pinned);
-            await _notifications.ObserveAsync(stored);
+            await _notifications.ObserveAsync(stored, AccessoryChangeSources.Details);
 
             var device = await _catalog.FindAsync(_address);
             if (device != null && Page != null)

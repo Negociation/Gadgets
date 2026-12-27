@@ -14,6 +14,10 @@
             <VisualState x:Name="TileListing" />
             <VisualState x:Name="ListListing" />
         </VisualStateGroup>
+        <VisualStateGroup x:Name="ViewportStates">
+            <VisualState x:Name="TallListingViewport" />
+            <VisualState x:Name="ShortListingViewport" />
+        </VisualStateGroup>
     </VisualStateManager.VisualStateGroups>
 
     <Page.Resources>
@@ -64,7 +68,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="TileItemContainerStyle" TargetType="GridViewItem" BasedOn="{StaticResource GridViewItemRevealStyle}">
+        <Style x:Key="TileItemContainerStyle" TargetType="GridViewItem">
             <Setter Property="Padding" Value="0" />
             <Setter Property="Margin" Value="0" />
             <Setter Property="MinWidth" Value="0" />
@@ -336,7 +340,13 @@
         </DataTemplate>
     </Page.Resources>
 
-    <Grid>
+    <ScrollViewer
+        x:Name="ListingPageScroll"
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Disabled"
+        HorizontalScrollMode="Disabled"
+        VerticalScrollMode="Disabled">
+    <Grid x:Name="ListingPageRoot">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -437,7 +447,17 @@
                 <TextBlock
                     Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
                     Opacity="0.7"
-                    VerticalAlignment="Center" />
+                    VerticalAlignment="Center"
+                    Margin="0,0,140,0" />
+                <ProgressRing
+                    x:Name="ListingRefreshRing"
+                    Width="24"
+                    Height="24"
+                    IsActive="{x:Bind ViewModel.IsRefreshing, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.IsRefreshing, Mode=OneWay, Converter={StaticResource BooleanToVisibilityConverter}}"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Margin="0,0,108,0" />
                 <Button
                     Content="{x:Bind ViewModel.RefreshTitle, Mode=OneWay}"
                     HorizontalAlignment="Right"
@@ -482,4 +502,5 @@
             </ListView>
         </Grid>
     </Grid>
+    </ScrollViewer>
 </Page>

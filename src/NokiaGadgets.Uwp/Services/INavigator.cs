@@ -36,4 +36,9 @@ namespace NokiaGadgets.Uwp.Services
 
         bool CanGoBackInShell { get; }
     }
+
+    public interface IBackNavigator
+    {
+        bool TryGoBack();
+    }
 }

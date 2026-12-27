@@ -9,6 +9,7 @@ namespace NokiaGadgets.Uwp.Services
 
         public string Read(string bluetoothAddress, string optionId, string fallback)
         {
+            WinRtDeviceStoreFactory.ClearPendingSettings();
             var key = DeviceNotificationSettingsKey.For(bluetoothAddress, optionId);
             string stored;
             if (IsNotificationOption(optionId) && WinRtLocalFolderNotificationSettings.TryRead(key, out stored))
@@ -26,6 +27,7 @@ namespace NokiaGadgets.Uwp.Services
 
         public void Save(string bluetoothAddress, string optionId, string value)
         {
+            WinRtDeviceStoreFactory.ClearPendingSettings();
             var key = DeviceNotificationSettingsKey.For(bluetoothAddress, optionId);
             var stored = DeviceChoiceIds.Migrate(value);
             Settings.Set(key, stored);

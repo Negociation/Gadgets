@@ -34,6 +34,7 @@ namespace NokiaGadgets.Uwp.ViewModels
             new Dictionary<string, LastKnownLocation>(StringComparer.OrdinalIgnoreCase);
         private DateTime _rotationStartedAtUtc = DateTime.UtcNow;
         private bool _hasLoadedDevices;
+        private bool _isRefreshing;
         private bool _usesList;
         private double _listWidth;
         private string _searchQuery = string.Empty;
@@ -111,6 +112,12 @@ namespace NokiaGadgets.Uwp.ViewModels
             private set => Set(ref _statusText, value);
         }
 
+        public bool IsRefreshing
+        {
+            get => _isRefreshing;
+            private set => Set(ref _isRefreshing, value);
+        }
+
         public void ApplyListing(bool usesList, double listWidth)
         {
             if (usesList != _usesList || (usesList && Math.Abs(listWidth - _listWidth) > 0.5))
@@ -132,8 +139,34 @@ namespace NokiaGadgets.Uwp.ViewModels
             RebuildTiles();
         }
 
-        public async Task RefreshAsync()
+        public Task RefreshAsync()
         {
+            if (_activeRefresh != null && !_activeRefresh.IsCompleted)
+            {
+                _refreshPending = true;
+                return _activeRefresh;
+            }
+
+            _activeRefresh = RefreshLoopAsync();
+            return _activeRefresh;
+        }
+
+        private async Task RefreshLoopAsync()
+        {
+            do
+            {
+                _refreshPending = false;
+                await RefreshOnceAsync();
+            }
+            while (_refreshPending);
+        }
+
+        private Task _activeRefresh;
+        private bool _refreshPending;
+
+        private async Task RefreshOnceAsync()
+        {
+            IsRefreshing = true;
             await WinRtBluetoothRadioMonitor.Shared.RefreshNowAsync();
             OnPropertyChanged(nameof(IsBluetoothOff));
             var paintedFromCache = false;
@@ -180,6 +213,10 @@ namespace NokiaGadgets.Uwp.ViewModels
 
                 StatusText = UiCopy.Format(UiStringKeys.ListingBluetoothFailed, exception.Message);
             }
+            finally
+            {
+                IsRefreshing = false;
+            }
         }
 
         private void ApplyListingTiles(IReadOnlyList<DeviceTile> tiles)
@@ -223,6 +260,11 @@ namespace NokiaGadgets.Uwp.ViewModels
 
             if (tile.IsAddDevice)
             {
+                if (AddDeviceLaunch.OpensWindowsBluetoothSettings(DevicePlatform.IsDesktop))
+                {
+                    return WindowsBluetoothSettingsLauncher.OpenAsync();
+                }
+
                 _navigator.NavigateInShell(NavigationDestination.AddDevice);
                 return Task.CompletedTask;
             }
@@ -303,15 +345,118 @@ namespace NokiaGadgets.Uwp.ViewModels
             _navigator.NavigateAndClear(NavigationDestination.Wizard, tile.BluetoothAddress);
         }
 
+        private readonly HashSet<string> _removingAddresses =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         public async Task RemoveAsync(DeviceTileViewModel tile)
         {
-            await _catalog.HideAsync(tile.BluetoothAddress);
-            await RefreshAsync();
+            if (tile == null || !_removingAddresses.Add(tile.BluetoothAddress))
+            {
+                return;
+            }
+
+            try
+            {
+                var wasPinned = await _catalog.IsPinnedAsync(tile.BluetoothAddress);
+                var disconnectError = await DeviceRemoval.RemoveAsync(
+                    _catalog,
+                    tile.BluetoothAddress,
+                    _connections.DisconnectRemovedDeviceAsync);
+                _knownAddresses.Remove(tile.BluetoothAddress);
+                ApplyListingTiles(await _catalog.LoadListingAsync());
+                if (wasPinned)
+                {
+                    try
+                    {
+                        await _liveTiles.UnpinAsync(tile.BluetoothAddress);
+                    }
+                    catch (Exception exception)
+                    {
+                        RuntimeExceptionLog.Write("DevicesViewModel.Remove.Unpin", exception);
+                    }
+                }
+
+                await RefreshAsync();
+                if (disconnectError != null)
+                {
+                    RuntimeExceptionLog.Write("DevicesViewModel.Remove.Disconnect", disconnectError);
+                    var message = UiCopy.Format(UiStringKeys.ListingRemoveDisconnectFailed, disconnectError.Message);
+                    StatusText = message;
+                    await _dialogs.ShowMessageAsync(
+                        UiCopy.Get(UiStringKeys.ListingRemoveTitle),
+                        message,
+                        UiCopy.Get(UiStringKeys.ListingDetailsClose));
+                }
+            }
+            finally
+            {
+                _removingAddresses.Remove(tile.BluetoothAddress);
+            }
+        }
+
+        private async Task<bool> ShowPendingSetupAsync()
+        {
+            var pending = await _catalog.LoadPendingSetupAsync();
+            if (pending.Count == 0 || !WinRtAutoWizardSettings.IsEnabled())
+            {
+                return false;
+            }
+
+            var root = Windows.UI.Xaml.Window.Current?.Content as Windows.UI.Xaml.Controls.Frame;
+            if (root?.Content is NokiaGadgets.Uwp.Views.PreWizardPage
+                || root?.Content is NokiaGadgets.Uwp.Views.DeviceWizardPage)
+            {
+                return true;
+            }
+
+            foreach (var address in pending)
+            {
+                var device = await _catalog.FindAsync(address);
+                if (device == null || !device.IsConnected)
+                {
+                    continue;
+                }
+
+                _knownAddresses.Add(address);
+                var profile = NokiaAccessoryCatalog.Resolve(device);
+                if (!AutoWizardPolicy.ShouldLaunch(
+                        true,
+                        device.IsConnected,
+                        await _catalog.IsOobeCompletedAsync(address),
+                        await _catalog.IsHiddenAsync(address),
+                        device.Name,
+                        device.AudioLink == AudioLink.Bluetooth
+                            || profile.Kind == AccessoryKind.GenericAudioBluetooth))
+                {
+                    await _catalog.MarkSetupShownAsync(address);
+                    continue;
+                }
+
+                _navigator.NavigateAndClear(NavigationDestination.PreWizard, address);
+                return true;
+            }
+
+            return false;
         }
 
         private async Task ShowWizardForNewDevicesAsync()
         {
+            var openedPending = await ShowPendingSetupAsync();
             var connected = _gridItems.Where(item => !item.IsAddDevice && item.IsConnected).ToList();
+            if (openedPending)
+            {
+                if (!_hasLoadedDevices)
+                {
+                    foreach (var item in connected)
+                    {
+                        _knownAddresses.Add(item.BluetoothAddress);
+                    }
+                }
+
+                _hasLoadedDevices = true;
+                return;
+            }
+
             if (!_hasLoadedDevices)
             {
                 foreach (var item in connected)
@@ -481,6 +626,14 @@ namespace NokiaGadgets.Uwp.ViewModels
             ApplyListingTiles(tiles);
             await HydrateListingChromeAsync();
             StatusText = FormatConnectedStatus(tiles);
+            try
+            {
+                await ShowPendingSetupAsync();
+            }
+            catch (Exception exception)
+            {
+                RuntimeExceptionLog.Write("DevicesViewModel.PendingSetup", exception);
+            }
         }
     }
 }

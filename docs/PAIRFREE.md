@@ -1,43 +1,43 @@
 # PairFree
 
-Fonte: [PairFree](https://github.com/Omega-Destroyer/PairFree) (GPL-3.0). Este aplicativo **não copia** o código GPL. Só usa fatos públicos de nomes Bluetooth e o que já é padrão GATT.
+Source: [PairFree](https://github.com/Omega-Destroyer/PairFree) (GPL-3.0). This application uses only public Bluetooth name facts and standard GATT behavior from that source.
 
-## Implementado agora
+## Implemented
 
-O catálogo `PairFreeDeviceCatalog` reconhece os modelos das tabelas oficiais do PairFree (cerca de 1.330 nomes Bluetooth). O nome mais longo contido no nome do aparelho vence. Nomes curtos demais só valem com a marca no nome ou se o nome Bluetooth for exatamente o modelo.
+The `PairFreeDeviceCatalog` catalog recognizes the models in the official PairFree tables (about 1,330 Bluetooth names). The longest name contained in the device name wins. Very short names match only when the brand is present or the Bluetooth name is exactly the model.
 
-Cada modelo recebe a chave de ícone da marca. Enquanto o PNG da marca não existir em `Assets/Devices`, o tile cai no ícone genérico (`generic-bluetooth`). JBL continua com o wordmark `jbl`. PlayUp e PowerUp mantêm a arte original.
+Each model receives its brand's icon key. If the brand PNG does not exist in `Assets/Devices`, the tile falls back to the generic icon (`generic-bluetooth`). JBL uses the `jbl` wordmark. PlayUp and PowerUp keep their original artwork.
 
-Também há bateria BLE `0x180F` quando o Windows/GATT expõe, e identidade DIS `0x180A` quando existir.
+The app also reads BLE battery service `0x180F` when Windows/GATT exposes it, and device identity from DIS `0x180A` when available. On Windows 10 Mobile, the separate Hands-Free patch also provides battery levels for classic headsets; see [MOBILE-ARCHITECTURE.md](MOBILE-ARCHITECTURE.md).
 
-Marcas do catálogo: 1MORE, Apple, Beats, Baseus, Beyerdynamic, Bose, Cambridge Audio, CMF, Dell, EarFun, Fairphone, Google/Pixel, Honor, Huawei, Jabra, KZ, Moondrop, Motorola, Nothing, OnePlus, OPPO, POCO, QCY, realme, Redmi, Samsung, Sennheiser, Skullcandy, Sony, Soundcore, SOUNDPEATS, Teufel, TOZO, Xiaomi, Yandex.
+Catalog brands: 1MORE, Apple, Beats, Baseus, Beyerdynamic, Bose, Cambridge Audio, CMF, Dell, EarFun, Fairphone, Google/Pixel, Honor, Huawei, Jabra, KZ, Moondrop, Motorola, Nothing, OnePlus, OPPO, POCO, QCY, realme, Redmi, Samsung, Sennheiser, Skullcandy, Sony, Soundcore, SOUNDPEATS, Teufel, TOZO, Xiaomi, Yandex.
 
-## JBL Headphones (além dos alto-falantes)
+## JBL headphones
 
-Os fones JBL usam o mesmo serviço `excelpoint`, mas o layout de `AA 11` e os comandos são outros. Implementado:
+JBL headphones use the same `excelpoint` service as the speakers, with a different `AA 11` layout and different commands. Implemented:
 
-- Catálogo `JblHeadphoneCatalog` com os modelos da tabela PairFree (Tune, Live, Tour, Wave, Endurance, Quantum, RFL FLOW PRO, etc.)
-- Informação e bateria no layout Harman
-- Controle de ruído Harman gravado pelo JblTray: `AA 91` (NC, Ambient Aware, TalkThru, desligado)
+- `JblHeadphoneCatalog` with models from the PairFree table (Tune, Live, Tour, Wave, Endurance, Quantum, RFL FLOW PRO, etc.).
+- Information and battery in the Harman layout.
+- Harman noise control written by JblTray: `AA 91` (noise cancellation, Ambient Aware, TalkThru, off).
 
-Pendente: equalizer de 10 bandas, toque, Airoha RACE, Protocol 4 com passo de segurança, Quantum serial, Avnera.
+Pending: 10-band equalizer, touch controls, Airoha RACE, Protocol 4 with a security step, Quantum serial, Avnera.
 
-## Pendente por marca
+## Pending by brand
 
-| Marca | Transporte típico | Estado |
+| Brand | Typical transport | Status |
 |---|---|---|
-| SOUNDPEATS, QCY, TOZO, Baseus | BLE/RFCOMM próprio | só catálogo + bateria padrão |
-| Soundcore | protocolo OpenSCQ30 | pendente |
-| Galaxy Buds | SPP Samsung | pendente |
-| Sony | RFCOMM Sony | pendente |
-| Bose | RFCOMM / USB-C | pendente |
-| AirPods / Beats | canal Apple | pendente no Windows |
-| Nothing / CMF | BLE Nothing | pendente |
-| Pixel Buds | Maestro | pendente |
-| Demais marcas da tabela PairFree | varia | pendente |
+| SOUNDPEATS, QCY, TOZO, Baseus | Proprietary BLE/RFCOMM | Catalog and standard battery only |
+| Soundcore | OpenSCQ30 protocol | Pending |
+| Galaxy Buds | Samsung SPP | Pending |
+| Sony | Sony RFCOMM | Pending |
+| Bose | RFCOMM / USB-C | Pending |
+| AirPods / Beats | Apple channel | Pending on Windows |
+| Nothing / CMF | Nothing BLE | Pending |
+| Pixel Buds | Maestro | Pending |
+| Other brands in the PairFree table | Varies | Pending |
 
-## Logos pendentes
+## Pending logos
 
-Ainda não há PNG para: 1MORE, Apple, Beats, Baseus, Beyerdynamic, Bose, Cambridge Audio, CMF, Dell, EarFun, Fairphone, Google, Honor, Huawei, Jabra, KZ, Moondrop, Motorola, Nothing, OnePlus, OPPO, POCO, QCY, realme, Redmi, Samsung, Sennheiser, Skullcandy, Sony, Soundcore, SOUNDPEATS, Teufel, TOZO, Xiaomi, Yandex.
+There is no PNG yet for: 1MORE, Apple, Beats, Baseus, Beyerdynamic, Bose, Cambridge Audio, CMF, Dell, EarFun, Fairphone, Google, Honor, Huawei, Jabra, KZ, Moondrop, Motorola, Nothing, OnePlus, OPPO, POCO, QCY, realme, Redmi, Samsung, Sennheiser, Skullcandy, Sony, Soundcore, SOUNDPEATS, Teufel, TOZO, Xiaomi, Yandex.
 
-JBL, Nokia, Surface e Edifier W820BT já têm arte.
+JBL, Nokia, Surface, and Edifier W820BT already have artwork.

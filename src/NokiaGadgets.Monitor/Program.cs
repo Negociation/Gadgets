@@ -22,14 +22,14 @@ internal static class Program
                 return;
             }
 
-            var client = new AppServiceNoticeClient();
-            var watcher = new BluetoothAccessoryWatcher(client);
-            var notifications = new WindowsNotificationWatcher(client);
+            var composition = new DesktopMonitorComposition();
+            var watcher = composition.Watcher;
+            var notifications = composition.Notifications;
             var focusAssist = new FocusAssistWatcher();
-            var autoWizard = new AutoWizardConnectionWatcher();
+            var autoWizard = composition.AutoWizard;
             var radioCommands = new BluetoothRadioCommandWatcher();
-            var treasureAlerts = new TreasureTagGattAlertWatcher(client);
-            var audioEndpoints = new AudioEndpointWatcher(client);
+            var treasureAlerts = composition.TreasureAlerts;
+            var audioEndpoints = composition.AudioEndpoints;
             await Task.WhenAll(
                 watcher.RunAsync(),
                 notifications.RunAsync(),

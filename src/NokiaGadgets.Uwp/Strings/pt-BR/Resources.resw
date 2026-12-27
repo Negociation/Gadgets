@@ -757,6 +757,12 @@
   <data name="Listing_RemoveBody" xml:space="preserve">
     <value>Remover {0} desta lista? O pareamento do Windows permanece.</value>
   </data>
+  <data name="Listing_RemoveBluetoothBody" xml:space="preserve">
+    <value>Remover {0} desta lista? A conexão Bluetooth será encerrada. O pareamento do Windows permanece.</value>
+  </data>
+  <data name="Listing_RemoveDisconnectFailed" xml:space="preserve">
+    <value>O dispositivo foi removido da lista, mas não foi possível encerrar a conexão Bluetooth: {0}</value>
+  </data>
   <data name="Listing_RemoveDevice" xml:space="preserve">
     <value>Remover dispositivo</value>
   </data>
@@ -1131,5 +1137,35 @@
   </data>
   <data name="Device_InclusionDisabledHelp" xml:space="preserve">
     <value>Ative o alerta da tag para notificações para escolher quais aplicativos tocam a Treasure Tag.</value>
+  </data>
+  <data name="Shell_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_Title" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_LoggingTitle" xml:space="preserve">
+    <value>Logs</value>
+  </data>
+  <data name="Debug_LoggingDescription" xml:space="preserve">
+    <value>Registro da varredura, merge OEM, GATT compartilhado e RFCOMM. Salve o arquivo para enviar.</value>
+  </data>
+  <data name="Debug_SaveLog" xml:space="preserve">
+    <value>Salvar log</value>
+  </data>
+  <data name="Debug_ClearLog" xml:space="preserve">
+    <value>Limpar</value>
+  </data>
+  <data name="Debug_Empty" xml:space="preserve">
+    <value>Aguardando logs...</value>
+  </data>
+  <data name="Debug_Saved" xml:space="preserve">
+    <value>Log salvo em {0}</value>
+  </data>
+  <data name="Debug_SaveFailed" xml:space="preserve">
+    <value>Falha ao salvar o log: {0}</value>
+  </data>
+  <data name="DeletedDevice_SetupNotification" xml:space="preserve">
+    <value>Toque para configurar este acessório novamente.</value>
   </data>
 </root>

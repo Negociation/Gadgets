@@ -16,5 +16,6 @@ public sealed class NavigationDestinationTests
         Assert.Equal(13, (int)NavigationDestination.AddDevice);
         Assert.Equal(14, (int)NavigationDestination.PairingError);
         Assert.Equal(15, (int)NavigationDestination.PairingReset);
+        Assert.Equal(16, (int)NavigationDestination.Debug);
     }
 }

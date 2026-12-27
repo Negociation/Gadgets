@@ -16,6 +16,8 @@ public static class ListingLayout
 
     public const double ScrollBottomPadding = 24;
 
+    public const double MinimumListingViewport = 160;
+
     public const double ListItemTopMargin = 4;
 
     public const double DesktopListBreakpoint = 800;
@@ -42,6 +44,16 @@ public static class ListingLayout
     {
         var breakpoint = isDesktop ? DesktopListBreakpoint : DeviceListBreakpoint;
         return windowWidth > 0 && windowWidth < breakpoint;
+    }
+
+    public static bool ChainsHeaderWithListing(double contentHeight, double windowWidth)
+    {
+        if (windowWidth > 0 && windowWidth < DeviceListBreakpoint)
+        {
+            return true;
+        }
+
+        return contentHeight > 0 && contentHeight < DeviceListBreakpoint;
     }
 
     public static bool ShowsReminderOverlay(bool usesList)

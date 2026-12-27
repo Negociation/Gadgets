@@ -10,6 +10,7 @@ public sealed class AccessoryNotificationService
     private readonly TreasureTagAlertCoordinator? _alerts;
     private readonly IBatteryProgressToast? _batteryProgress;
     private readonly IBluetoothRadioState _radio;
+    private readonly IAccessoryNotificationLock? _notificationLock;
 
     public AccessoryNotificationService(
         IAccessorySnapshotStore store,
@@ -17,7 +18,8 @@ public sealed class AccessoryNotificationService
         IAccessoryToastSink toasts,
         TreasureTagAlertCoordinator? alerts = null,
         IBatteryProgressToast? batteryProgress = null,
-        IBluetoothRadioState? radio = null)
+        IBluetoothRadioState? radio = null,
+        IAccessoryNotificationLock? notificationLock = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -25,53 +27,127 @@ public sealed class AccessoryNotificationService
         _alerts = alerts;
         _batteryProgress = batteryProgress;
         _radio = radio ?? AlwaysOnBluetoothRadio.Instance;
+        _notificationLock = notificationLock ?? (store as IAccessoryNotificationLockProvider)?.NotificationLock;
     }
 
     public void Observe(IReadOnlyList<ConnectedDevice> devices)
     {
-        var current = devices ?? Array.Empty<ConnectedDevice>();
-        var previousState = _store.Load();
-        if (!previousState.HasBaseline)
+        Observe(devices, null);
+    }
+
+    public void Observe(IReadOnlyList<ConnectedDevice> devices, IDisposable? heldLock)
+    {
+        using (Enter(heldLock))
         {
+            var current = devices ?? Array.Empty<ConnectedDevice>();
+            var previousState = _store.Load();
+            if (!previousState.HasBaseline)
+            {
+                _store.Save(Capture(current, previousState));
+                return;
+            }
+
+            var pending = new PendingNotifications(this);
+            foreach (var device in current)
+            {
+                Evaluate(device, previousState, pending);
+            }
+
             _store.Save(Capture(current, previousState));
-            return;
+            pending.Flush();
         }
-
-        foreach (var device in current)
-        {
-            Evaluate(device, previousState);
-        }
-
-        _store.Save(Capture(current, previousState));
     }
 
     public void ObserveChange(ConnectedDevice device)
+    {
+        ObserveChange(device, null);
+    }
+
+    public void ObserveChange(ConnectedDevice device, IDisposable? heldLock)
     {
         if (device is null)
         {
             throw new ArgumentNullException(nameof(device));
         }
 
-        var previousState = _store.Load();
-        var snapshots = new Dictionary<string, AccessoryDeviceSnapshot>(StringComparer.OrdinalIgnoreCase);
-        foreach (var pair in previousState.Devices)
+        using (Enter(heldLock))
         {
-            snapshots[pair.Key] = pair.Value;
-        }
-        if (!previousState.HasBaseline)
-        {
-            snapshots[device.BluetoothAddress] = new AccessoryDeviceSnapshot(device.IsConnected, device.BatteryPercent);
+            var previousState = _store.Load();
+            var snapshots = new Dictionary<string, AccessoryDeviceSnapshot>(StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in previousState.Devices)
+            {
+                snapshots[pair.Key] = pair.Value;
+            }
+            if (!previousState.HasBaseline)
+            {
+                snapshots[device.BluetoothAddress] = new AccessoryDeviceSnapshot(device.IsConnected, device.BatteryPercent);
+                _store.Save(new AccessoryMonitorState(hasBaseline: true, snapshots));
+                return;
+            }
+
+            var pending = new PendingNotifications(this);
+            Evaluate(device, previousState, pending);
+            snapshots[device.BluetoothAddress] = SnapshotOf(device, previousState);
             _store.Save(new AccessoryMonitorState(hasBaseline: true, snapshots));
+            pending.Flush();
+        }
+    }
+
+    // A queued event describes an actual transition, even when the app has no baseline yet.
+    public void ObserveQueuedEvent(DeviceHubEvent item, ConnectedDevice device, IDisposable? heldLock)
+    {
+        if (item is null)
+        {
+            throw new ArgumentNullException(nameof(item));
+        }
+
+        if (device is null)
+        {
+            throw new ArgumentNullException(nameof(device));
+        }
+
+        if (heldLock is null && _notificationLock != null)
+        {
+            using (var lease = _notificationLock.Acquire())
+            {
+                ObserveQueuedEvent(item, device, lease);
+            }
             return;
         }
 
-        Evaluate(device, previousState);
-        snapshots[device.BluetoothAddress] = SnapshotOf(device, previousState);
-        _store.Save(new AccessoryMonitorState(hasBaseline: true, snapshots));
+        var state = _store.Load();
+        if (!state.HasBaseline)
+        {
+            var wasConnected = item.Kind != DeviceHubEvent.Connected;
+            var baseline = new Dictionary<string, AccessoryDeviceSnapshot>(StringComparer.OrdinalIgnoreCase)
+            {
+                [device.BluetoothAddress] = new AccessoryDeviceSnapshot(wasConnected, null)
+            };
+            _store.Save(new AccessoryMonitorState(hasBaseline: true, baseline));
+        }
+
+        ObserveChange(device, heldLock);
     }
 
-    private void Evaluate(ConnectedDevice device, AccessoryMonitorState previousState)
+    private IDisposable? Enter(IDisposable? heldLock)
     {
+        if (_notificationLock is null)
+        {
+            return null;
+        }
+
+        if (_notificationLock is FileAccessoryNotificationLock fileLock && fileLock.Owns(heldLock))
+        {
+            return null;
+        }
+
+        return _notificationLock.Acquire();
+    }
+
+    private void Evaluate(ConnectedDevice device, AccessoryMonitorState previousState, PendingNotifications pending)
+    {
+        var toasts = pending.Toasts;
+        var batteryProgress = pending.BatteryProgress;
         previousState.Devices.TryGetValue(device.BluetoothAddress, out var previous);
         var profile = NokiaAccessoryCatalog.Resolve(device);
         var displayName = string.IsNullOrWhiteSpace(device.Name) ? profile.DisplayName : device.Name;
@@ -83,26 +159,26 @@ public sealed class AccessoryNotificationService
             DeviceNotificationCatalog.NoActionChoice);
         if (AccessoryNotificationPolicy.ShouldShowConnectToast(previous.IsConnected, device.IsConnected, connectChoice))
         {
-            _toasts.Show(displayName, displayName + " conectado.", iconUri, launchArguments);
+            toasts.Show(displayName, displayName + " conectado.", iconUri, launchArguments);
         }
 
         if (BluetoothRadioOffPolicy.SuppressesDisconnectAlerts(_radio.IsOn)
             && previous.IsConnected
             && !device.IsConnected)
         {
-            _batteryProgress?.Remove(device.BluetoothAddress);
+            batteryProgress?.Remove(device.BluetoothAddress);
             return;
         }
 
         if (previous.IsConnected && !device.IsConnected && TreasureTagAlertPolicy.AppliesToLostTag(profile.Kind))
         {
-            _alerts?.HandleDisconnect(
+            pending.Add(() => _alerts?.HandleDisconnect(
                 ConnectedDevice.Create(device.BluetoothAddress, displayName, isConnected: true, previous.BatteryPercent),
-                device);
+                device));
         }
         else if (AccessoryNotificationPolicy.ShouldShowDisconnectToast(previous.IsConnected, device.IsConnected, connectChoice))
         {
-            _toasts.Show(displayName, displayName + " desconectado.", iconUri, launchArguments);
+            toasts.Show(displayName, displayName + " desconectado.", iconUri, launchArguments);
         }
 
         if (!AccessoryBatteryCatalog.HasAccessoryBattery(profile.Kind))
@@ -115,7 +191,7 @@ public sealed class AccessoryNotificationService
         if (AccessoryNotificationPolicy.IsLowBattery(previousLevel)
             && (!device.IsConnected || !AccessoryNotificationPolicy.IsLowBattery(level)))
         {
-            _batteryProgress?.Remove(device.BluetoothAddress);
+            batteryProgress?.Remove(device.BluetoothAddress);
             return;
         }
 
@@ -130,14 +206,14 @@ public sealed class AccessoryNotificationService
             batteryChoice))
         {
             var percent = device.BatteryPercent.GetValueOrDefault();
-            if (_batteryProgress is null)
+            if (batteryProgress is null)
             {
                 var body = AccessoryToastCopy.LowBatteryBody(displayName, percent);
-                _toasts.Show(displayName, body, iconUri, launchArguments);
+                toasts.Show(displayName, body, iconUri, launchArguments);
             }
             else
             {
-                _batteryProgress.Show(device.BluetoothAddress, displayName, percent, iconUri, launchArguments);
+                batteryProgress.Show(device.BluetoothAddress, displayName, percent, iconUri, launchArguments);
             }
         }
         else if (batteryChoice == DeviceNotificationCatalog.ShowNotificationChoice
@@ -145,7 +221,7 @@ public sealed class AccessoryNotificationService
             && level != previousLevel
             && AccessoryNotificationPolicy.IsLowBattery(level))
         {
-            _batteryProgress?.Update(device.BluetoothAddress, level.GetValueOrDefault());
+            batteryProgress?.Update(device.BluetoothAddress, level.GetValueOrDefault());
         }
     }
 
@@ -177,5 +253,77 @@ public sealed class AccessoryNotificationService
     private static int? SessionBattery(AccessoryDeviceSnapshot snapshot)
     {
         return snapshot.IsConnected ? snapshot.BatteryPercent : null;
+    }
+
+    private sealed class PendingNotifications
+    {
+        private readonly List<Action> _actions = new();
+
+        public PendingNotifications(AccessoryNotificationService owner)
+        {
+            Toasts = new DeferredToastSink(owner._toasts, _actions);
+            BatteryProgress = owner._batteryProgress is null
+                ? null
+                : new DeferredBatteryProgress(owner._batteryProgress, _actions);
+        }
+
+        public IAccessoryToastSink Toasts { get; }
+
+        public IBatteryProgressToast? BatteryProgress { get; }
+
+        public void Add(Action action) => _actions.Add(action);
+
+        public void Flush()
+        {
+            foreach (var action in _actions)
+            {
+                action();
+            }
+        }
+    }
+
+    private sealed class DeferredToastSink : IAccessoryToastSink
+    {
+        private readonly IAccessoryToastSink _inner;
+        private readonly List<Action> _actions;
+
+        public DeferredToastSink(IAccessoryToastSink inner, List<Action> actions)
+        {
+            _inner = inner;
+            _actions = actions;
+        }
+
+        public void Show(string title, string body, string iconUri, string launchArguments, bool silent = false, string? audioUri = null)
+        {
+            var identity = AccessoryToastIdentity.Create(launchArguments, body);
+            if (identity != null && _inner is ITaggedAccessoryToastSink tagged && !silent && audioUri is null)
+            {
+                _actions.Add(() => tagged.ShowTagged(title, body, iconUri, launchArguments, identity));
+                return;
+            }
+
+            _actions.Add(() => _inner.Show(title, body, iconUri, launchArguments, silent, audioUri));
+        }
+    }
+
+    private sealed class DeferredBatteryProgress : IBatteryProgressToast
+    {
+        private readonly IBatteryProgressToast _inner;
+        private readonly List<Action> _actions;
+
+        public DeferredBatteryProgress(IBatteryProgressToast inner, List<Action> actions)
+        {
+            _inner = inner;
+            _actions = actions;
+        }
+
+        public void Show(string bluetoothAddress, string title, int percent, string iconUri, string launchArguments)
+            => _actions.Add(() => _inner.Show(bluetoothAddress, title, percent, iconUri, launchArguments));
+
+        public void Update(string bluetoothAddress, int percent)
+            => _actions.Add(() => _inner.Update(bluetoothAddress, percent));
+
+        public void Remove(string bluetoothAddress)
+            => _actions.Add(() => _inner.Remove(bluetoothAddress));
     }
 }

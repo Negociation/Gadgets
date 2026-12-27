@@ -757,6 +757,12 @@
   <data name="Listing_RemoveBody" xml:space="preserve">
     <value>Hapus {0} dari daftar ini? Pemasangan Windows tetap ada.</value>
   </data>
+  <data name="Listing_RemoveBluetoothBody" xml:space="preserve">
+    <value>Hapus {0} dari daftar ini? Koneksi Bluetooth akan diputuskan. Pemasangan Windows tetap ada.</value>
+  </data>
+  <data name="Listing_RemoveDisconnectFailed" xml:space="preserve">
+    <value>Perangkat telah dihapus dari daftar, tetapi koneksi Bluetooth tidak dapat diputuskan: {0}</value>
+  </data>
   <data name="Listing_RemoveDevice" xml:space="preserve">
     <value>Hapus perangkat</value>
   </data>
@@ -1131,5 +1137,35 @@
   </data>
   <data name="Device_InclusionDisabledHelp" xml:space="preserve">
     <value>Aktifkan peringatan tag untuk notifikasi agar dapat memilih aplikasi yang membunyikan Treasure Tag.</value>
+  </data>
+  <data name="Shell_Debug" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_Title" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_LoggingTitle" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="Debug_LoggingDescription" xml:space="preserve">
+    <value>Jejak pemindaian, gabungan OEM, GATT bersama, dan RFCOMM. Simpan berkas untuk dikirim.</value>
+  </data>
+  <data name="Debug_SaveLog" xml:space="preserve">
+    <value>Simpan log</value>
+  </data>
+  <data name="Debug_ClearLog" xml:space="preserve">
+    <value>Hapus</value>
+  </data>
+  <data name="Debug_Empty" xml:space="preserve">
+    <value>Menunggu log...</value>
+  </data>
+  <data name="Debug_Saved" xml:space="preserve">
+    <value>Log disimpan di {0}</value>
+  </data>
+  <data name="Debug_SaveFailed" xml:space="preserve">
+    <value>Gagal menyimpan log: {0}</value>
+  </data>
+  <data name="DeletedDevice_SetupNotification" xml:space="preserve">
+    <value>Ketuk untuk mengatur aksesori ini lagi.</value>
   </data>
 </root>

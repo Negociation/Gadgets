@@ -466,9 +466,20 @@ namespace NokiaGadgets.Uwp.Services
             }
         }
 
+        private static bool IsDisconnecting(string normalized)
+        {
+            var folder = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
+            return BluetoothDisconnectHoldStore.Contains(folder, normalized);
+        }
+
         private static async Task HoldConnectionAsync(string bluetoothAddress, BluetoothLEDevice device)
         {
             var normalized = ConnectedDevice.NormalizeAddress(bluetoothAddress);
+            if (IsDisconnecting(normalized))
+            {
+                throw new InvalidOperationException("O acessório foi desconectado: " + normalized);
+            }
+
             GattSession session;
             lock (SessionGate)
             {
@@ -485,6 +496,12 @@ namespace NokiaGadgets.Uwp.Services
 
                 lock (SessionGate)
                 {
+                    if (IsDisconnecting(normalized))
+                    {
+                        session.Dispose();
+                        throw new InvalidOperationException("O acessório foi desconectado: " + normalized);
+                    }
+
                     Sessions[normalized] = session;
                 }
             }

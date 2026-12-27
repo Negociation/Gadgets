@@ -243,7 +243,14 @@ namespace NokiaGadgets.Uwp.ViewModels
             IsConnected = model.IsConnected;
             ConnectionVisibility = model.ShowsConnectionStatus ? Visibility.Visible : Visibility.Collapsed;
             ConnectionText = model.IsConnected ? UiCopy.Get(UiStringKeys.StatusConnected) : string.Empty;
-            var badge = BatteryBadge.For(model.IsConnected, model.BatteryPercent, model.IsCharging);
+            var badge = BatteryBadge.ForDevice(
+                ConnectedDevice.Create(
+                    model.BluetoothAddress,
+                    model.DisplayName,
+                    model.IsConnected,
+                    model.BatteryPercent,
+                    model.IsCharging),
+                profile);
             BatteryText = badge.Text;
             BatteryGlyph = badge.Glyph;
             BatteryVisibility = badge.IsVisible ? Visibility.Visible : Visibility.Collapsed;

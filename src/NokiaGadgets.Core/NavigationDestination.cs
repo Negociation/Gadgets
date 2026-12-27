@@ -10,5 +10,6 @@ public enum NavigationDestination
     Device = 12,
     AddDevice = 13,
     PairingError = 14,
-    PairingReset = 15
+    PairingReset = 15,
+    Debug = 16
 }

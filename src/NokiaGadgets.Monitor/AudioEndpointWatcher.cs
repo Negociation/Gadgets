@@ -23,7 +23,7 @@ internal sealed class AudioEndpointWatcher
     public AudioEndpointWatcher(AppServiceNoticeClient client)
     {
         _client = client;
-        _store = new SqliteDeviceStore(Path.Combine(ApplicationData.Current.LocalFolder.Path, "nokia-gadgets.db"));
+        _store = MonitorDeviceStoreFactory.Create();
     }
 
     public async Task RunAsync()
@@ -49,17 +49,27 @@ internal sealed class AudioEndpointWatcher
 
     private async Task ObserveAsync()
     {
+        var token = await _store.CaptureDeletionTokenAsync().ConfigureAwait(false);
         var endpoints = await ListEndpointsAsync().ConfigureAwait(false);
         var stored = (await _store.LoadAsync().ConfigureAwait(false)).ToList();
         var merged = GenericAudioDiscovery.MergeWiredIntoStored(stored, endpoints).ToList();
-        if (SameListing(stored, merged))
+        if (SameListing(stored, merged)
+            && !await _store.NeedsWiredDeletionUpdateAsync(merged).ConfigureAwait(false))
         {
             return;
         }
 
-        await _store.SaveAsync(merged).ConfigureAwait(false);
-        foreach (var device in merged.Where(item => item.AudioLink == AudioLink.Wired))
+        var saved = await _store.SaveWiredScanAsync(merged, token).ConfigureAwait(false);
+        var hiddenAfter = new HashSet<string>(
+            await _store.LoadHiddenAddressesAsync().ConfigureAwait(false),
+            StringComparer.OrdinalIgnoreCase);
+        foreach (var device in saved.Where(item => item.AudioLink == AudioLink.Wired))
         {
+            if (hiddenAfter.Contains(device.BluetoothAddress))
+            {
+                continue;
+            }
+
             var previous = stored.FirstOrDefault(item =>
                 string.Equals(item.BluetoothAddress, device.BluetoothAddress, StringComparison.OrdinalIgnoreCase));
             if (previous != null && previous.IsConnected == device.IsConnected)

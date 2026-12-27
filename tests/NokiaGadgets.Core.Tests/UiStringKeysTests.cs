@@ -24,6 +24,8 @@ public sealed class UiStringKeysTests
         Assert.Contains(UiStringKeys.ToastConnected, UiStringKeys.All);
         Assert.Contains(UiStringKeys.PairingErrorChargerSomeonePaired, UiStringKeys.All);
         Assert.Contains(UiStringKeys.AddDeviceTitle, UiStringKeys.All);
+        Assert.Contains(UiStringKeys.ShellDebug, UiStringKeys.All);
+        Assert.Contains(UiStringKeys.DebugSaveLog, UiStringKeys.All);
     }
 
     [Fact]
