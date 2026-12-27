@@ -9,6 +9,7 @@ public sealed class TreasureTagAlertCoordinator
     private readonly ITreasureTagAlertClock _clock;
     private readonly IQuietZoneStore? _quietZones;
     private readonly ICurrentWifiNetwork? _wifi;
+    private readonly ITreasureTagAlertDeduplicator? _sharedAlerts;
     private readonly Dictionary<string, DateTimeOffset> _lastHandled = new(StringComparer.OrdinalIgnoreCase);
 
     public TreasureTagAlertCoordinator(
@@ -16,8 +17,10 @@ public sealed class TreasureTagAlertCoordinator
         IAccessoryToastSink toasts,
         ITreasureTagAlertClock? clock = null,
         IQuietZoneStore? quietZones = null,
-        ICurrentWifiNetwork? wifi = null)
+        ICurrentWifiNetwork? wifi = null,
+        ITreasureTagAlertDeduplicator? sharedAlerts = null)
     {
+        _sharedAlerts = sharedAlerts;
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _toasts = toasts ?? throw new ArgumentNullException(nameof(toasts));
         _clock = clock ?? new SystemTreasureTagAlertClock();
@@ -148,6 +151,11 @@ public sealed class TreasureTagAlertCoordinator
 
     private bool TryClaim(string bluetoothAddress, TreasureTagAlertKind kind, string? suffix = null)
     {
+        if (_sharedAlerts != null && suffix == null)
+        {
+            return _sharedAlerts.TryClaim(bluetoothAddress, kind, _clock.UtcNow);
+        }
+
         var key = bluetoothAddress + ":" + (suffix ?? kind.ToString());
         var now = _clock.UtcNow;
         if (_lastHandled.TryGetValue(key, out var previous)

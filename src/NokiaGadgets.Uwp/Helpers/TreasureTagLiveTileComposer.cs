@@ -7,7 +7,53 @@ namespace NokiaGadgets.Uwp.Helpers
 {
     public static class TreasureTagLiveTileComposer
     {
+        private static readonly System.Threading.SemaphoreSlim Gate = new System.Threading.SemaphoreSlim(1, 1);
+        private static readonly System.Collections.Generic.Dictionary<string, CachedTile> Cache =
+            new System.Collections.Generic.Dictionary<string, CachedTile>(StringComparer.OrdinalIgnoreCase);
+
         public static async System.Threading.Tasks.Task<string> EnsureAsync(
+            string iconKey,
+            string bluetoothAddress,
+            string overlayUri)
+        {
+            await Gate.WaitAsync();
+            try
+            {
+                CachedTile cached;
+                if (Cache.TryGetValue(bluetoothAddress, out cached)
+                    && cached.IconKey == iconKey
+                    && cached.OverlayUri == overlayUri
+                    && System.IO.File.Exists(cached.Path))
+                {
+                    return cached.Uri;
+                }
+
+                var uri = await CreateAsync(iconKey, bluetoothAddress, overlayUri);
+                var name = uri.Substring(uri.LastIndexOf('/') + 1);
+                Cache[bluetoothAddress] = new CachedTile
+                {
+                    IconKey = iconKey,
+                    OverlayUri = overlayUri,
+                    Uri = uri,
+                    Path = System.IO.Path.Combine(ApplicationData.Current.LocalFolder.Path, "TreasureTagTiles", name)
+                };
+                return uri;
+            }
+            finally
+            {
+                Gate.Release();
+            }
+        }
+
+        private sealed class CachedTile
+        {
+            public string IconKey { get; set; }
+            public string OverlayUri { get; set; }
+            public string Uri { get; set; }
+            public string Path { get; set; }
+        }
+
+        private static async System.Threading.Tasks.Task<string> CreateAsync(
             string iconKey,
             string bluetoothAddress,
             string overlayUri)

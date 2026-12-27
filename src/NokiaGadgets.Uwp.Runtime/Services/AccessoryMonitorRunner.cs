@@ -58,6 +58,7 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                     RuntimeDiagnosticLog.Write("monitor", $"source={source} processed={processed}");
                     await NotifyPendingSetupAsync(catalog).ConfigureAwait(false);
                     RecordRun();
+                    await WinRtTreasureTagBackground.SynchronizeAsync().ConfigureAwait(false);
                     await RefreshBatteryAsync(composition, catalog).ConfigureAwait(false);
                     return;
                 }
@@ -77,6 +78,10 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                 await coordinator.ObserveSnapshotAsync(devices, source).ConfigureAwait(false);
                 await NotifyPendingSetupAsync(catalog).ConfigureAwait(false);
                 RecordRun();
+                if (composition.Context.Platform != MonitoringPlatform.Desktop)
+                {
+                    await WinRtTreasureTagBackground.SynchronizeAsync().ConfigureAwait(false);
+                }
             }
             catch (Exception exception)
             {
@@ -116,14 +121,11 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                 }
 
                 var profile = NokiaAccessoryCatalog.Resolve(device);
-                if (!AutoWizardPolicy.ShouldLaunch(
+                if (!AutoWizardPolicy.ShouldLaunchRestored(
                         true,
-                        device.IsConnected,
+                        device,
                         await catalog.IsOobeCompletedAsync(address).ConfigureAwait(false),
-                        await catalog.IsHiddenAsync(address).ConfigureAwait(false),
-                        device.Name,
-                        device.AudioLink == AudioLink.Bluetooth
-                            || profile.Kind == AccessoryKind.GenericAudioBluetooth))
+                        await catalog.IsHiddenAsync(address).ConfigureAwait(false)))
                 {
                     continue;
                 }

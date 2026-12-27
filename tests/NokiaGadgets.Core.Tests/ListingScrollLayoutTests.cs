@@ -38,6 +38,29 @@ public sealed class ListingScrollLayoutTests
     }
 
     [Fact]
+    public void Listing_scroll_height_updates_when_devices_change_without_waiting_for_refresh()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "AGENTS.md")))
+        {
+            directory = directory.Parent;
+        }
+
+        Assert.NotNull(directory);
+        var code = File.ReadAllText(Path.Combine(directory!.FullName, "src", "NokiaGadgets.Uwp", "Views", "DevicesPage.xaml.cs"));
+
+        Assert.Contains("ViewModel.Tiles.CollectionChanged += Tiles_CollectionChanged", code);
+        Assert.Contains("ViewModel.Tiles.CollectionChanged -= Tiles_CollectionChanged", code);
+        var start = code.IndexOf("private void Tiles_CollectionChanged", StringComparison.Ordinal);
+        Assert.True(start >= 0);
+        var end = code.IndexOf("private double ResolveChainedListingHeight", start, StringComparison.Ordinal);
+        Assert.True(end > start);
+        var handler = code.Substring(start, end - start);
+        Assert.Contains("ResolveChainedListingHeight", handler);
+        Assert.DoesNotContain("RefreshAsync", handler);
+    }
+
+    [Fact]
     public void Unknown_home_height_still_scrolls_the_whole_page_in_minimal_width()
     {
         Assert.True(ListingLayout.ChainsHeaderWithListing(0, 360));

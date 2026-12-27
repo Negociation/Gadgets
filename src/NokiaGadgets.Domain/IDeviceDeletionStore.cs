@@ -50,6 +50,8 @@ public interface IDeviceDeletionStore
 
     Task<bool> RestoreManuallyAsync(ConnectedDevice device);
 
+    Task RecordRemovalDisconnectAsync(string bluetoothAddress);
+
     Task MarkDeletedBluetoothDevicesDisconnectedAsync();
 
     Task<IReadOnlyList<DeletedDevice>> LoadDeletedDevicesAsync();

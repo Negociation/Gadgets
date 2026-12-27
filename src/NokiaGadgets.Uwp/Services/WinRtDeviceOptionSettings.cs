@@ -3,7 +3,7 @@ using NokiaGadgets.Uwp.Runtime.Services;
 
 namespace NokiaGadgets.Uwp.Services
 {
-    public sealed class WinRtDeviceOptionSettings : IDeviceOptionSettings
+    public sealed class WinRtDeviceOptionSettings : IDeviceOptionSettings, IDeviceOptionSettingsBatch
     {
         private static readonly ILocalSettings Settings = new WinRtLocalSettings();
 
@@ -11,8 +11,38 @@ namespace NokiaGadgets.Uwp.Services
         {
             WinRtDeviceStoreFactory.ClearPendingSettings();
             var key = DeviceNotificationSettingsKey.For(bluetoothAddress, optionId);
-            string stored;
-            if (IsNotificationOption(optionId) && WinRtLocalFolderNotificationSettings.TryRead(key, out stored))
+            string stored = null;
+            var found = IsNotificationOption(optionId)
+                && WinRtLocalFolderNotificationSettings.TryRead(key, out stored);
+            return ReadStored(bluetoothAddress, optionId, key, found, stored, fallback);
+        }
+
+        public System.Collections.Generic.IReadOnlyDictionary<string, string> ReadMany(
+            System.Collections.Generic.IEnumerable<string> bluetoothAddresses,
+            string optionId,
+            string fallback)
+        {
+            WinRtDeviceStoreFactory.ClearPendingSettings();
+            var notifications = IsNotificationOption(optionId)
+                ? WinRtLocalFolderNotificationSettings.ReadAll()
+                : null;
+            var result = new System.Collections.Generic.Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
+            foreach (var address in bluetoothAddresses)
+            {
+                var key = DeviceNotificationSettingsKey.For(address, optionId);
+                string stored = null;
+                var found = notifications != null
+                    && notifications.TryGetValue(key, out stored)
+                    && stored != null;
+                result[address] = ReadStored(address, optionId, key, found, stored, fallback);
+            }
+
+            return result;
+        }
+
+        private string ReadStored(string bluetoothAddress, string optionId, string key, bool found, string stored, string fallback)
+        {
+            if (found)
             {
                 return PersistMigrated(bluetoothAddress, optionId, stored);
             }

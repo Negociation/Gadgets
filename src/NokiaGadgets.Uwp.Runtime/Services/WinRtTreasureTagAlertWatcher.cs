@@ -108,6 +108,11 @@ namespace NokiaGadgets.Uwp.Runtime.Services
 
         private async Task RefreshAsync()
         {
+            if (WinRtMonitoringComposition.Foreground.Context.Platform != MonitoringPlatform.Desktop)
+            {
+                WinRtTreasureTagBackground.RequestSynchronization();
+            }
+
             var devices = await _loadDevices().ConfigureAwait(false);
             var wanted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var device in devices)

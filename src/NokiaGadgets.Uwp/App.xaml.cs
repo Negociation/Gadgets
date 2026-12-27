@@ -442,12 +442,13 @@ namespace NokiaGadgets.Uwp
             services.AddSingleton<IQuietZoneStore, WinRtQuietZoneStore>();
             services.AddSingleton<ICurrentWifiNetwork>(_ => WinRtWifiNetworkService.Shared);
             services.AddSingleton<TreasureTagAlertCoordinator>(provider =>
-                new TreasureTagAlertCoordinator(
+                NokiaGadgets.Uwp.Runtime.Services.WinRtTreasureTagBackground.CreateAlerts(
                     provider.GetRequiredService<IDeviceNotificationSettings>(),
                     new NokiaGadgets.Uwp.Services.AccessoryNotificationService.AlertToastSink(
                         provider.GetRequiredService<INotificationService>()),
-                    quietZones: provider.GetRequiredService<IQuietZoneStore>(),
-                    wifi: provider.GetRequiredService<ICurrentWifiNetwork>()));
+                    TreasureTagAlertSource.Foreground,
+                    provider.GetRequiredService<IQuietZoneStore>(),
+                    provider.GetRequiredService<ICurrentWifiNetwork>()));
             services.AddSingleton<IAccessoryNotificationService, NokiaGadgets.Uwp.Services.AccessoryNotificationService>();
             services.AddSingleton<WinRtTreasureTagAlertWatcher>(provider =>
                 new WinRtTreasureTagAlertWatcher(
@@ -532,11 +533,14 @@ namespace NokiaGadgets.Uwp
             }
         }
 
+        internal static event EventHandler ReturnedToForeground;
+
         private void OnResuming(object sender, object e)
         {
             WinRtUiOpenSettings.SetOpen(true);
             SyncTreasureTagListenOwner();
             _ = StartMonitorAndSyncListenOwnerAsync();
+            ReturnedToForeground?.Invoke(this, EventArgs.Empty);
         }
 
         private void OnEnteredBackground(object sender, EnteredBackgroundEventArgs e)
@@ -551,6 +555,7 @@ namespace NokiaGadgets.Uwp
             WinRtUiOpenSettings.SetOpen(true);
             SyncTreasureTagListenOwner();
             _ = StartMonitorAndSyncListenOwnerAsync();
+            ReturnedToForeground?.Invoke(this, EventArgs.Empty);
         }
 
         private static void CaptureNavigationState()

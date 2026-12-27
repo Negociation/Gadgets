@@ -126,7 +126,7 @@ namespace NokiaGadgets.Uwp.ViewModels
 
         public void ApplyBatteryHealth(SurfaceBatteryHealth health)
         {
-            if (health == null || !health.HasValue)
+            if (!IsConnected || health == null || !health.HasValue)
             {
                 BatteryHealthText = string.Empty;
                 BatteryHealthVisibility = Visibility.Collapsed;
@@ -254,6 +254,11 @@ namespace NokiaGadgets.Uwp.ViewModels
             BatteryText = badge.Text;
             BatteryGlyph = badge.Glyph;
             BatteryVisibility = badge.IsVisible ? Visibility.Visible : Visibility.Collapsed;
+            if (!IsConnected)
+            {
+                BatteryHealthText = string.Empty;
+                BatteryHealthVisibility = Visibility.Collapsed;
+            }
             BluetoothVisibility = profile.Transport == AccessoryTransport.Nfc
                 || profile.Transport == AccessoryTransport.Wired
                 || profile.Kind == AccessoryKind.GenericAudioWired

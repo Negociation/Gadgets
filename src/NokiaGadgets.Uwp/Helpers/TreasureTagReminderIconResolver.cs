@@ -33,10 +33,16 @@ namespace NokiaGadgets.Uwp.Helpers
                 return result;
             }
 
+            var snapshot = (items ?? Array.Empty<DeviceGridItem>()).ToArray();
+            if (!snapshot.Any(item => item != null && !item.IsAddDevice && TreasureTagComposedIcon.AppliesTo(item.IconKey)))
+            {
+                return result;
+            }
+
             await store.InitializeAsync();
             var selections = (await store.LoadAllAsync())
                 .ToDictionary(item => item.BluetoothAddress, StringComparer.OrdinalIgnoreCase);
-            foreach (var item in items ?? Array.Empty<DeviceGridItem>())
+            foreach (var item in snapshot)
             {
                 if (item == null || item.IsAddDevice || !TreasureTagComposedIcon.AppliesTo(item.IconKey))
                 {

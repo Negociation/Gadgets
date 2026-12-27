@@ -50,7 +50,7 @@ namespace NokiaGadgets.Uwp.Services
 
                 if (ble != null && !useOemRadio)
                 {
-                    var session = await GattSession.FromDeviceIdAsync(ble.BluetoothDeviceId);
+                    var session = await WinRtGattSessions.OpenAsync(ble).ConfigureAwait(true);
                     if (session != null)
                     {
                         session.MaintainConnection = true;
@@ -92,6 +92,8 @@ namespace NokiaGadgets.Uwp.Services
                 {
                     classic.Dispose();
                 }
+
+                WinRtTreasureTagBackground.RequestSynchronization();
             }
         }
 
@@ -266,6 +268,15 @@ namespace NokiaGadgets.Uwp.Services
         {
             try
             {
+                WinRtTreasureTagBackground.UnregisterDevice(normalized);
+            }
+            catch (Exception exception)
+            {
+                RuntimeExceptionLog.Write("WinRtBluetoothConnectionController.ReleaseTreasureTagBackground", exception);
+            }
+
+            try
+            {
                 WinRtGattAccessoryClient.Release(normalized);
             }
             catch (Exception exception)
@@ -292,7 +303,7 @@ namespace NokiaGadgets.Uwp.Services
 
             try
             {
-                using (var session = await GattSession.FromDeviceIdAsync(ble.BluetoothDeviceId))
+                using (var session = await WinRtGattSessions.OpenAsync(ble).ConfigureAwait(true))
                 {
                     if (session != null)
                     {

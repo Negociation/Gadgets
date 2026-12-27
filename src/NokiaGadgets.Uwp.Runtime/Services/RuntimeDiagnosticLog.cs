@@ -11,7 +11,9 @@ namespace NokiaGadgets.Uwp.Runtime.Services
 
         private static readonly object Gate = new();
         private static readonly DiagnosticLog Buffer = new DiagnosticLog();
+        private const int MaxAppendedCharacters = DiagnosticLog.DefaultMaxCharacters * 2;
         private static bool _loaded;
+        private static int _fileCharacters;
 
         public static event Action Changed
         {
@@ -29,9 +31,20 @@ namespace NokiaGadgets.Uwp.Runtime.Services
         {
             try
             {
-                EnsureLoaded();
-                Buffer.Write(source, message);
-                Persist();
+                lock (Gate)
+                {
+                    EnsureLoaded();
+                    var line = Buffer.WriteAndGetLine(source, message);
+                    if (_fileCharacters + line.Length + 1 > MaxAppendedCharacters)
+                    {
+                        Persist();
+                        return;
+                    }
+
+                    var entry = (_fileCharacters > 0 ? "\n" : string.Empty) + line;
+                    File.AppendAllText(FilePath(), entry);
+                    _fileCharacters += entry.Length;
+                }
             }
             catch (Exception)
             {
@@ -55,9 +68,12 @@ namespace NokiaGadgets.Uwp.Runtime.Services
         {
             try
             {
-                EnsureLoaded();
-                Buffer.Clear();
-                Persist();
+                lock (Gate)
+                {
+                    EnsureLoaded();
+                    Buffer.Clear();
+                    Persist();
+                }
             }
             catch (Exception)
             {
@@ -84,7 +100,9 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                     var path = FilePath();
                     if (File.Exists(path))
                     {
-                        Buffer.Load(File.ReadAllText(path));
+                        var text = File.ReadAllText(path);
+                        Buffer.Load(text);
+                        _fileCharacters = text.Length;
                     }
                 }
                 catch (Exception)
@@ -97,7 +115,9 @@ namespace NokiaGadgets.Uwp.Runtime.Services
         {
             lock (Gate)
             {
-                File.WriteAllText(FilePath(), Buffer.Snapshot());
+                var snapshot = Buffer.Snapshot();
+                File.WriteAllText(FilePath(), snapshot);
+                _fileCharacters = snapshot.Length;
             }
         }
 

@@ -44,6 +44,11 @@ namespace NokiaGadgets.Uwp.Runtime.Services
             File.WriteAllText(FilePath(), DeviceNotificationSettingsCodec.Encode(values));
         }
 
+        public static IReadOnlyDictionary<string, string> ReadAll()
+        {
+            return Load();
+        }
+
         private static IReadOnlyDictionary<string, string> Load()
         {
             var path = FilePath();

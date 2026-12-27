@@ -1,6 +1,6 @@
 # Windows 10 Mobile architecture
 
-This document describes Nokia Gadgets 1.0.19 on Windows 10 Mobile. The reference device is a Lumia 930 (RM-1045), ARM32, running Windows 10 Mobile 10.0.15254. Paths are relative to the repository root.
+This document describes Nokia Gadgets 1.0.23 on Windows 10 Mobile. The reference device is a Lumia 930 (RM-1045), ARM32, running Windows 10 Mobile 10.0.15254. Paths are relative to the repository root.
 
 PC and mobile share one UWP application, one set of device definitions, and one persistence layer. On PC, a full-trust desktop process, `NokiaGadgets.Monitor`, monitors accessories. On mobile, the patched Nokia Device Hub service and a separate Hands-Free patch provide equivalent data to the UWP app through files.
 
@@ -45,7 +45,7 @@ flowchart TD
 | `tools/devicehub-service` | ARM32 native | Independent Device Hub patch and installer |
 | `tools/btag-service` | ARM32 native | Independent Hands-Free patch and installer |
 
-The package identity is `NokiaGadgets.Uwp`, publisher `CN=GadgetHello`. The modern AUMID is `NokiaGadgets.Uwp_x0pjpdht0k6c4!App`. The legacy Nokia app is `NokiaCorporation.DeviceHub_6d0q6r3z979nw!App`. The package family name is derived from the signing identity and is hard-coded in both native patches, so changing the signing identity requires changing those patches.
+The package identity is `NokiaGadgets.Uwp`, publisher `CN=GadgetHello`. The publisher display name on PC and mobile is `mtiag`; changing only the display name preserves the package identity. The modern AUMID is `NokiaGadgets.Uwp_x0pjpdht0k6c4!App`. The legacy Nokia app is `NokiaCorporation.DeviceHub_6d0q6r3z979nw!App`. The package family name is derived from the signing identity and is hard-coded in both native patches, so changing the signing identity requires changing those patches.
 
 ## 2. Platform selection and dependency injection
 
@@ -194,6 +194,10 @@ The remaining bytes are newlines. The record is cleared when the connection star
 
 `DeviceCatalogService.LoadListingAsync` reads stored devices from SQLite first. `RefreshAsync` scans, merges the result with newer live connection changes, saves it, and returns visible tiles.
 
+On both PC and mobile, `DevicesViewModel` displays the SQLite listing before checking the Bluetooth radio or scanning. Scanning runs in the background. `IProgressiveBluetoothScanner` reports discovered devices before slow battery reads finish, so the listing can update connection states and then fill in battery levels; only the final scan is saved. `SharedScanCoordinator` lets concurrent scans from the same source share one scan. `ListingCollectionReconciler` updates existing tiles in place and adds, removes, or moves only the tiles that changed. The grid and the list use separate item templates, and only the visible control is bound to the collection. When the header and listing scroll together, `DevicesPage` updates the listing height whenever the visible collection changes, including when saved devices load after navigating back, without waiting for the background scan to finish.
+
+`BatteryBadge` and `DeviceListingDetails` show battery levels, including `0`, and the `N/A` indicator only while the device is connected.
+
 `WinRtBluetoothScanner` receives an `IBluetoothScanSource` (`src/NokiaGadgets.Uwp.Runtime/Services/BluetoothScanSources.cs`). In modern mobile mode, `DeviceHubBatteryMerge.ApplyAuthoritative` makes Device Hub authoritative for connection state and adds devices that exist only in Device Hub. A disconnected Device Hub entry clears the battery and charging state.
 
 `NokiaAccessoryCatalog.Resolve` maps each device to a shared `AccessoryProfile`. Unrecognized audio devices are grouped as generic audio. Docks and Type Cover are outside the supported device scope.
@@ -242,6 +246,22 @@ Background tasks run only when "Executar em segundo plano" is enabled. `Accessor
 
 `AccessoryNotificationService` compares changes with persisted snapshots and applies per-device notification settings. `AccessoryToastIdentity` gives connection toasts a stable tag per device in the `accessory-connection` group, so a newer connection toast replaces the previous one. Route new connection changes through this coordinator.
 
+### Treasure Tag notifications
+
+The app sends alerts to a Treasure Tag by writing to the Immediate Alert service `0x1802`, characteristic `0x2A06`, through `WinRtGattAccessoryClient`. `DeviceDetailViewModel.WriteImmediateAlertAsync` sends manual alerts on both platforms. Forwarding system notifications to Treasure Tags is implemented only on PC, through the desktop Monitor and `MonitorAppServiceHost`; Windows 10 Mobile does not forward phone notifications to the tag.
+
+`BluetoothLEDevice.BluetoothDeviceId` was added in Windows 10 1709 (Fall Creators Update, Universal API contract 5). Windows 10 Mobile 10.0.15254 is based on Windows 10 1703 and provides contract 4. `WinRtGattSessions` checks the contract at runtime. When `BluetoothDeviceId` is unavailable, it discovers the requested GATT service first and obtains the session from `GattDeviceService.Session`, which exists since contract 4. The asynchronous service and characteristic discovery APIs are also available since contract 4. If maintaining a session is unavailable, the app logs the error and still performs the GATT operation. Disconnect holds continue to block GATT operations. On the same older systems, `WinRtSharedGattBatteryReader` skips the cached-service selector that depends on `BluetoothDeviceId` and discovers the battery service directly on the existing connection, without maintaining a session.
+
+In both mobile modes, `WinRtTreasureTagBackground` registers a `GattCharacteristicNotificationTrigger` for the key-press characteristic of each Treasure Tag and Treasure Tag Plus, and for the motion characteristic of Treasure Tag Plus. These registrations require "Executar em segundo plano". Windows starts `NokiaGadgets.Background.TreasureTagGattTask`, declared in the manifest with task type `bluetooth`, even when the app is closed or suspended. The task uses the same shared alert policy, mute settings, and toast content as the foreground watcher.
+
+The task name stores the device address and alert kind. Registration is synchronized when mobile monitoring starts, every four seconds while the foreground watcher runs, after a manual connection, and when the timer or Device Hub background task runs. A new trigger is registered only while the tag is connected. An existing trigger remains registered during a temporary loss of radio contact.
+
+Deleting a device unregisters its triggers through `WinRtDeviceStoreFactory`, and manual disconnection unregisters them before releasing the connection, because Windows keeps a BLE device connected while a GATT trigger is registered. Disabling background execution unregisters all Treasure Tag triggers. Triggers are restored when the device is added again, the user reconnects it, or background execution is enabled again. The synchronizer checks the current device state before and after registering to avoid restoring a trigger for a device that was just removed.
+
+`LOCAL\treasure-tag-alerts-<ADDRESS>.txt` stores recent key-press and motion deliveries under a shared file lock. `FileTreasureTagAlertDeduplicator` pairs deliveries from the foreground and background sources within 10 seconds and applies the existing two-second debounce, so one press produces one notification. Device deletion removes this file.
+
+On PC, the UWP app does not register these mobile background triggers. The full-trust desktop Monitor continues to own Treasure Tag GATT access while its heartbeat is alive, and `WinRtTreasureTagAlertWatcher` remains the UWP fallback.
+
 ## 9. Persistence, deletion, and setup
 
 The database is `LOCAL\nokia-gadgets.db`. On PC, the UWP app and the desktop Monitor use the same database. Deletion behaves the same on both platforms.
@@ -253,9 +273,11 @@ The database is `LOCAL\nokia-gadgets.db`. On PC, the UWP app and the desktop Mon
    - On mobile, the OEM radio controller disconnects the device. In modern mode, a connection reported only by Device Hub also triggers this disconnection.
    - On PC, the Monitor releases its own sessions and sends `IOCTL_BTH_DISCONNECT_DEVICE`. Removal keeps classic audio services enabled, whereas the separate manual Disconnect action disables them until the user connects again.
    - If disconnection fails, the device remains removed and the app shows an error. Windows or another application can still keep a BLE connection open.
-4. If the device was connected when removed, it stays deleted until a disconnection is observed. A later connection restores it as a new record. The user can also add it manually. Scans do not read battery data from deleted devices.
+4. If the device was connected when removed, it stays deleted until a disconnection is observed. When removal itself successfully disconnects the device, `DeviceRemoval` records that disconnection in SQLite. For five seconds afterward, a connected snapshot does not restore the device, because Device Hub may still publish the previous connection. A later connection restores it as a new record, even if the app was suspended while the user used Windows Bluetooth settings. If a full scan observes that a deleted Bluetooth device was unpaired, pairing it again restores it even if it is not yet connected. If disconnection during removal fails, the device stays deleted until a disconnection is observed. The user can also add it manually. Scans do not read battery data from deleted devices.
+   - The upgrade to this version clears the waiting state of Bluetooth devices removed by earlier versions, so a device that is already connected again reappears on the next scan.
+   - When the app returns to the foreground, `DevicesPage` refreshes the listing in the background. If deleted devices remain, it performs one follow-up refresh after five seconds.
 5. Events that occurred before the deletion are ignored.
-6. A restored Bluetooth device is marked as pending setup, and the setup wizard starts again. In the background, the app can show a setup notification.
+6. A restored Bluetooth device is marked as pending setup, and the setup wizard starts again as soon as the reconnected device is displayed. This includes generic Bluetooth accessories, which use the generic wizard, and respects the automatic wizard setting. Restoration preserves the device's Bluetooth audio type when the reconnecting source does not report it. In the background, the app can show a setup notification.
 
 Scans capture a deletion token before scanning so that a concurrent scan does not undo a deletion or restoration. Implementation: `src/NokiaGadgets.Persistence/SqliteDeviceStore.Deletion.cs`. When adding per-device stored data, add its cleanup to this deletion flow.
 

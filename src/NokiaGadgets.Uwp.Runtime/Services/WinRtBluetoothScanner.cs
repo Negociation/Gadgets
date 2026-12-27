@@ -11,9 +11,10 @@ using Windows.Storage;
 
 namespace NokiaGadgets.Uwp.Services
 {
-    public sealed class WinRtBluetoothScanner : IBluetoothScanner
+    public sealed class WinRtBluetoothScanner : IProgressiveBluetoothScanner
     {
         private const string BatteryLifeProperty = "System.Devices.BatteryLife";
+        private static readonly SharedScanCoordinator Scans = new SharedScanCoordinator();
 
         private static readonly string[] RequestedProperties = { BatteryLifeProperty };
 
@@ -39,11 +40,24 @@ namespace NokiaGadgets.Uwp.Services
             _sharedGattBattery = new WinRtSharedGattBatteryReader();
         }
 
-        public async Task<IReadOnlyList<ConnectedDevice>> GetConnectedDevicesAsync()
+        public Task<IReadOnlyList<ConnectedDevice>> GetConnectedDevicesAsync()
+        {
+            return ScanAsync(null);
+        }
+
+        public Task<IReadOnlyList<ConnectedDevice>> ScanAsync(
+            Func<IReadOnlyList<ConnectedDevice>, Task> discovered)
+        {
+            var key = _source.Name + "|" + _source.UsesDeviceHub + "|" + (_battery != null);
+            return Scans.RunAsync(key, ScanCoreAsync, discovered);
+        }
+
+        private async Task<IReadOnlyList<ConnectedDevice>> ScanCoreAsync(
+            Func<IReadOnlyList<ConnectedDevice>, Task> discovered)
         {
             var devices = new Dictionary<string, ConnectedDevice>(StringComparer.OrdinalIgnoreCase);
-            await LoadDeletedAddressesAsync().ConfigureAwait(true);
-            var dropFiles = await _source.ReadDeviceHubAsync().ConfigureAwait(true);
+            await LoadDeletedAddressesAsync().ConfigureAwait(false);
+            var dropFiles = await _source.ReadDeviceHubAsync().ConfigureAwait(false);
             var useModernClient = _source.UsesDeviceHub;
             RuntimeDiagnosticLog.Write(
                 "scan",
@@ -52,14 +66,14 @@ namespace NokiaGadgets.Uwp.Services
                 + " dropFiles=" + dropFiles.Count);
 
             var classOfDeviceByAddress = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
-            await CollectClassicAsync(devices, classOfDeviceByAddress, dropFiles, useModernClient).ConfigureAwait(true);
-            await CollectLowEnergyAsync(devices, dropFiles, useModernClient).ConfigureAwait(true);
+            await CollectClassicAsync(devices, classOfDeviceByAddress, dropFiles, useModernClient).ConfigureAwait(false);
+            await CollectLowEnergyAsync(devices, dropFiles, useModernClient).ConfigureAwait(false);
 
-            var handsFree = await _handsFreeBattery.ListAddressesAsync().ConfigureAwait(true);
+            var handsFree = await _handsFreeBattery.ListAddressesAsync().ConfigureAwait(false);
             IReadOnlyList<AudioEndpointSnapshot> endpoints;
             try
             {
-                endpoints = await WinRtAudioEndpointReader.ListAsync().ConfigureAwait(true);
+                endpoints = await WinRtAudioEndpointReader.ListAsync().ConfigureAwait(false);
             }
             catch (Exception exception)
             {
@@ -72,13 +86,21 @@ namespace NokiaGadgets.Uwp.Services
                     endpoints,
                     handsFree,
                     classOfDeviceByAddress);
-            var mocks = await ReadMockDevicesAsync().ConfigureAwait(true);
+            var mocks = await ReadMockDevicesAsync().ConfigureAwait(false);
             var merged = BluetoothMockDeviceCatalog.Merge(scanned, mocks);
             var withOemBattery = _source.Apply(merged.ToList(), dropFiles);
             LogDevices("scan-merged", withOemBattery);
+            if (discovered != null)
+            {
+                await discovered(withOemBattery
+                    .OrderBy(device => device.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(device => device.BluetoothAddress, StringComparer.OrdinalIgnoreCase)
+                    .ToList()).ConfigureAwait(false);
+            }
+
             var withClassicFallback = _battery != null
-                ? await FillMissingBatteryAsync(withOemBattery, mocks).ConfigureAwait(true)
-                : await FillMissingClassicBatteryAsync(withOemBattery).ConfigureAwait(true);
+                ? await FillMissingBatteryAsync(withOemBattery, mocks).ConfigureAwait(false)
+                : await FillMissingClassicBatteryAsync(withOemBattery).ConfigureAwait(false);
             LogDevices("scan-done", withClassicFallback);
             return withClassicFallback
                 .OrderBy(device => device.Name, StringComparer.OrdinalIgnoreCase)
@@ -93,10 +115,10 @@ namespace NokiaGadgets.Uwp.Services
                 if (_deletionStore == null)
                 {
                     _deletionStore = WinRtDeviceStoreFactory.Create();
-                    await _deletionStore.InitializeAsync().ConfigureAwait(true);
+                    await _deletionStore.InitializeAsync().ConfigureAwait(false);
                 }
 
-                var hidden = await _deletionStore.LoadHiddenAddressesAsync().ConfigureAwait(true);
+                var hidden = await _deletionStore.LoadHiddenAddressesAsync().ConfigureAwait(false);
                 _deletedAddresses = new HashSet<string>(hidden, StringComparer.OrdinalIgnoreCase);
             }
             catch (Exception exception)
@@ -130,7 +152,7 @@ namespace NokiaGadgets.Uwp.Services
 
                 try
                 {
-                    var battery = await _battery.ReadDeviceBatteryAsync(device).ConfigureAwait(true);
+                    var battery = await _battery.ReadDeviceBatteryAsync(device).ConfigureAwait(false);
                     filled.Add(battery.Percent.HasValue
                         ? device.WithConnection(device.IsConnected, battery.Percent, device.IsCharging || battery.IsCharging)
                         : device);
@@ -167,7 +189,7 @@ namespace NokiaGadgets.Uwp.Services
 
                 RuntimeDiagnosticLog.Write("scan", "classic fallback addr=" + device.BluetoothAddress + " name=" + device.Name);
                 var battery = await _classicBattery.ReadPercentAsync(device.BluetoothAddress, device.Name)
-                    .ConfigureAwait(true);
+                    .ConfigureAwait(false);
                 RuntimeDiagnosticLog.Write(
                     "scan",
                     "classic fallback addr=" + device.BluetoothAddress + " battery=" + BatteryText(battery));
@@ -185,7 +207,7 @@ namespace NokiaGadgets.Uwp.Services
             IReadOnlyList<DeviceHubDeviceFile> dropFiles,
             bool useModernClient)
         {
-            await CollectPairedClassicAsync(devices, classOfDeviceByAddress, dropFiles, useModernClient).ConfigureAwait(true);
+            await CollectPairedClassicAsync(devices, classOfDeviceByAddress, dropFiles, useModernClient).ConfigureAwait(false);
         }
 
         private async Task CollectLowEnergyAsync(
@@ -193,7 +215,7 @@ namespace NokiaGadgets.Uwp.Services
             IReadOnlyList<DeviceHubDeviceFile> dropFiles,
             bool useModernClient)
         {
-            await CollectPairedLowEnergyAsync(devices, dropFiles, useModernClient).ConfigureAwait(true);
+            await CollectPairedLowEnergyAsync(devices, dropFiles, useModernClient).ConfigureAwait(false);
         }
 
         private async Task CollectPairedClassicAsync(
@@ -202,7 +224,7 @@ namespace NokiaGadgets.Uwp.Services
             IReadOnlyList<DeviceHubDeviceFile> dropFiles,
             bool useModernClient)
         {
-            var handsFreeBatteries = await _handsFreeBattery.ReadByAddressAsync().ConfigureAwait(true);
+            var handsFreeBatteries = await _handsFreeBattery.ReadByAddressAsync().ConfigureAwait(false);
             RuntimeDiagnosticLog.Write("hands-free", "batteries=" + handsFreeBatteries.Count);
             var found = await DeviceInformation.FindAllAsync(
                 BluetoothDevice.GetDeviceSelectorFromPairingState(true),
@@ -283,8 +305,8 @@ namespace NokiaGadgets.Uwp.Services
                     {
                         var shared = AccessoryGattBatteryPolicy.UsesGenericBattery(
                                 ConnectedDevice.Create(address, device.Name ?? info.Name, connected))
-                            ? await ReadSharedGattBatteryAsync(address, true).ConfigureAwait(true)
-                            : await ReadSharedGattBatteryAsync(address).ConfigureAwait(true);
+                            ? await ReadSharedGattBatteryAsync(address, true).ConfigureAwait(false)
+                            : await ReadSharedGattBatteryAsync(address).ConfigureAwait(false);
                         battery = shared.Percent;
                         charging = shared.IsCharging;
                     }
@@ -293,12 +315,12 @@ namespace NokiaGadgets.Uwp.Services
                         battery = await ReadGattBatteryAsync(
                             address,
                             AccessoryGattBatteryPolicy.UsesGenericBattery(
-                                ConnectedDevice.Create(address, device.Name ?? info.Name, connected))).ConfigureAwait(true);
+                                ConnectedDevice.Create(address, device.Name ?? info.Name, connected))).ConfigureAwait(false);
                     }
 
                     if (connected && !skipLocalRadio)
                     {
-                        charging = await ReadGattChargingAsync(address).ConfigureAwait(true);
+                        charging = await ReadGattChargingAsync(address).ConfigureAwait(false);
                     }
 
                 }
@@ -326,7 +348,7 @@ namespace NokiaGadgets.Uwp.Services
         {
             try
             {
-                return await _sharedGattBattery.ReadAsync(address, usesGenericBattery).ConfigureAwait(true);
+                return await _sharedGattBattery.ReadAsync(address, usesGenericBattery).ConfigureAwait(false);
             }
             catch (Exception exception)
             {
@@ -342,11 +364,11 @@ namespace NokiaGadgets.Uwp.Services
                 if (usesGenericBattery)
                 {
                     var bytes = await _gatt.ReadBytesAsync(address, NokiaUuids.Battery, NokiaUuids.BatteryLevel)
-                        .ConfigureAwait(true);
+                        .ConfigureAwait(false);
                     return GenericGattBattery.Parse(bytes);
                 }
 
-                var value = await _gatt.ReadByteAsync(address, NokiaUuids.Battery, NokiaUuids.BatteryLevel).ConfigureAwait(true);
+                var value = await _gatt.ReadByteAsync(address, NokiaUuids.Battery, NokiaUuids.BatteryLevel).ConfigureAwait(false);
                 return value;
             }
             catch (Exception exception)
@@ -360,7 +382,7 @@ namespace NokiaGadgets.Uwp.Services
         {
             try
             {
-                var value = await _gatt.ReadByteAsync(address, NokiaUuids.Battery, NokiaUuids.BatteryPowerState).ConfigureAwait(true);
+                var value = await _gatt.ReadByteAsync(address, NokiaUuids.Battery, NokiaUuids.BatteryPowerState).ConfigureAwait(false);
                 return value.HasValue && BatteryPowerState.IsCharging(value.Value);
             }
             catch (Exception exception)

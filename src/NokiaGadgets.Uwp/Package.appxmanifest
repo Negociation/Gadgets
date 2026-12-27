@@ -12,13 +12,13 @@
   <Identity
     Name="NokiaGadgets.Uwp"
     Publisher="CN=GadgetHello"
-    Version="1.0.19.0" />
+    Version="1.0.23.0" />
 
   <mp:PhoneIdentity PhoneProductId="d44e55f6-0771-4283-d9e0-f1a2b3c4d5e6" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
 
   <Properties>
     <DisplayName>Nokia Gadgets</DisplayName>
-    <PublisherDisplayName>GadgetHello</PublisherDisplayName>
+    <PublisherDisplayName>mtiag</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
@@ -76,6 +76,11 @@
         <Extension Category="windows.backgroundTasks" EntryPoint="NokiaGadgets.Background.AccessoryMonitorTask">
           <BackgroundTasks>
             <Task Type="timer" />
+          </BackgroundTasks>
+        </Extension>
+        <Extension Category="windows.backgroundTasks" EntryPoint="NokiaGadgets.Background.TreasureTagGattTask">
+          <BackgroundTasks>
+            <Task Type="bluetooth" />
           </BackgroundTasks>
         </Extension>
         <Extension Category="windows.backgroundTasks" EntryPoint="NokiaGadgets.Background.DeviceHubEventTask">

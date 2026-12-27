@@ -6,6 +6,7 @@ using NokiaGadgets.Uwp.Runtime.Services;
 using Windows.Devices.Bluetooth;
 using Windows.Devices.Bluetooth.GenericAttributeProfile;
 using Windows.Devices.Enumeration;
+using Windows.Foundation.Metadata;
 using Windows.Storage.Streams;
 
 namespace NokiaGadgets.Uwp.Services
@@ -114,11 +115,28 @@ namespace NokiaGadgets.Uwp.Services
 
         private static async Task<GattDeviceService> FindCachedBatteryServiceAsync(BluetoothLEDevice device)
         {
-            var selector = GattDeviceService.GetDeviceSelectorForBluetoothDeviceIdAndUuid(
-                device.BluetoothDeviceId,
-                NokiaUuids.Battery,
-                BluetoothCacheMode.Cached);
-            var found = await DeviceInformation.FindAllAsync(selector);
+            if (!ApiInformation.IsApiContractPresent(
+                "Windows.Foundation.UniversalApiContract",
+                BluetoothApiCompatibility.BluetoothDeviceIdContractVersion))
+            {
+                return null;
+            }
+
+            DeviceInformationCollection found;
+            try
+            {
+                var selector = GattDeviceService.GetDeviceSelectorForBluetoothDeviceIdAndUuid(
+                    device.BluetoothDeviceId,
+                    NokiaUuids.Battery,
+                    BluetoothCacheMode.Cached);
+                found = await DeviceInformation.FindAllAsync(selector);
+            }
+            catch (Exception exception) when (BluetoothApiCompatibility.IsMissingInterface(exception))
+            {
+                RuntimeDiagnosticLog.Write("gatt", exception);
+                return null;
+            }
+
             RuntimeDiagnosticLog.Write("gatt", "cached selector count=" + found.Count);
             foreach (var info in found)
             {

@@ -11,6 +11,8 @@
     <SelfContained>false</SelfContained>
     <RootNamespace>NokiaGadgets.Monitor</RootNamespace>
     <AssemblyName>NokiaGadgets.Monitor</AssemblyName>
+    <Company>mtiag</Company>
+    <Copyright>Copyright © mtiag 2026</Copyright>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
 

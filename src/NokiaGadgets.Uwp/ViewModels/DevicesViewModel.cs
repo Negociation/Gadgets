@@ -66,6 +66,7 @@ namespace NokiaGadgets.Uwp.ViewModels
             _locationStore = locationStore;
             _reminderIcons = reminderIcons;
             _dialogs = dialogs;
+            _dispatcher = Windows.UI.Xaml.Window.Current?.Dispatcher;
             Tiles = new ObservableCollection<DeviceTileViewModel>();
             StatusText = UiCopy.Get(UiStringKeys.ListingLoading);
             RefreshCommand = new RelayCommand(() => { _ = RefreshAsync(); });
@@ -135,8 +136,20 @@ namespace NokiaGadgets.Uwp.ViewModels
 
         public void ApplySearch(string query)
         {
-            _searchQuery = query ?? string.Empty;
+            var next = query ?? string.Empty;
+            if (string.Equals(_searchQuery, next, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _searchQuery = next;
             RebuildTiles();
+        }
+
+        public async Task<bool> HasRemovedDevicesAsync()
+        {
+            var deleted = await Task.Run(() => _catalog.LoadDeletedDevicesAsync());
+            return deleted.Any(device => device.IsDeleted);
         }
 
         public Task RefreshAsync()
@@ -161,23 +174,31 @@ namespace NokiaGadgets.Uwp.ViewModels
             while (_refreshPending);
         }
 
+        private const string CustomNameOptionId = "accessory-name";
+        private const string AddDeviceKey = "";
+        private static readonly TimeSpan LiveListingDelay = TimeSpan.FromMilliseconds(150);
+        private readonly Windows.UI.Core.CoreDispatcher _dispatcher;
+        private Dictionary<string, ListingSettings> _listingSettings =
+            new Dictionary<string, ListingSettings>(StringComparer.OrdinalIgnoreCase);
+        private int _listingVersion;
+        private bool _locationRotationApplied;
+        private bool _isApplyingLiveListing;
+        private bool _liveListingPending;
         private Task _activeRefresh;
         private bool _refreshPending;
 
         private async Task RefreshOnceAsync()
         {
             IsRefreshing = true;
-            await WinRtBluetoothRadioMonitor.Shared.RefreshNowAsync();
-            OnPropertyChanged(nameof(IsBluetoothOff));
-            var paintedFromCache = false;
+            var paintedFromCache = _gridItems.Any(item => !item.IsAddDevice);
+            Task initialHydration = Task.CompletedTask;
             try
             {
-                var cachedTiles = await _catalog.LoadListingAsync();
+                var cachedTiles = await Task.Run(() => _catalog.LoadListingAsync());
                 if (cachedTiles.Count > 0)
                 {
-                    ApplyListingTiles(cachedTiles);
+                    await ApplyListingTilesAsync(cachedTiles);
                     paintedFromCache = true;
-                    await HydrateListingChromeAsync();
                     StatusText = FormatConnectedStatus(cachedTiles);
                 }
                 else
@@ -185,25 +206,65 @@ namespace NokiaGadgets.Uwp.ViewModels
                     StatusText = UiCopy.Get(UiStringKeys.ListingLoading);
                 }
 
+                await YieldForRenderingAsync();
+                initialHydration = HydrateListingChromeSafelyAsync();
+
+                await Task.Run(() => WinRtBluetoothRadioMonitor.Shared.RefreshNowAsync());
+                OnPropertyChanged(nameof(IsBluetoothOff));
                 await _nfc.InitializeAsync();
-                var tiles = WinRtBluetoothRadioMonitor.Shared.IsOn
-                    ? await _catalog.RefreshAsync()
-                    : await _catalog.MarkBluetoothDisconnectedAsync();
-                ApplyListingTiles(tiles);
-                await HydrateListingChromeAsync();
+
+                var bluetoothOn = WinRtBluetoothRadioMonitor.Shared.IsOn;
+                var scanActive = true;
+                IReadOnlyList<DeviceTile> tiles;
+                try
+                {
+                    tiles = bluetoothOn
+                        ? await Task.Run(() => _catalog.RefreshAsync(async discovered =>
+                        {
+                            try
+                            {
+                                await RunOnUiAsync(async () =>
+                                {
+                                    if (scanActive)
+                                    {
+                                        await ApplyListingTilesAsync(discovered);
+                                        paintedFromCache = true;
+                                        StatusText = FormatConnectedStatus(discovered);
+                                    }
+                                }).ConfigureAwait(false);
+                            }
+                            catch (Exception exception)
+                            {
+                                RuntimeExceptionLog.Write("DevicesViewModel.DiscoveredDevices", exception);
+                            }
+                        }))
+                        : await Task.Run(() => _catalog.MarkBluetoothDisconnectedAsync());
+                }
+                finally
+                {
+                    scanActive = false;
+                }
+
+                await ApplyListingTilesAsync(tiles);
+                paintedFromCache = true;
+                StatusText = FormatConnectedStatus(tiles);
                 await ShowWizardForNewDevicesAsync();
-                var stored = await _catalog.LoadStoredDevicesAsync();
+                await initialHydration;
+                await HydrateListingChromeAsync();
+                var stored = await Task.Run(() => _catalog.LoadStoredDevicesAsync());
+                // Location permission must be requested from the UI thread.
                 await _locations.RecordAsync(stored, DateTime.UtcNow);
-                _lastLocations = await _locationStore.LoadAllAsync();
+                _lastLocations = await Task.Run(() => _locationStore.LoadAllAsync());
                 RebuildTiles();
-                var pinned = await _catalog.LoadPinnedAddressesAsync();
+                var pinned = await Task.Run(() => _catalog.LoadPinnedAddressesAsync());
                 await _liveTiles.RefreshAsync(stored, pinned);
-                await _notifications.ObserveAsync(stored);
+                await Task.Run(() => _notifications.ObserveAsync(stored));
                 await ClearLatchedChargerBlinksAsync(stored);
                 StatusText = FormatConnectedStatus(tiles);
             }
             catch (Exception exception)
             {
+                RuntimeExceptionLog.Write("DevicesViewModel.Refresh", exception);
                 if (!paintedFromCache)
                 {
                     _gridItems.Clear();
@@ -215,22 +276,117 @@ namespace NokiaGadgets.Uwp.ViewModels
             }
             finally
             {
+                await initialHydration;
                 IsRefreshing = false;
             }
         }
 
-        private void ApplyListingTiles(IReadOnlyList<DeviceTile> tiles)
+        private async Task YieldForRenderingAsync()
         {
+            if (_dispatcher != null && _dispatcher.HasThreadAccess)
+            {
+                await _dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Low, () => { });
+                return;
+            }
+
+            await Task.Yield();
+        }
+
+        private async Task RunOnUiAsync(Func<Task> action)
+        {
+            if (_dispatcher == null || _dispatcher.HasThreadAccess)
+            {
+                await action();
+                return;
+            }
+
+            var completion = new TaskCompletionSource<bool>();
+            await _dispatcher.RunAsync(Windows.UI.Core.CoreDispatcherPriority.Low, async () =>
+            {
+                try
+                {
+                    await action();
+                    completion.TrySetResult(true);
+                }
+                catch (Exception exception)
+                {
+                    completion.TrySetException(exception);
+                }
+            });
+            await completion.Task.ConfigureAwait(false);
+        }
+
+        private async Task ApplyListingTilesAsync(IReadOnlyList<DeviceTile> tiles)
+        {
+            var version = ++_listingVersion;
+            var items = DeviceGridFactory.CreateFromTiles(tiles);
+            var settings = await Task.Run(() => LoadListingSettings(items));
+            if (version != _listingVersion)
+            {
+                return;
+            }
+
             _gridItems.Clear();
-            _gridItems.AddRange(DeviceGridFactory.CreateFromTiles(tiles));
+            _gridItems.AddRange(items);
+            _listingSettings = settings;
             RebuildTiles();
+        }
+
+        private Dictionary<string, ListingSettings> LoadListingSettings(IReadOnlyList<DeviceGridItem> items)
+        {
+            var addresses = items
+                .Where(item => !item.IsAddDevice && !string.IsNullOrWhiteSpace(item.BluetoothAddress))
+                .Select(item => item.BluetoothAddress)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var batch = _settings as IDeviceOptionSettingsBatch;
+            IReadOnlyDictionary<string, string> names = null;
+            IReadOnlyDictionary<string, string> mutes = null;
+            if (batch != null)
+            {
+                names = batch.ReadMany(addresses, CustomNameOptionId, string.Empty);
+                mutes = batch.ReadMany(addresses, DeviceNotificationCatalog.MuteOptionId, "0");
+            }
+
+            var result = new Dictionary<string, ListingSettings>(StringComparer.OrdinalIgnoreCase);
+            foreach (var address in addresses)
+            {
+                var name = names != null
+                    ? names[address]
+                    : _settings.Read(address, CustomNameOptionId, string.Empty);
+                var mute = mutes != null
+                    ? mutes[address]
+                    : _settings.Read(address, DeviceNotificationCatalog.MuteOptionId, "0");
+                result[address] = new ListingSettings
+                {
+                    CustomName = string.IsNullOrWhiteSpace(name) ? null : name,
+                    IsMuted = TreasureTagMuteChrome.IsMuted(mute)
+                };
+            }
+
+            return result;
         }
 
         private async Task HydrateListingChromeAsync()
         {
-            _lastLocations = await _locationStore.LoadAllAsync();
-            _reminderVisuals = await TreasureTagReminderIconResolver.ResolveAllAsync(_gridItems, _reminderIcons);
+            var snapshot = _gridItems.ToArray();
+            var locations = await Task.Run(() => _locationStore.LoadAllAsync());
+            var visuals = await TreasureTagReminderIconResolver.ResolveAllAsync(snapshot, _reminderIcons);
+            _lastLocations = locations;
+            _reminderVisuals = visuals;
             RebuildTiles();
+        }
+
+        private async Task HydrateListingChromeSafelyAsync()
+        {
+            try
+            {
+                await HydrateListingChromeAsync();
+            }
+            catch (Exception exception)
+            {
+                RuntimeExceptionLog.Write("DevicesViewModel.HydrateListingChrome", exception);
+            }
         }
 
         private static string FormatConnectedStatus(IReadOnlyList<DeviceTile> tiles)
@@ -244,7 +400,13 @@ namespace NokiaGadgets.Uwp.ViewModels
         public void ApplyLocationRotation()
         {
             var elapsed = (DateTime.UtcNow - _rotationStartedAtUtc).TotalSeconds;
-            var previewEnabled = WinRtTileLocationPreviewSettings.IsEnabled();
+            var previewEnabled = !_usesList && WinRtTileLocationPreviewSettings.IsEnabled();
+            if (!previewEnabled && !_locationRotationApplied)
+            {
+                return;
+            }
+
+            _locationRotationApplied = previewEnabled;
             foreach (var tile in Tiles)
             {
                 tile.ApplyLocationRotation(elapsed, _usesList, previewEnabled);
@@ -363,7 +525,7 @@ namespace NokiaGadgets.Uwp.ViewModels
                     tile.BluetoothAddress,
                     _connections.DisconnectRemovedDeviceAsync);
                 _knownAddresses.Remove(tile.BluetoothAddress);
-                ApplyListingTiles(await _catalog.LoadListingAsync());
+                await ApplyListingTilesAsync(await Task.Run(() => _catalog.LoadListingAsync()));
                 if (wasPinned)
                 {
                     try
@@ -418,15 +580,11 @@ namespace NokiaGadgets.Uwp.ViewModels
                 }
 
                 _knownAddresses.Add(address);
-                var profile = NokiaAccessoryCatalog.Resolve(device);
-                if (!AutoWizardPolicy.ShouldLaunch(
+                if (!AutoWizardPolicy.ShouldLaunchRestored(
                         true,
-                        device.IsConnected,
+                        device,
                         await _catalog.IsOobeCompletedAsync(address),
-                        await _catalog.IsHiddenAsync(address),
-                        device.Name,
-                        device.AudioLink == AudioLink.Bluetooth
-                            || profile.Kind == AccessoryKind.GenericAudioBluetooth))
+                        await _catalog.IsHiddenAsync(address)))
                 {
                     await _catalog.MarkSetupShownAsync(address);
                     continue;
@@ -520,24 +678,44 @@ namespace NokiaGadgets.Uwp.ViewModels
         private void RebuildTiles()
         {
             var query = (_searchQuery ?? string.Empty).Trim();
-            Tiles.Clear();
+            var existing = new Dictionary<string, DeviceTileViewModel>(StringComparer.OrdinalIgnoreCase);
+            foreach (var tile in Tiles)
+            {
+                existing[TileKey(tile)] = tile;
+            }
+
+            var desired = new List<DeviceTileViewModel>(_gridItems.Count);
             foreach (var entry in _gridItems)
             {
                 TreasureTagReminderVisual visual = null;
+                ListingSettings settings = null;
                 if (!string.IsNullOrWhiteSpace(entry.BluetoothAddress))
                 {
                     _reminderVisuals.TryGetValue(entry.BluetoothAddress, out visual);
+                    _listingSettings.TryGetValue(entry.BluetoothAddress, out settings);
                 }
 
-                var tile = new DeviceTileViewModel(
-                    entry,
-                    ReadCustomName(entry.BluetoothAddress),
-                    _usesList,
-                    _listWidth,
-                    ReadLastLocation(entry.BluetoothAddress),
-                    visual == null ? TreasureTagReminderIconKind.Default : visual.Kind,
-                    visual == null ? null : visual.OverlayUri,
-                    !entry.IsAddDevice && TreasureTagMuteChrome.IsMuted(_settings.Read(entry.BluetoothAddress, DeviceNotificationCatalog.MuteOptionId, "0")));
+                var customName = settings?.CustomName;
+                var location = ReadLastLocation(entry.BluetoothAddress);
+                var reminderKind = visual == null ? TreasureTagReminderIconKind.Default : visual.Kind;
+                var overlay = visual == null ? null : visual.OverlayUri;
+                var isMuted = !entry.IsAddDevice && settings != null && settings.IsMuted;
+                var key = entry.IsAddDevice ? AddDeviceKey : entry.BluetoothAddress;
+                DeviceTileViewModel tile;
+                if (!existing.TryGetValue(key, out tile)
+                    || !tile.MatchesInput(entry, customName, _usesList, location, reminderKind, overlay, isMuted))
+                {
+                    tile = new DeviceTileViewModel(
+                        entry,
+                        customName,
+                        _usesList,
+                        _listWidth,
+                        location,
+                        reminderKind,
+                        overlay,
+                        isMuted);
+                }
+
                 if (query.Length > 0
                     && !entry.IsAddDevice
                     && tile.DisplayName.IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0
@@ -546,10 +724,26 @@ namespace NokiaGadgets.Uwp.ViewModels
                     continue;
                 }
 
-                Tiles.Add(tile);
+                desired.Add(tile);
             }
 
+            ListingCollectionReconciler.Reconcile(
+                Tiles,
+                desired,
+                TileKey,
+                (current, updated) =>
+                {
+                    if (!ReferenceEquals(current, updated))
+                    {
+                        current.UpdateFrom(updated);
+                    }
+                });
             ApplyLocationRotation();
+        }
+
+        private static string TileKey(DeviceTileViewModel tile)
+        {
+            return tile.IsAddDevice ? AddDeviceKey : tile.BluetoothAddress;
         }
 
         private string ReadLastLocation(string bluetoothAddress)
@@ -563,17 +757,6 @@ namespace NokiaGadgets.Uwp.ViewModels
             return _lastLocations.TryGetValue(bluetoothAddress, out location)
                 ? location.PlaceName
                 : string.Empty;
-        }
-
-        private string ReadCustomName(string bluetoothAddress)
-        {
-            if (string.IsNullOrWhiteSpace(bluetoothAddress))
-            {
-                return null;
-            }
-
-            var stored = _settings.Read(bluetoothAddress, "accessory-name", string.Empty);
-            return string.IsNullOrWhiteSpace(stored) ? null : stored;
         }
 
         public async Task TurnOnBluetoothAsync()
@@ -622,18 +805,51 @@ namespace NokiaGadgets.Uwp.ViewModels
 
         public async Task ApplyLiveListingAsync()
         {
-            var tiles = await _catalog.LoadListingAsync();
-            ApplyListingTiles(tiles);
-            await HydrateListingChromeAsync();
-            StatusText = FormatConnectedStatus(tiles);
+            if (_isApplyingLiveListing)
+            {
+                _liveListingPending = true;
+                return;
+            }
+
+            _isApplyingLiveListing = true;
             try
             {
-                await ShowPendingSetupAsync();
+                do
+                {
+                    _liveListingPending = false;
+                    await Task.Delay(LiveListingDelay);
+                    var tiles = await Task.Run(() => _catalog.LoadListingAsync());
+                    await ApplyListingTilesAsync(tiles);
+                    StatusText = FormatConnectedStatus(tiles);
+                }
+                while (_liveListingPending);
+
+                try
+                {
+                    await ShowPendingSetupAsync();
+                }
+                catch (Exception exception)
+                {
+                    RuntimeExceptionLog.Write("DevicesViewModel.PendingSetup", exception);
+                }
+
+                await HydrateListingChromeAsync();
             }
             catch (Exception exception)
             {
-                RuntimeExceptionLog.Write("DevicesViewModel.PendingSetup", exception);
+                RuntimeExceptionLog.Write("DevicesViewModel.LiveListing", exception);
+            }
+            finally
+            {
+                _isApplyingLiveListing = false;
             }
         }
+
+        private sealed class ListingSettings
+        {
+            public string CustomName { get; set; }
+            public bool IsMuted { get; set; }
+        }
+
     }
 }
