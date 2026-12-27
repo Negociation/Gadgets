@@ -1,21 +1,21 @@
 # JBL PartyBox
 
-Fonte: [PROTOCOL.md](https://github.com/BaggaBruh/jbl-partybox-ha/blob/main/PROTOCOL.md) e `jbl_partybox/app/protocol.py`.
+Source: [PROTOCOL.md](https://github.com/BaggaBruh/jbl-partybox-ha/blob/main/PROTOCOL.md) and `jbl_partybox/app/protocol.py`.
 
-## Transporte
+## Transport
 
-Mesmo serviço GATT dos alto-falantes portáteis. No Linux o repositório original usa GATT-over-BR/EDR (PSM 31) quando o A2DP clássico está ativo. Este aplicativo tenta BLE GATT no endereço pareado.
+Uses the same GATT service as the portable speakers. On Linux, the original repository uses GATT-over-BR/EDR (PSM 31) when classic A2DP is active. This application tries BLE GATT on the paired address.
 
-## Implementado
+## Implemented
 
-- Catálogo `JblPartyBoxCatalog` com os produtos da tabela `PRODUCTS`: PartyBox 710, 110, 310, 520, 720, Encore, Encore Essential, Encore 2, Encore Essential 2, Stage 320, Club 120, On-The-Go 2 e Ultimate
-- Informação `AA 11 00` (produto `31`, bateria `33`, serial `40`, firmware `41`, nome `C1`)
-- Volume 0–32, mudo, bass boost, tons de feedback, volume boost, trava do painel, luzes e padrão
-- Equalizer custom `AA 91` / `AA 93`, níveis −2…+2 mapeados para bytes `04`…`00`, gráfico nativo do Equaliser na caixa Avançado
-- Heartbeat `AA EA 00` a cada 5 s enquanto a página do PartyBox está aberta
+- `JblPartyBoxCatalog` contains the products from the `PRODUCTS` table: PartyBox 710, 110, 310, 520, 720, Encore, Encore Essential, Encore 2, Encore Essential 2, Stage 320, Club 120, On-The-Go 2, and Ultimate.
+- Information request `AA 11 00` (product `31`, battery `33`, serial `40`, firmware `41`, name `C1`).
+- Volume 0–32, mute, bass boost, feedback tones, volume boost, panel lock, lights, and light pattern.
+- Custom equalizer `AA 91` / `AA 93`; levels −2…+2 map to bytes `04`…`00`. Displayed with the native Equaliser chart in the Advanced section.
+- Heartbeat `AA EA 00` every 5 seconds while the PartyBox page is open.
 
-## Pendente
+## Pending
 
-- Cor estática das luzes, karaokê, DJ
-- PSM 31 / ATT sobre clássico no Windows
-- Renomear no hardware (`AA 13 … C1`) — o nome local do aplicativo já existe
+- Static light color, karaoke, DJ.
+- PSM 31 / ATT over classic Bluetooth on Windows.
+- Renaming on the hardware (`AA 13 … C1`). The application already supports a local name.
