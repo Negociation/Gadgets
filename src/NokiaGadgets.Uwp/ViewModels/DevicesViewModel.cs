@@ -76,13 +76,18 @@ namespace NokiaGadgets.Uwp.ViewModels
 
         public void StartLiveUpdates()
         {
+            _liveUpdatesActive = true;
             AccessoryLiveConnectionHub.Changed -= OnLiveConnectionChanged;
             AccessoryLiveConnectionHub.Changed += OnLiveConnectionChanged;
+            AccessoryLiveConnectionHub.ListingChanged -= OnLiveListingChanged;
+            AccessoryLiveConnectionHub.ListingChanged += OnLiveListingChanged;
         }
 
         public void StopLiveUpdates()
         {
+            _liveUpdatesActive = false;
             AccessoryLiveConnectionHub.Changed -= OnLiveConnectionChanged;
+            AccessoryLiveConnectionHub.ListingChanged -= OnLiveListingChanged;
         }
 
         public ObservableCollection<DeviceTileViewModel> Tiles { get; }
@@ -186,6 +191,28 @@ namespace NokiaGadgets.Uwp.ViewModels
         private bool _liveListingPending;
         private Task _activeRefresh;
         private bool _refreshPending;
+        private bool _liveUpdatesActive;
+        private int _liveListingVersion;
+
+        private async Task<IReadOnlyList<DeviceTile>> ApplyRefreshTilesAsync(IReadOnlyList<DeviceTile> tiles, int liveVersion)
+        {
+            while (true)
+            {
+                if (liveVersion != _liveListingVersion)
+                {
+                    // A live change arrived while this refresh was reading its snapshot.
+                    liveVersion = _liveListingVersion;
+                    tiles = await Task.Run(() => _catalog.LoadListingAsync());
+                    continue;
+                }
+
+                await ApplyListingTilesAsync(tiles);
+                if (liveVersion == _liveListingVersion)
+                {
+                    return tiles;
+                }
+            }
+        }
 
         private async Task RefreshOnceAsync()
         {
@@ -194,10 +221,11 @@ namespace NokiaGadgets.Uwp.ViewModels
             Task initialHydration = Task.CompletedTask;
             try
             {
+                var liveVersion = _liveListingVersion;
                 var cachedTiles = await Task.Run(() => _catalog.LoadListingAsync());
                 if (cachedTiles.Count > 0)
                 {
-                    await ApplyListingTilesAsync(cachedTiles);
+                    cachedTiles = await ApplyRefreshTilesAsync(cachedTiles, liveVersion);
                     paintedFromCache = true;
                     StatusText = FormatConnectedStatus(cachedTiles);
                 }
@@ -215,6 +243,7 @@ namespace NokiaGadgets.Uwp.ViewModels
 
                 var bluetoothOn = WinRtBluetoothRadioMonitor.Shared.IsOn;
                 var scanActive = true;
+                var scanLiveVersion = _liveListingVersion;
                 IReadOnlyList<DeviceTile> tiles;
                 try
                 {
@@ -227,9 +256,9 @@ namespace NokiaGadgets.Uwp.ViewModels
                                 {
                                     if (scanActive)
                                     {
-                                        await ApplyListingTilesAsync(discovered);
+                                        var current = await ApplyRefreshTilesAsync(discovered, scanLiveVersion);
                                         paintedFromCache = true;
-                                        StatusText = FormatConnectedStatus(discovered);
+                                        StatusText = FormatConnectedStatus(current);
                                     }
                                 }).ConfigureAwait(false);
                             }
@@ -245,7 +274,7 @@ namespace NokiaGadgets.Uwp.ViewModels
                     scanActive = false;
                 }
 
-                await ApplyListingTilesAsync(tiles);
+                tiles = await ApplyRefreshTilesAsync(tiles, scanLiveVersion);
                 paintedFromCache = true;
                 StatusText = FormatConnectedStatus(tiles);
                 await ShowWizardForNewDevicesAsync();
@@ -787,24 +816,36 @@ namespace NokiaGadgets.Uwp.ViewModels
             await RefreshAsync();
         }
 
-        private async void OnLiveConnectionChanged(object sender, ConnectedDevice device)
+        private void OnLiveConnectionChanged(object sender, ConnectedDevice device)
         {
-            var dispatcher = Windows.ApplicationModel.Core.CoreApplication.MainView.CoreWindow == null
-                ? null
-                : Windows.ApplicationModel.Core.CoreApplication.MainView.CoreWindow.Dispatcher;
-            if (dispatcher != null && !dispatcher.HasThreadAccess)
-            {
-                await dispatcher.RunAsync(
-                    Windows.UI.Core.CoreDispatcherPriority.Normal,
-                    () => { _ = ApplyLiveListingAsync(); });
-                return;
-            }
+            OnLiveListingChanged(sender, EventArgs.Empty);
+        }
 
-            await ApplyLiveListingAsync();
+        private async void OnLiveListingChanged(object sender, EventArgs e)
+        {
+            try
+            {
+                var dispatcher = _dispatcher
+                    ?? Windows.ApplicationModel.Core.CoreApplication.MainView.CoreWindow?.Dispatcher;
+                if (dispatcher != null && !dispatcher.HasThreadAccess)
+                {
+                    await dispatcher.RunAsync(
+                        Windows.UI.Core.CoreDispatcherPriority.Normal,
+                        () => { _ = ApplyLiveListingAsync(); });
+                    return;
+                }
+
+                await ApplyLiveListingAsync();
+            }
+            catch (Exception exception)
+            {
+                RuntimeExceptionLog.Write("DevicesViewModel.LiveListing", exception);
+            }
         }
 
         public async Task ApplyLiveListingAsync()
         {
+            _liveListingVersion++;
             if (_isApplyingLiveListing)
             {
                 _liveListingPending = true;
@@ -816,24 +857,41 @@ namespace NokiaGadgets.Uwp.ViewModels
             {
                 do
                 {
-                    _liveListingPending = false;
-                    await Task.Delay(LiveListingDelay);
-                    var tiles = await Task.Run(() => _catalog.LoadListingAsync());
-                    await ApplyListingTilesAsync(tiles);
-                    StatusText = FormatConnectedStatus(tiles);
-                }
-                while (_liveListingPending);
+                    do
+                    {
+                        _liveListingPending = false;
+                        await Task.Delay(LiveListingDelay);
+                        if (!_liveUpdatesActive)
+                        {
+                            return;
+                        }
 
-                try
-                {
-                    await ShowPendingSetupAsync();
-                }
-                catch (Exception exception)
-                {
-                    RuntimeExceptionLog.Write("DevicesViewModel.PendingSetup", exception);
-                }
+                        var tiles = await Task.Run(() => _catalog.LoadListingAsync());
+                        if (!_liveUpdatesActive)
+                        {
+                            return;
+                        }
 
-                await HydrateListingChromeAsync();
+                        await ApplyListingTilesAsync(tiles);
+                        StatusText = FormatConnectedStatus(tiles);
+                    }
+                    while (_liveListingPending);
+
+                    try
+                    {
+                        await ShowPendingSetupAsync();
+                    }
+                    catch (Exception exception)
+                    {
+                        RuntimeExceptionLog.Write("DevicesViewModel.PendingSetup", exception);
+                    }
+
+                    if (_liveUpdatesActive)
+                    {
+                        await HydrateListingChromeAsync();
+                    }
+                }
+                while (_liveListingPending && _liveUpdatesActive);
             }
             catch (Exception exception)
             {
@@ -842,6 +900,7 @@ namespace NokiaGadgets.Uwp.ViewModels
             finally
             {
                 _isApplyingLiveListing = false;
+                _liveListingPending = false;
             }
         }
 

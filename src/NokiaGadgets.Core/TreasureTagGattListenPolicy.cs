@@ -30,3 +30,24 @@ public static class TreasureTagGattListenPolicy
         return true;
     }
 }
+
+public sealed class TreasureTagSubscriptionState
+{
+    private int _disconnected;
+
+    public bool IsStale => System.Threading.Volatile.Read(ref _disconnected) != 0;
+
+    public void Observe(bool isConnected)
+    {
+        if (!isConnected)
+        {
+            System.Threading.Interlocked.Exchange(ref _disconnected, 1);
+        }
+    }
+
+    public bool ShouldReplace(bool isConnected)
+    {
+        Observe(isConnected);
+        return isConnected && IsStale;
+    }
+}

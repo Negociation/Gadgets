@@ -79,6 +79,7 @@
     <Compile Include="AccessoryMonitorTask.cs" />
     <Compile Include="DeviceHubEventTask.cs" />
     <Compile Include="TreasureTagGattTask.cs" />
+    <Compile Include="TreasureTagConnectionTask.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>

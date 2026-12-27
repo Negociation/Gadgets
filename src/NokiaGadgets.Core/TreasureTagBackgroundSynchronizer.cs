@@ -18,6 +18,29 @@ public interface ITreasureTagBackgroundConnection : IDisposable
     void Register(TreasureTagBackgroundTrigger trigger);
 }
 
+public interface ITreasureTagConnectionTransport : ITreasureTagBackgroundTransport
+{
+}
+
+public enum TreasureTagAccess
+{
+    Allowed,
+    Denied,
+    Unavailable
+}
+
+public interface ITreasureTagAccessConnection
+{
+    Task<TreasureTagAccess> RequestAccessAsync();
+}
+
+public interface ITreasureTagConnectionRegistration
+{
+    Task RegisterConnectionAsync(string taskName);
+
+    void UnregisterConnection(string taskName);
+}
+
 public sealed class TreasureTagBackgroundSynchronizer
 {
     public static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(30);
@@ -30,6 +53,10 @@ public sealed class TreasureTagBackgroundSynchronizer
     private readonly Action<Exception> _log;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Dictionary<string, DateTimeOffset> _retryAfter =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _restorePending =
+        new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DateTimeOffset> _connectionRetryAfter =
         new(StringComparer.OrdinalIgnoreCase);
 
     public TreasureTagBackgroundSynchronizer(
@@ -65,6 +92,50 @@ public sealed class TreasureTagBackgroundSynchronizer
         }
     }
 
+    public async Task SynchronizeForegroundAsync()
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            _retryAfter.Clear();
+            _connectionRetryAfter.Clear();
+            await SynchronizeCoreAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    public async Task RestoreAfterConnectionAsync(string address)
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!_isEnabled())
+            {
+                return;
+            }
+
+            var devices = await _loadDevices().ConfigureAwait(false);
+            var device = TreasureTagBackgroundPolicy.FindDevice(devices, address);
+            if (device == null || !TreasureTagBackgroundPolicy.CanListen(_folder, device))
+            {
+                return;
+            }
+
+            _restorePending.Add(device.BluetoothAddress);
+            _retryAfter.Remove(device.BluetoothAddress);
+            _explicitRestoreAddress = device.BluetoothAddress;
+            await SynchronizeCoreAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _explicitRestoreAddress = null;
+            _gate.Release();
+        }
+    }
+
     private async Task SynchronizeCoreAsync()
     {
         if (!_isEnabled())
@@ -74,11 +145,13 @@ public sealed class TreasureTagBackgroundSynchronizer
                 _transport.Unregister(name);
             }
 
+            _restorePending.Clear();
             return;
         }
 
         var devices = await _loadDevices().ConfigureAwait(false);
         var desired = new Dictionary<string, TreasureTagBackgroundTrigger>(StringComparer.Ordinal);
+        var connectionTasks = new HashSet<string>(StringComparer.Ordinal);
         foreach (var device in devices)
         {
             if (!TreasureTagBackgroundPolicy.CanListen(_folder, device))
@@ -86,9 +159,20 @@ public sealed class TreasureTagBackgroundSynchronizer
                 continue;
             }
 
-            foreach (var trigger in TreasureTagBackgroundPolicy.TriggersFor(device))
+            var triggers = TreasureTagBackgroundPolicy.TriggersFor(device);
+            foreach (var trigger in triggers)
             {
                 desired[trigger.TaskName] = trigger;
+            }
+
+            if (triggers.Count > 0 && _transport is ITreasureTagConnectionTransport)
+            {
+                connectionTasks.Add(TreasureTagBackgroundTrigger.ConnectionNameFor(device.BluetoothAddress));
+            }
+
+            if (!device.IsConnected)
+            {
+                _restorePending.Add(device.BluetoothAddress);
             }
         }
 
@@ -100,7 +184,7 @@ public sealed class TreasureTagBackgroundSynchronizer
                 continue;
             }
 
-            if (desired.ContainsKey(name))
+            if (desired.ContainsKey(name) || connectionTasks.Contains(name))
             {
                 registered.Add(name);
             }
@@ -117,10 +201,26 @@ public sealed class TreasureTagBackgroundSynchronizer
                 return;
             }
 
-            var missing = TreasureTagBackgroundPolicy.TriggersFor(device)
-                .Where(trigger => desired.ContainsKey(trigger.TaskName) && !registered.Contains(trigger.TaskName))
+            var triggers = TreasureTagBackgroundPolicy.TriggersFor(device)
+                .Where(trigger => desired.ContainsKey(trigger.TaskName))
                 .ToList();
-            if (missing.Count == 0)
+            if (triggers.Count == 0)
+            {
+                continue;
+            }
+
+            var restore = _restorePending.Contains(device.BluetoothAddress)
+                && (device.IsConnected || string.Equals(
+                    _explicitRestoreAddress, device.BluetoothAddress, StringComparison.OrdinalIgnoreCase));
+            var work = triggers
+                .Where(trigger => restore || !registered.Contains(trigger.TaskName))
+                .ToList();
+            var connectionTask = TreasureTagBackgroundTrigger.ConnectionNameFor(device.BluetoothAddress);
+            var needsConnectionTask = connectionTasks.Contains(connectionTask)
+                && !registered.Contains(connectionTask)
+                && (!_connectionRetryAfter.TryGetValue(device.BluetoothAddress, out var connectionRetry)
+                    || _clock.UtcNow >= connectionRetry);
+            if (work.Count == 0 && !needsConnectionTask)
             {
                 continue;
             }
@@ -132,7 +232,10 @@ public sealed class TreasureTagBackgroundSynchronizer
 
             try
             {
-                await RegisterDeviceAsync(device, missing).ConfigureAwait(false);
+                await RegisterDeviceAsync(
+                    device,
+                    work,
+                    needsConnectionTask ? connectionTask : null).ConfigureAwait(false);
             }
             catch (Exception exception)
             {
@@ -142,9 +245,12 @@ public sealed class TreasureTagBackgroundSynchronizer
         }
     }
 
+    private string? _explicitRestoreAddress;
+
     private async Task RegisterDeviceAsync(
         ConnectedDevice device,
-        IReadOnlyList<TreasureTagBackgroundTrigger> missing)
+        IReadOnlyList<TreasureTagBackgroundTrigger> work,
+        string? connectionTask)
     {
         using (var connection = await _transport.OpenAsync(device).ConfigureAwait(false))
         {
@@ -155,37 +261,128 @@ public sealed class TreasureTagBackgroundSynchronizer
                 return;
             }
 
-            foreach (var trigger in missing)
+            if (connection is ITreasureTagAccessConnection access)
             {
-                if (!await connection.PrepareAsync(trigger).ConfigureAwait(false))
+                var result = await access.RequestAccessAsync().ConfigureAwait(false);
+                if (result == TreasureTagAccess.Denied)
                 {
-                    _retryAfter[device.BluetoothAddress] = _clock.UtcNow + RetryInterval;
-                    continue;
+                    throw new UnauthorizedAccessException(
+                        "Windows denied access to Treasure Tag " + device.BluetoothAddress + ".");
                 }
+            }
 
-                if (!await IsStillWantedAsync(trigger).ConfigureAwait(false))
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo? registrationError = null;
+            try
+            {
+                var completed = await RegisterTriggersAsync(device, connection, work).ConfigureAwait(false);
+                if (!completed)
                 {
-                    return;
-                }
-
-                if (!_transport.GetRegisteredTaskNames().Contains(trigger.TaskName))
-                {
-                    connection.Register(trigger);
-                }
-
-                // Deletion or disconnection can happen in another process while registering.
-                if (!await IsStillWantedAsync(trigger).ConfigureAwait(false))
-                {
-                    _transport.Unregister(trigger.TaskName);
                     return;
                 }
             }
+            catch (Exception exception)
+            {
+                registrationError = System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception);
+            }
+
+            // Keep monitoring reconnections even if Windows rejects a GATT trigger.
+            if (connectionTask != null && connection is ITreasureTagConnectionRegistration registration)
+            {
+                await RegisterConnectionAsync(device, connectionTask, registration).ConfigureAwait(false);
+            }
+
+            registrationError?.Throw();
 
             if (!_retryAfter.TryGetValue(device.BluetoothAddress, out var retry) || retry <= _clock.UtcNow)
             {
                 _retryAfter.Remove(device.BluetoothAddress);
             }
         }
+    }
+
+    private async Task<bool> RegisterTriggersAsync(
+        ConnectedDevice device,
+        ITreasureTagBackgroundConnection connection,
+        IReadOnlyList<TreasureTagBackgroundTrigger> work)
+    {
+        var failed = false;
+        foreach (var trigger in work)
+        {
+            if (!await connection.PrepareAsync(trigger).ConfigureAwait(false))
+            {
+                failed = true;
+                _retryAfter[device.BluetoothAddress] = _clock.UtcNow + RetryInterval;
+                continue;
+            }
+
+            if (!await IsStillWantedAsync(trigger).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            if (!_transport.GetRegisteredTaskNames().Contains(trigger.TaskName))
+            {
+                connection.Register(trigger);
+            }
+
+            // Deletion or disconnection can happen in another process while registering.
+            if (!await IsStillWantedAsync(trigger).ConfigureAwait(false))
+            {
+                _transport.Unregister(trigger.TaskName);
+                return false;
+            }
+        }
+
+        if (!failed && work.Count > 0)
+        {
+            _restorePending.Remove(device.BluetoothAddress);
+        }
+
+        return true;
+    }
+
+    private async Task RegisterConnectionAsync(
+        ConnectedDevice device,
+        string connectionTask,
+        ITreasureTagConnectionRegistration registration)
+    {
+        try
+        {
+            if (!await IsConnectionWantedAsync(device.BluetoothAddress).ConfigureAwait(false))
+            {
+                return;
+            }
+
+            await registration.RegisterConnectionAsync(connectionTask).ConfigureAwait(false);
+            if (!await IsConnectionWantedAsync(device.BluetoothAddress).ConfigureAwait(false))
+            {
+                registration.UnregisterConnection(connectionTask);
+            }
+
+            _connectionRetryAfter.Remove(device.BluetoothAddress);
+        }
+        catch (Exception exception)
+        {
+            // Button notifications remain registered if Windows cannot monitor reconnections.
+            _connectionRetryAfter[device.BluetoothAddress] = _clock.UtcNow + ConnectionRetryInterval;
+            _log(exception);
+        }
+    }
+
+    private static readonly TimeSpan ConnectionRetryInterval = TimeSpan.FromMinutes(5);
+
+    private async Task<bool> IsConnectionWantedAsync(string address)
+    {
+        if (!_isEnabled())
+        {
+            return false;
+        }
+
+        var devices = await _loadDevices().ConfigureAwait(false);
+        var device = TreasureTagBackgroundPolicy.FindDevice(devices, address);
+        return device != null
+            && TreasureTagBackgroundPolicy.CanListen(_folder, device)
+            && TreasureTagBackgroundPolicy.TriggersFor(device).Count > 0;
     }
 
     private async Task<bool> IsStillWantedAsync(TreasureTagBackgroundTrigger trigger)

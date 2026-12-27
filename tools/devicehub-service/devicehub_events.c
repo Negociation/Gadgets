@@ -862,3 +862,137 @@ int ng_launch(Api *api, void *self, void *protocol, void *parameter, int (*origi
     if (api->IsModern()) return 0;
     return original(self, protocol, parameter);
 }
+
+/* Background Treasure Tag sounds, played by the original Device Hub sound player. */
+#define SOUND_ID_LENGTH 32
+#define SOUND_REQUEST_LENGTH 50
+#define SOUND_POLL_MS 500
+#define SOUND_LEGACY_POLL_MS 2000
+#define SOUND_EXPIRY 100000000u /* 10 seconds in FILETIME units */
+
+typedef int (*SoundPlayerFunction)(void *, const u16 *, int);
+typedef unsigned long long u64;
+
+static const u16 soundRequest[] = LOCAL_ROOT L"treasure-tag-sound-request.txt";
+static const u16 soundResponse[] = LOCAL_ROOT L"treasure-tag-sound-response.txt";
+static const u16 soundCapability[] = LOCAL_ROOT L"treasure-tag-sound-service.txt";
+static const u16 soundFindPhone[] = LOCAL_ROOT L"treasure-tag-find-phone.wav";
+static const u16 soundLostTag[] = LOCAL_ROOT L"treasure-tag-lost-tag.wav";
+
+static Api *soundApi;
+static SoundPlayerFunction soundPlay;
+static int soundThreadStarted;
+static int soundAdvertised;
+static void (*soundSleep)(u32);
+
+static int soundHex(char c) {
+    return hexValue((u8)c);
+}
+
+static int soundIsFresh(Api *api, const char *request) {
+    u32 now[2];
+    u64 requested = 0, current;
+    int i;
+    for (i = 0; i < 16; i++) {
+        int value = soundHex(request[1 + SOUND_ID_LENGTH + i]);
+        if (value < 0) return 0;
+        requested = (requested << 4) | (u32)value;
+    }
+    api->GetSystemTimeAsFileTime(now);
+    current = ((u64)now[1] << 32) | now[0];
+    if (current < requested) return requested - current <= SOUND_EXPIRY;
+    return current - requested <= SOUND_EXPIRY;
+}
+
+static void soundRespond(Api *api, const char *request, int result) {
+    char response[SOUND_ID_LENGTH + 3];
+    int i;
+    for (i = 0; i < SOUND_ID_LENGTH; i++) ((volatile char *)response)[i] = request[1 + i];
+    response[SOUND_ID_LENGTH] = '|';
+    response[SOUND_ID_LENGTH + 1] = result == 0 ? '0' : '1';
+    response[SOUND_ID_LENGTH + 2] = '\n';
+    writeBytes(api, soundResponse, response, sizeof(response));
+}
+
+int ng_sound_poll(Api *api, SoundPlayerFunction play) {
+    char request[SOUND_REQUEST_LENGTH + 1];
+    u32 read = 0;
+    int i, valid = 1, result;
+    const u16 *file;
+
+    if (!api->IsModern()) {
+        if (soundAdvertised) {
+            api->DeleteFileW(soundCapability);
+            api->DeleteFileW(soundRequest);
+            soundAdvertised = 0;
+        }
+        return 0;
+    }
+
+    if (!soundAdvertised) {
+        api->DeleteFileW(soundRequest);
+        soundAdvertised = writeBytes(api, soundCapability, "1", 1);
+        return 0;
+    }
+
+    if (!readFile(api, soundRequest, request, sizeof(request), &read)) return 0;
+
+    /* Deleting the request claims it. If the app canceled it first, do not play. */
+    if (!api->DeleteFileW(soundRequest)) return 0;
+
+    if (read != SOUND_REQUEST_LENGTH
+        || (request[0] != 'F' && request[0] != 'L')
+        || request[SOUND_REQUEST_LENGTH - 1] != '\n') {
+        return 0;
+    }
+    for (i = 1; i <= SOUND_ID_LENGTH; i++) {
+        if (soundHex(request[i]) < 0) valid = 0;
+    }
+    if (!valid) return 0;
+    if (!soundIsFresh(api, request)) {
+        soundRespond(api, request, 1);
+        return 0;
+    }
+
+    file = request[0] == 'F' ? soundFindPhone : soundLostTag;
+    result = play(0, file, request[0] == 'F' ? 1 : 0);
+    soundRespond(api, request, result);
+    return result == 0;
+}
+
+static u32 soundThread(void *parameter) {
+    (void)parameter;
+    for (;;) {
+        ng_sound_poll(soundApi, soundPlay);
+        soundSleep(soundAdvertised ? SOUND_POLL_MS : SOUND_LEGACY_POLL_MS);
+    }
+}
+
+void ng_sound_start(Api *api, SoundPlayerFunction play) {
+    H module, thread;
+#if defined(_WIN64)
+    H (*createThread)(void *, unsigned __int64, u32 (*)(void *), void *, u32, u32 *);
+#else
+    H (*createThread)(void *, u32, u32 (*)(void *), void *, u32, u32 *);
+#endif
+    if (soundThreadStarted || !resolve(api)) return;
+    module = api->LoadLibraryExW(L"kernelbase.dll", 0, 0);
+    if (!module) return;
+    soundSleep = (void (*)(u32))api->GetProcAddress(module, "Sleep");
+#if defined(_WIN64)
+    createThread = (H (*)(void *, unsigned __int64, u32 (*)(void *), void *, u32, u32 *))api->GetProcAddress(module, "CreateThread");
+#else
+    createThread = (H (*)(void *, u32, u32 (*)(void *), void *, u32, u32 *))api->GetProcAddress(module, "CreateThread");
+#endif
+    if (!soundSleep || !createThread) return;
+
+    /* A marker left by an earlier service instance must not advertise this one prematurely. */
+    api->DeleteFileW(soundCapability);
+    soundApi = api;
+    soundPlay = play;
+    thread = createThread(0, 0, soundThread, 0, 0, 0);
+    if (thread) {
+        soundThreadStarted = 1;
+        api->CloseHandle(thread);
+    }
+}

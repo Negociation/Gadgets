@@ -97,7 +97,10 @@ public sealed class RestoredDeviceWizardTests : IDisposable
         var start = code.IndexOf("private async Task RefreshOnceAsync()", StringComparison.Ordinal);
         var end = code.IndexOf("private async Task ApplyListingTilesAsync", start, StringComparison.Ordinal);
         var refresh = code.Substring(start, end - start);
-        var finalListing = refresh.IndexOf("await ApplyListingTilesAsync(tiles);", StringComparison.Ordinal);
+        var finalListing = refresh.IndexOf("await ApplyRefreshTilesAsync(tiles, scanLiveVersion);", StringComparison.Ordinal);
+        var helperStart = code.IndexOf("private async Task<IReadOnlyList<DeviceTile>> ApplyRefreshTilesAsync", StringComparison.Ordinal);
+        Assert.True(helperStart >= 0 && helperStart < start);
+        Assert.Contains("await ApplyListingTilesAsync(tiles);", code.Substring(helperStart, start - helperStart));
         var wizard = refresh.IndexOf("await ShowWizardForNewDevicesAsync();", StringComparison.Ordinal);
         var hydration = refresh.IndexOf("await initialHydration;", StringComparison.Ordinal);
 

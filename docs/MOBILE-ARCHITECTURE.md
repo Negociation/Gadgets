@@ -103,6 +103,7 @@ Managed constants are in `src/NokiaGadgets.Core/DeviceHubServiceContract.cs`.
 | `MAILBOX\devicehub-events-status.txt` | Device Hub patch | Last trigger or event-write status |
 | `OEM\nokia-gadgets-patch.log` | Device Hub patch | Native service log |
 | `LOCAL\devicehub-events-cursor.txt` | App | Last processed event and per-device sequence |
+| `LOCAL\treasure-tag-sound-*` | App and Device Hub patch | Background Treasure Tag sounds; see section 8 |
 
 `<ADDRESS>` in supplemental battery file names is 12 uppercase hexadecimal digits without separators.
 
@@ -133,7 +134,7 @@ The Windows service `NokDeviceHubSvc` runs as LocalSystem. `Windows\System32\Nok
 
 ### Worker and routing
 
-A worker runs every 2 seconds. In modern mode it publishes snapshots and events for the modern app.
+A worker runs every 2 seconds and wakes earlier when the Device Hub raises an event. In modern mode, a hook at `DeviceHubEngine::RaiseDeviceHubEvent` (RVA `0x2A484`) signals an unnamed auto-reset Windows event before continuing into the original function. The worker waits 100 milliseconds to combine nearby events, then copies the device files and scans for changes. The original function still runs in both modes. If the Windows event cannot be created or waited on, the worker uses the 2-second sleep. The app remains compatible with the previous Device Hub patch.
 
 - The service filters which app may act as its client, accepting the modern or legacy package according to the toggle.
 - It redirects OEM manufacturer notification triggers to `NokiaGadgets.Background.DeviceHubEventTask`.
@@ -234,7 +235,7 @@ Three consumers process mobile changes:
 
 | Consumer | Behavior |
 | --- | --- |
-| `ForegroundAccessoryEvents` | In modern mode, polls events every 2 seconds and refreshes battery every 10 seconds and after events |
+| `ForegroundAccessoryEvents` | On PC and in both mobile modes, polls every 2 seconds, synchronizes current connection and battery state, and updates the listing from SQLite; in modern mobile mode, refreshes battery every 10 seconds and after events |
 | `DeviceHubEventTask` | Started by the OEM trigger; processes queued events, waits 2.5 seconds and retries once if none are available, then refreshes battery |
 | `AccessoryMonitorTask` | Timer with a 15-minute interval; processes events, refreshes the catalog, and observes the resulting snapshot |
 
@@ -246,6 +247,18 @@ Background tasks run only when "Executar em segundo plano" is enabled. `Accessor
 
 `AccessoryNotificationService` compares changes with persisted snapshots and applies per-device notification settings. `AccessoryToastIdentity` gives connection toasts a stable tag per device in the `accessory-connection` group, so a newer connection toast replaces the previous one. Route new connection changes through this coordinator.
 
+### Live listing updates
+
+`WinRtMonitoringComposition.CreateLiveAccessorySource()` selects the foreground source:
+
+- Modern mobile: `DeviceHubLiveAccessorySource` reads Device Hub snapshots and Hands-Free battery records. It checks file metadata every 500 milliseconds and wakes the foreground loop when those files change.
+- Legacy mobile: `WindowsLiveAccessorySource` reads the connection state of paired Bluetooth devices every 4 seconds and wakes on Windows device-watcher changes.
+- PC: `DesktopLiveAccessorySource` observes SQLite while the full-trust Monitor is alive. If the Monitor heartbeat is absent, it reads Windows connection state.
+
+`AccessoryChangeCoordinator.SynchronizeLiveAsync` processes queued events first, rereads the current state under the notification lock, and applies connection changes through the coordinator. Battery changes, including `0`, update the stored device without connection notifications; missing battery data preserves the current value. This reconciliation updates only existing visible devices. Deleted devices continue to be restored through the existing event and scan flows.
+
+`LiveListingTracker` compares the persisted listing, including changes written by background tasks or the desktop Monitor. When it changes, `AccessoryLiveConnectionHub.ListingChanged` refreshes the device list and the open device details. `DevicesViewModel` retains updates that arrive during setup or hydration and reloads SQLite if a live update occurs during a refresh.
+
 ### Treasure Tag notifications
 
 The app sends alerts to a Treasure Tag by writing to the Immediate Alert service `0x1802`, characteristic `0x2A06`, through `WinRtGattAccessoryClient`. `DeviceDetailViewModel.WriteImmediateAlertAsync` sends manual alerts on both platforms. Forwarding system notifications to Treasure Tags is implemented only on PC, through the desktop Monitor and `MonitorAppServiceHost`; Windows 10 Mobile does not forward phone notifications to the tag.
@@ -254,11 +267,29 @@ The app sends alerts to a Treasure Tag by writing to the Immediate Alert service
 
 In both mobile modes, `WinRtTreasureTagBackground` registers a `GattCharacteristicNotificationTrigger` for the key-press characteristic of each Treasure Tag and Treasure Tag Plus, and for the motion characteristic of Treasure Tag Plus. These registrations require "Executar em segundo plano". Windows starts `NokiaGadgets.Background.TreasureTagGattTask`, declared in the manifest with task type `bluetooth`, even when the app is closed or suspended. The task uses the same shared alert policy, mute settings, and toast content as the foreground watcher.
 
+Before registering these triggers, the app requests background execution access and calls `BluetoothLEDevice.RequestAccessAsync()` and `GattDeviceService.RequestAccessAsync()` on the UI thread, so Windows can ask the user for permission to access the tag. If the user denies access, the app logs the denial and asks again when it returns to the foreground. Returning to the foreground also retries registrations that previously failed. If a GATT trigger fails, the app still attempts to register the connection trigger.
+
 The task name stores the device address and alert kind. Registration is synchronized when mobile monitoring starts, every four seconds while the foreground watcher runs, after a manual connection, and when the timer or Device Hub background task runs. A new trigger is registered only while the tag is connected. An existing trigger remains registered during a temporary loss of radio contact.
 
-Deleting a device unregisters its triggers through `WinRtDeviceStoreFactory`, and manual disconnection unregisters them before releasing the connection, because Windows keeps a BLE device connected while a GATT trigger is registered. Disabling background execution unregisters all Treasure Tag triggers. Triggers are restored when the device is added again, the user reconnects it, or background execution is enabled again. The synchronizer checks the current device state before and after registering to avoid restoring a trigger for a device that was just removed.
+Treasure Tag button presses arrive through GATT notifications. On mobile, the app also registers a `DeviceConnectionChangeTrigger` for each tag, using `BluetoothLEDevice.DeviceId`, and sets `MaintainConnection` when Windows supports it. Windows starts `NokiaGadgets.Background.TreasureTagConnectionTask`, declared with task type `deviceConnectionChange`. When the tag reconnects, this task rewrites the button mode and reenables notifications on the existing GATT triggers without duplicating them. The synchronizer also restores these notifications when it observes a disconnection followed by a connection. If the connection trigger cannot be registered, the error is logged, the GATT triggers remain, and registration is retried after five minutes.
+
+The UWP `WinRtTreasureTagAlertWatcher` and the desktop Monitor's `TreasureTagGattAlertWatcher` use the shared `TreasureTagSubscriptionState`. After a tag disconnects and reconnects, they replace the old subscription and subscribe again.
+
+Deleting a device unregisters its triggers, including the connection trigger, through `WinRtDeviceStoreFactory`, and manual disconnection unregisters them before releasing the connection, because Windows keeps a BLE device connected while a GATT trigger is registered. Disabling background execution unregisters all Treasure Tag triggers. Triggers are restored when the device is added again, the user reconnects it, or background execution is enabled again. The synchronizer checks the current device state before and after registering to avoid restoring a trigger for a device that was just removed.
 
 `LOCAL\treasure-tag-alerts-<ADDRESS>.txt` stores recent key-press and motion deliveries under a shared file lock. `FileTreasureTagAlertDeduplicator` pairs deliveries from the foreground and background sources within 10 seconds and applies the existing two-second debounce, so one press produces one notification. Device deletion removes this file.
+
+### Treasure Tag alert sounds
+
+`TreasureTagSoundToastSink` wraps the toast sink of every UWP Treasure Tag alert coordinator. A key press plays `Precious Phone.wav`; a left-behind or motion alert plays `ringback.wav`. Muted alerts and quiet-zone or quiet-time alerts remain silent.
+
+- While the app is in the foreground, on both PC and mobile, `WinRtTreasureTagAlertSoundPlayer` plays the packaged sound directly with `MediaPlayer` and shows a silent toast. If playback fails asynchronously, the app shows the toast again with its toast sound.
+- While the mobile app is closed or suspended, in modern mode, the app sends a request to the patched Device Hub service. The service calls the original Nokia `PlaySound` handler (RVA `0x46B04`). Find-phone alerts use maximum volume; lost-tag alerts use the current volume.
+- If the service is unavailable, as with an older patch or in legacy mobile mode, or does not acknowledge the request within two seconds, the toast carries the sound itself. After a failed service request, the app uses toast sounds for one minute before trying the service again.
+
+The service starts a separate sound thread that checks for requests every 500 milliseconds in modern mode. It advertises support by writing `1` to `LOCAL\treasure-tag-sound-service.txt`. The app converts the packaged 16-bit PCM sounds into the 32-bit floating-point WAV layout expected by the original player and stores them as `LOCAL\treasure-tag-find-phone.wav` and `LOCAL\treasure-tag-lost-tag.wav`.
+
+`LOCAL\treasure-tag-sound-request.txt` contains 50 ASCII characters: `F` (find phone) or `L` (lost tag), a 32-character request ID, a 16-character hexadecimal Windows FILETIME, and a newline. The service deletes the request to claim it, discards requests older than 10 seconds, and writes `<request ID>|0` or `<request ID>|1` followed by a newline to `LOCAL\treasure-tag-sound-response.txt`. `0` means playback started. These files are shared by all Treasure Tags and are not tied to one device.
 
 On PC, the UWP app does not register these mobile background triggers. The full-trust desktop Monitor continues to own Treasure Tag GATT access while its heartbeat is alive, and `WinRtTreasureTagAlertWatcher` remains the UWP fallback.
 

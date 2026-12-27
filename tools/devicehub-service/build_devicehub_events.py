@@ -15,7 +15,7 @@ import pefile
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE / "devicehub_events.c"
 OUTPUT = HERE / "devicehub_events.json"
-EXPORTS = ("ng_sync_mode", "ng_scan", "ng_route_trigger", "ng_launch")
+EXPORTS = ("ng_sync_mode", "ng_scan", "ng_route_trigger", "ng_launch", "ng_sound_start")
 
 
 def find_compiler() -> Path:

@@ -83,6 +83,11 @@
             <Task Type="bluetooth" />
           </BackgroundTasks>
         </Extension>
+        <Extension Category="windows.backgroundTasks" EntryPoint="NokiaGadgets.Background.TreasureTagConnectionTask">
+          <BackgroundTasks>
+            <Task Type="deviceConnectionChange" />
+          </BackgroundTasks>
+        </Extension>
         <Extension Category="windows.backgroundTasks" EntryPoint="NokiaGadgets.Background.DeviceHubEventTask">
           <BackgroundTasks>
             <Task Type="systemEvent" />

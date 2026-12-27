@@ -33,7 +33,9 @@ $PreviousPatchedSha256 = @(
     '44CA0A87C8EDB8B240184DB262A2F6C6C31B0A9F3E578973324EA130C10C7B67',
     '4B9D5D5E1F5A2ECAB6C6187A68373C117520D61C82AF470C1C088A20D4884E0D',
     'CCB0C959A821C9E0701CCD4B13B69B1B54959B6161FA60026B8BE0BA61F14D2A',
-    'BCA611FF51AC409383A58CBDD6A5CE7D30AA6829AFB1FACB121AAF3DEF053CA7'
+    'BCA611FF51AC409383A58CBDD6A5CE7D30AA6829AFB1FACB121AAF3DEF053CA7',
+    '95B52AB49BE5212D5E3243B4AA90D1998CFED3D396E9088CA0E413CEDEB0A5E6',
+    'CBAE5B09D8BF0302DAA8E5944E8540DA5494EBCFA9E3F495D21D750F0D4248B1'
 )
 $MailboxRelative = 'SharedData\OEM\Public\Nokia\DeviceHub\NokiaGadgets'
 $PackageSid = 'S-1-15-2-796020402-4208920268-1048302014-368276342-1612880267-4068739556-448304667'
@@ -346,6 +348,17 @@ try {
             Write-Replacement $restore $live $OriginalSha256
             if (Test-Path -LiteralPath $side) { Remove-Item -LiteralPath $side -Force }
             if ((HashOf $hostDll) -ne $HostSha256) { throw 'O host de System32 mudou. Isso nao deveria acontecer.' }
+            $soundLocal = Join-Path $Data 'Users\DefApps\APPDATA\Local\Packages\NokiaGadgets.Uwp_x0pjpdht0k6c4\LocalState'
+            foreach ($soundFile in @('treasure-tag-sound-service.txt', 'treasure-tag-sound-request.txt', 'treasure-tag-sound-response.txt')) {
+                $soundPath = Join-Path $soundLocal $soundFile
+                if (Test-Path -LiteralPath $soundPath) {
+                    try {
+                        Remove-Item -LiteralPath $soundPath -Force
+                    } catch {
+                        Say "Nao removi $soundPath : $($_.Exception.Message)" 'Yellow'
+                    }
+                }
+            }
             if (-not $TestRoot) { Write-VolumeCache -DriveLetter $root[0] }
             Say 'Pronto: o NokCgSvc.dll original voltou para Update2.' 'Green'
         }

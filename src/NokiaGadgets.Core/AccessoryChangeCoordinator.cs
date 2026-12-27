@@ -84,6 +84,125 @@ public sealed class AccessoryChangeCoordinator
         return processed;
     }
 
+    // Reconciles current state even when another process already consumed the queued events.
+    public async Task<int> SynchronizeLiveAsync(
+        Func<Task<IReadOnlyList<AccessoryLiveSnapshot>>> readSnapshots,
+        string source)
+    {
+        if (readSnapshots is null)
+        {
+            throw new ArgumentNullException(nameof(readSnapshots));
+        }
+
+        var initial = await readSnapshots().ConfigureAwait(false);
+        var hasEvents = _options.Events != null && _options.Events.ReadPending().Count > 0;
+        if (!hasEvents && (await FindLiveChangesAsync(initial).ConfigureAwait(false)).Count == 0)
+        {
+            return 0;
+        }
+
+        var setup = new List<ConnectedDevice>();
+        var changed = 0;
+        using (var lease = await _lock.AcquireAsync().ConfigureAwait(false))
+        {
+            changed += await DrainAsync(source, lease, setup).ConfigureAwait(false);
+            var snapshots = await readSnapshots().ConfigureAwait(false);
+            foreach (var change in await FindLiveChangesAsync(snapshots).ConfigureAwait(false))
+            {
+                var current = change.Current;
+                var updated = change.Updated;
+                if (current.IsConnected != updated.IsConnected)
+                {
+                    if (await ApplyAsync(
+                            new AccessoryChangeNotice(
+                                current.BluetoothAddress,
+                                current.Name,
+                                updated.IsConnected,
+                                updated.BatteryPercent),
+                            source,
+                            lease,
+                            null,
+                            setup).ConfigureAwait(false))
+                    {
+                        changed++;
+                        if (updated.IsConnected && updated.IsCharging)
+                        {
+                            var charging = await _catalog.ApplyLiveBatteryAsync(updated).ConfigureAwait(false);
+                            if (charging != null)
+                            {
+                                _options.Changed?.Invoke(charging);
+                            }
+                        }
+                    }
+
+                    continue;
+                }
+
+                var saved = await _catalog.ApplyLiveBatteryAsync(updated).ConfigureAwait(false);
+                if (saved != null)
+                {
+                    _options.Changed?.Invoke(saved);
+                    changed++;
+                }
+            }
+        }
+
+        await RequestSetupAsync(setup).ConfigureAwait(false);
+        return changed;
+    }
+
+    private async Task<List<LiveChange>> FindLiveChangesAsync(IReadOnlyList<AccessoryLiveSnapshot> snapshots)
+    {
+        var changes = new List<LiveChange>();
+        if (snapshots.Count == 0)
+        {
+            return changes;
+        }
+
+        var byAddress = new Dictionary<string, AccessoryLiveSnapshot>(StringComparer.OrdinalIgnoreCase);
+        foreach (var snapshot in snapshots)
+        {
+            byAddress[snapshot.BluetoothAddress] = snapshot;
+        }
+
+        var hidden = new HashSet<string>(
+            (await _catalog.LoadDeletedDevicesAsync().ConfigureAwait(false))
+                .Where(entry => entry.IsDeleted)
+                .Select(entry => entry.BluetoothAddress),
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var current in await _catalog.LoadStoredDevicesAsync().ConfigureAwait(false))
+        {
+            if (!ConnectedDevice.IsBluetoothAddress(current.BluetoothAddress)
+                || hidden.Contains(current.BluetoothAddress)
+                || !byAddress.TryGetValue(current.BluetoothAddress, out var snapshot))
+            {
+                continue;
+            }
+
+            var updated = snapshot.ApplyTo(current);
+            if (AccessoryLiveSnapshot.Differs(current, updated)
+                && !await _catalog.IsHiddenAsync(current.BluetoothAddress).ConfigureAwait(false))
+            {
+                changes.Add(new LiveChange(current, updated));
+            }
+        }
+
+        return changes;
+    }
+
+    private sealed class LiveChange
+    {
+        public LiveChange(ConnectedDevice current, ConnectedDevice updated)
+        {
+            Current = current;
+            Updated = updated;
+        }
+
+        public ConnectedDevice Current { get; }
+        public ConnectedDevice Updated { get; }
+    }
+
     public async Task ObserveSnapshotAsync(IReadOnlyList<ConnectedDevice> devices, string source)
     {
         await RefreshRadioAsync().ConfigureAwait(false);
