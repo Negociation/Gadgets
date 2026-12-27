@@ -157,11 +157,12 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                 new WinRtAccessorySnapshotStore(),
                 settings,
                 toasts,
-                alerts ?? new TreasureTagAlertCoordinator(
+                alerts ?? WinRtTreasureTagBackground.CreateAlerts(
                     settings,
                     toasts,
-                    quietZones: new WinRtQuietZoneStore(),
-                    wifi: WinRtWifiNetworkService.Shared),
+                    TreasureTagAlertSource.Background,
+                    new WinRtQuietZoneStore(),
+                    WinRtWifiNetworkService.Shared),
                 WinRtBatteryProgressToast.CreateIfSupported(),
                 WinRtBluetoothRadioMonitor.Shared);
         }

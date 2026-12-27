@@ -237,6 +237,24 @@
                                     Foreground="{Binding ForegroundBrush}" />
                             </StackPanel>
                         </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="DeviceListingRowTemplate">
+            <Grid
+                Width="{Binding ItemWidth}"
+                Height="{Binding ItemHeight}"
+                Margin="{Binding ItemMargin}"
+                HorizontalAlignment="Stretch"
+                PointerEntered="Tile_PointerEntered"
+                PointerExited="Tile_PointerExited"
+                Holding="Tile_Holding"
+                RightTapped="Tile_RightTapped">
+                <Border
+                    Background="{Binding TileBrush}"
+                    CornerRadius="{Binding CornerRadius}">
+                    <Grid>
                         <Grid
                             Visibility="{Binding ListLayoutVisibility}"
                             Padding="0">
@@ -486,7 +504,7 @@
                 VerticalAlignment="Stretch"
                 IsItemClickEnabled="True"
                 ItemClick="ConnectedDeviceList_ItemClick"
-                ItemTemplate="{StaticResource DeviceListingItemTemplate}"
+                ItemTemplate="{StaticResource DeviceListingRowTemplate}"
                 ItemContainerStyle="{StaticResource ListItemContainerStyle}"
                 SelectionMode="None"
                 Visibility="Collapsed"

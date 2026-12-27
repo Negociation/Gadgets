@@ -20,7 +20,13 @@ public sealed class DeviceCatalogService
         return await CreateVisibleTilesAsync(stored).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<DeviceTile>> RefreshAsync()
+    public Task<IReadOnlyList<DeviceTile>> RefreshAsync()
+    {
+        return RefreshAsync(null);
+    }
+
+    public async Task<IReadOnlyList<DeviceTile>> RefreshAsync(
+        Func<IReadOnlyList<DeviceTile>, Task>? discovered)
     {
         await _store.InitializeAsync().ConfigureAwait(false);
         var deletions = _store as IDeviceDeletionStore;
@@ -28,7 +34,43 @@ public sealed class DeviceCatalogService
             ? null
             : await deletions.CaptureDeletionTokenAsync().ConfigureAwait(false);
         var scanStartedUtc = DateTime.UtcNow;
-        var scanned = await _scanner.GetConnectedDevicesAsync().ConfigureAwait(false);
+        IReadOnlyList<ConnectedDevice> scanned;
+        if (discovered != null && _scanner is IProgressiveBluetoothScanner progressive)
+        {
+            scanned = await progressive.ScanAsync(async devices =>
+            {
+                // Show connection changes before slow battery reads finish.
+                // The final scan remains the only persisted snapshot.
+                var previous = await _store.LoadAsync().ConfigureAwait(false);
+                var times = await _store.LoadUpdatedAtUtcAsync().ConfigureAwait(false);
+                var previousByAddress = previous.ToDictionary(
+                    device => device.BluetoothAddress,
+                    StringComparer.OrdinalIgnoreCase);
+                var preview = devices.Select(device =>
+                {
+                    if (device.IsConnected
+                        && device.BatteryPercent == null
+                        && previousByAddress.TryGetValue(device.BluetoothAddress, out var known)
+                        && known.IsConnected
+                        && known.BatteryPercent != null)
+                    {
+                        return device.WithConnection(true, known.BatteryPercent, device.IsCharging || known.IsCharging);
+                    }
+
+                    return device;
+                }).ToList();
+                var merged = LiveListingScanMerge.PreserveNewerLiveConnections(
+                    preview,
+                    previous,
+                    times,
+                    scanStartedUtc);
+                await discovered(await CreateVisibleTilesAsync(merged).ConfigureAwait(false)).ConfigureAwait(false);
+            }).ConfigureAwait(false);
+        }
+        else
+        {
+            scanned = await _scanner.GetConnectedDevicesAsync().ConfigureAwait(false);
+        }
         var stored = await _store.LoadAsync().ConfigureAwait(false);
         var updatedAtUtc = await _store.LoadUpdatedAtUtcAsync().ConfigureAwait(false);
         var connected = LiveListingScanMerge.PreserveNewerLiveConnections(
@@ -168,6 +210,15 @@ public sealed class DeviceCatalogService
         return await IsHiddenAsync(device.BluetoothAddress).ConfigureAwait(false)
             ? DeletedDeviceObservation.StillDeleted
             : DeletedDeviceObservation.NotDeleted;
+    }
+
+    public async Task RecordRemovalDisconnectAsync(string bluetoothAddress)
+    {
+        await _store.InitializeAsync().ConfigureAwait(false);
+        if (_store is IDeviceDeletionStore deletions)
+        {
+            await deletions.RecordRemovalDisconnectAsync(bluetoothAddress).ConfigureAwait(false);
+        }
     }
 
     public async Task AddManuallyAsync(ConnectedDevice device)

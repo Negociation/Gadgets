@@ -7,10 +7,10 @@ public sealed class PackageVersionTests
     {
         var manifest = File.ReadAllText(RepoFile("src", "NokiaGadgets.Uwp", "Package.appxmanifest"));
 
-        Assert.Contains(@"Version=""1.0.19.0""", manifest);
+        Assert.Contains(@"Version=""1.0.23.0""", manifest);
         Assert.DoesNotContain(@"Version=""1.0.11.0""", manifest);
-        Assert.Equal("1.0.19.0", AppPackageVersion.Package);
-        Assert.Equal("1.0.19", AppPackageVersion.Display);
+        Assert.Equal("1.0.23.0", AppPackageVersion.Package);
+        Assert.Equal("1.0.23", AppPackageVersion.Display);
     }
 
     [Fact]

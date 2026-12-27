@@ -29,11 +29,14 @@ public static class DeviceRemoval
         try
         {
             await disconnectAsync(bluetoothAddress).ConfigureAwait(true);
-            return null;
         }
         catch (Exception exception)
         {
             return exception;
         }
+
+        // The app may be suspended before another scan observes the disconnection.
+        await catalog.RecordRemovalDisconnectAsync(bluetoothAddress).ConfigureAwait(true);
+        return null;
     }
 }

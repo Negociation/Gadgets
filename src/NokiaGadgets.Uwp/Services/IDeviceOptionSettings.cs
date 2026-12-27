@@ -6,4 +6,12 @@ namespace NokiaGadgets.Uwp.Services
 
         void Save(string bluetoothAddress, string optionId, string value);
     }
+
+    public interface IDeviceOptionSettingsBatch
+    {
+        System.Collections.Generic.IReadOnlyDictionary<string, string> ReadMany(
+            System.Collections.Generic.IEnumerable<string> bluetoothAddresses,
+            string optionId,
+            string fallback);
+    }
 }

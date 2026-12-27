@@ -135,6 +135,52 @@ public sealed partial class SqliteDeviceStore : IDeviceDeletionStore
         });
     }
 
+    // Device Hub publishes snapshots every two seconds and can briefly report the previous connection.
+    public static readonly TimeSpan RemovalSettlingPeriod = TimeSpan.FromSeconds(5);
+
+    private static async Task MigrateRemovedBluetoothDevicesAsync(SQLiteAsyncConnection connection)
+    {
+        var columns = await connection.GetTableInfoAsync("deleted_devices").ConfigureAwait(false);
+        if (columns.Count == 0
+            || columns.Any(column => string.Equals(column.Name, "RemovalDisconnectedAtUtc", StringComparison.OrdinalIgnoreCase)))
+        {
+            return;
+        }
+
+        await connection.RunInTransactionAsync(db =>
+        {
+            var current = db.GetTableInfo("deleted_devices");
+            if (current.Any(column => string.Equals(column.Name, "RemovalDisconnectedAtUtc", StringComparison.OrdinalIgnoreCase)))
+            {
+                return;
+            }
+
+            db.Execute("ALTER TABLE deleted_devices ADD COLUMN RemovalDisconnectedAtUtc bigint");
+            // Previous versions did not persist the disconnection performed during removal.
+            foreach (var row in db.Table<DeletedDeviceRow>().ToList()
+                         .Where(row => row.IsDeleted && row.WaitingForDisconnect
+                             && ConnectedDevice.IsBluetoothAddress(row.BluetoothAddress)))
+            {
+                db.Execute("UPDATE deleted_devices SET WaitingForDisconnect = 0 WHERE Id = ?", row.Id);
+            }
+        }).ConfigureAwait(false);
+    }
+
+    public Task RecordRemovalDisconnectAsync(string bluetoothAddress)
+    {
+        return TransactAsync(db =>
+        {
+            var deleted = FindDeleted(db, ConnectedDevice.NormalizeAddress(bluetoothAddress));
+            if (deleted != null && deleted.WaitingForDisconnect)
+            {
+                deleted.RemovalDisconnectedAtUtc = DateTime.UtcNow;
+                db.Update(deleted);
+            }
+
+            return true;
+        });
+    }
+
     public Task MarkDeletedBluetoothDevicesDisconnectedAsync()
     {
         return TransactAsync(db =>
@@ -253,12 +299,25 @@ public sealed partial class SqliteDeviceStore : IDeviceDeletionStore
 
                 if (incoming.TryGetValue(deleted.BluetoothAddress, out var observed))
                 {
-                    ObserveDeleted(db, deleted, observed);
+                    if (deleted.UnpairedAfterDeletion && !observed.IsConnected)
+                    {
+                        Restore(db, deleted, observed, writeDevice: true);
+                    }
+                    else
+                    {
+                        ObserveDeleted(db, deleted, observed);
+                    }
                 }
                 else
                 {
                     // Unpairing or unplugging removes the device from the scan.
                     MarkDisconnected(db, deleted);
+                    if (ConnectedDevice.IsBluetoothAddress(deleted.BluetoothAddress)
+                        && !deleted.UnpairedAfterDeletion)
+                    {
+                        deleted.UnpairedAfterDeletion = true;
+                        db.Update(deleted);
+                    }
                 }
             }
         }
@@ -410,7 +469,11 @@ public sealed partial class SqliteDeviceStore : IDeviceDeletionStore
 
         if (deleted.WaitingForDisconnect)
         {
-            return false;
+            if (!deleted.RemovalDisconnectedAtUtc.HasValue
+                || DateTime.UtcNow - AsUtc(deleted.RemovalDisconnectedAtUtc.Value) < RemovalSettlingPeriod)
+            {
+                return false;
+            }
         }
 
         Restore(db, deleted, device, writeDevice: true);
@@ -423,6 +486,7 @@ public sealed partial class SqliteDeviceStore : IDeviceDeletionStore
         ClearRelatedData(db, deleted.BluetoothAddress);
         deleted.IsDeleted = false;
         deleted.WaitingForDisconnect = false;
+        deleted.UnpairedAfterDeletion = false;
         deleted.RestoredAtUtc = DateTime.UtcNow;
         deleted.RestoredRecordId = Guid.NewGuid().ToString("N");
         deleted.SetupPending = !IsNfc(deleted.BluetoothAddress) && !IsWired(deleted);
@@ -430,6 +494,12 @@ public sealed partial class SqliteDeviceStore : IDeviceDeletionStore
         db.Update(deleted);
         if (writeDevice)
         {
+            // Connection events may omit the audio type that identifies a generic headset.
+            if (device.AudioLink == AudioLink.None && deleted.AudioLink == (int)AudioLink.Bluetooth)
+            {
+                device = device.WithAudio(AudioLink.Bluetooth, deleted.HasMicrophone);
+            }
+
             db.InsertOrReplace(ToRow(device));
         }
     }

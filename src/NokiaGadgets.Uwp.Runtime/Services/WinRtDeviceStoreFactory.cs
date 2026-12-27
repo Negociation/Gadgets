@@ -13,7 +13,17 @@ namespace NokiaGadgets.Uwp.Runtime.Services
         {
             var folder = localFolder ?? ApplicationData.Current.LocalFolder.Path;
             var cleaner = CreateCleaner(folder);
-            return new SqliteDeviceStore(Path.Combine(folder, "nokia-gadgets.db"), cleaner.Clear);
+            return new SqliteDeviceStore(Path.Combine(folder, "nokia-gadgets.db"), address =>
+            {
+                try
+                {
+                    WinRtTreasureTagBackground.UnregisterDevice(address);
+                }
+                finally
+                {
+                    cleaner.Clear(address);
+                }
+            });
         }
 
         public static void ClearPendingSettings()

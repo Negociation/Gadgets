@@ -31,6 +31,7 @@ public sealed class DeletedDeviceDataCleaner
         DeleteIcons("TreasureTagTiles", address);
         ClearNavigation(address);
         new AccessoryBatteryCache(Path.Combine(_folder, BatteryCacheFileName)).Forget(address);
+        FileTreasureTagAlertDeduplicator.Forget(_folder, address);
 
         var settings = _settings();
         if (settings == null)

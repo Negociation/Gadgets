@@ -71,6 +71,7 @@ namespace NokiaGadgets.Uwp.Services
             if (!enabled)
             {
                 WinRtBackgroundExecutionSettings.SetEnabled(false);
+                WinRtTreasureTagBackground.UnregisterAll();
                 if (!ShouldKeepMonitor())
                 {
                     await StopAsync().ConfigureAwait(true);
@@ -106,6 +107,7 @@ namespace NokiaGadgets.Uwp.Services
         {
             Unregister(AccessoryMonitorSchedule.TaskName);
             Unregister(DeviceHubEventContract.TaskName);
+            WinRtTreasureTagBackground.UnregisterAll();
             await StopPlatformAsync().ConfigureAwait(true);
         }
 
@@ -321,6 +323,7 @@ namespace NokiaGadgets.Uwp.Services
                 var allowed = await RequestBackgroundAccessAsync().ConfigureAwait(true);
                 if (!allowed)
                 {
+                    WinRtTreasureTagBackground.UnregisterAll();
                     WriteStatus("denied");
                     return;
                 }
@@ -328,11 +331,14 @@ namespace NokiaGadgets.Uwp.Services
                 RegisterMobileTimer();
                 // The native service follows the saved toggle immediately, so register for that preference.
                 DeviceHubTriggerRegistration.Synchronize(WinRtModernGadgetsSettings.IsEnabled());
+                WinRtTreasureTagBackground.RequestSynchronization();
                 await RunBaselineAsync().ConfigureAwait(true);
+                WinRtTreasureTagBackground.RequestSynchronization();
             }
             else
             {
                 DeviceHubTriggerRegistration.Synchronize(false);
+                WinRtTreasureTagBackground.UnregisterAll();
             }
 
             WriteStatus("mobile-monitor");

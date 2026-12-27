@@ -83,6 +83,8 @@
     <Compile Include="Services\WinRtModernGadgetsSettings.cs" />
     <Compile Include="Services\WinRtDeviceHubDropReader.cs" />
     <Compile Include="Services\WinRtGattAccessoryClient.cs" />
+    <Compile Include="Services\WinRtGattSessions.cs" />
+    <Compile Include="Services\WinRtTreasureTagBackground.cs" />
     <Compile Include="Services\WinRtSharedGattBatteryReader.cs" />
     <Compile Include="Services\WinRtSurfaceHidClient.cs" />
     <Compile Include="Services\WinRtClassicBatteryReader.cs" />

@@ -191,6 +191,10 @@ public sealed class AccessoryChangeCoordinator
         }
 
         var stored = await _catalog.LoadStoredDevicesAsync().ConfigureAwait(false);
+        var restoredDevice = restored
+            ? stored.FirstOrDefault(device =>
+                string.Equals(device.BluetoothAddress, notice.BluetoothAddress, StringComparison.OrdinalIgnoreCase))
+            : null;
         var storedDevice = restored
             ? null
             : stored.FirstOrDefault(device =>
@@ -212,8 +216,8 @@ public sealed class AccessoryChangeCoordinator
             notice.IsConnected,
             notice.BatteryPercent,
             item?.IsCharging ?? storedDevice?.IsCharging ?? false,
-            storedDevice?.AudioLink ?? AudioLink.None,
-            storedDevice?.HasMicrophone ?? false);
+            storedDevice?.AudioLink ?? restoredDevice?.AudioLink ?? AudioLink.None,
+            storedDevice?.HasMicrophone ?? restoredDevice?.HasMicrophone ?? false);
 
         if (storedDevice is null)
         {
@@ -244,13 +248,18 @@ public sealed class AccessoryChangeCoordinator
         {
             var completed = await _catalog.IsOobeCompletedAsync(device.BluetoothAddress).ConfigureAwait(false);
             var hidden = await _catalog.IsHiddenAsync(device.BluetoothAddress).ConfigureAwait(false);
-            if (AutoWizardPolicy.ShouldLaunch(
-                _options.AutoWizardEnabled(),
-                device.IsConnected,
-                completed,
-                hidden,
-                device.Name,
-                device.AudioLink == AudioLink.Bluetooth))
+            var pendingRestoredSetup = (await _catalog.LoadPendingSetupAsync().ConfigureAwait(false))
+                .Any(address => string.Equals(address, device.BluetoothAddress, StringComparison.OrdinalIgnoreCase));
+            var shouldLaunch = pendingRestoredSetup
+                ? AutoWizardPolicy.ShouldLaunchRestored(_options.AutoWizardEnabled(), device, completed, hidden)
+                : AutoWizardPolicy.ShouldLaunch(
+                    _options.AutoWizardEnabled(),
+                    device.IsConnected,
+                    completed,
+                    hidden,
+                    device.Name,
+                    device.AudioLink == AudioLink.Bluetooth);
+            if (shouldLaunch)
             {
                 setup.Add(device);
             }

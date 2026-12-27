@@ -21,6 +21,8 @@ public sealed class DeletedDeviceRow
     public DateTime? RestoredAtUtc { get; set; }
     public bool IsDeleted { get; set; }
     public bool WaitingForDisconnect { get; set; }
+    public DateTime? RemovalDisconnectedAtUtc { get; set; }
+    public bool UnpairedAfterDeletion { get; set; }
     public bool CleanupPending { get; set; }
     public bool SetupPending { get; set; }
     public bool SetupNotificationClaimed { get; set; }

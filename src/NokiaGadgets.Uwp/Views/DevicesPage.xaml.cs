@@ -32,8 +32,6 @@ namespace NokiaGadgets.Uwp.Views
             _navigator = App.Services.GetRequiredService<INavigator>();
             _dialogs = App.Services.GetRequiredService<IDialogService>();
             _settings = App.Services.GetRequiredService<IDeviceOptionSettings>();
-            ConnectedDeviceList.ItemsSource = ViewModel.Tiles;
-            ConnectedDeviceRows.ItemsSource = ViewModel.Tiles;
             _locationRotationTimer = new DispatcherTimer
             {
                 Interval = TimeSpan.FromMilliseconds(50)
@@ -48,22 +46,96 @@ namespace NokiaGadgets.Uwp.Views
             base.OnNavigatedTo(e);
             ApplyListingLayout();
             ViewModel.StartLiveUpdates();
-            await ViewModel.RefreshAsync();
+            _isListingActive = true;
+            ViewModel.Tiles.CollectionChanged -= Tiles_CollectionChanged;
+            ViewModel.Tiles.CollectionChanged += Tiles_CollectionChanged;
+            App.ReturnedToForeground -= OnReturnedToForeground;
+            App.ReturnedToForeground += OnReturnedToForeground;
             var shell = FindShell();
             if (shell != null)
             {
                 ApplySearch(shell.GadgetSearchQuery);
             }
 
-            ApplyListingLayout();
             StartLocationRotation();
+            await ViewModel.RefreshAsync();
+            if (!_isListingActive)
+            {
+                return;
+            }
+
+            shell = FindShell();
+            if (shell != null)
+            {
+                ApplySearch(shell.GadgetSearchQuery);
+            }
+
+            ApplyListingLayout();
         }
 
         protected override void OnNavigatedFrom(NavigationEventArgs e)
         {
+            ViewModel.Tiles.CollectionChanged -= Tiles_CollectionChanged;
             StopLocationRotation();
             ViewModel.StopLiveUpdates();
+            App.ReturnedToForeground -= OnReturnedToForeground;
+            _isListingActive = false;
             base.OnNavigatedFrom(e);
+        }
+
+        private static readonly TimeSpan ForegroundRefreshDelay = TimeSpan.FromSeconds(1);
+        private static readonly TimeSpan ForegroundFollowUpDelay = TimeSpan.FromSeconds(5);
+        private bool _isListingActive;
+        private bool _isRefreshingAfterReturn;
+
+        private async void OnReturnedToForeground(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!Dispatcher.HasThreadAccess)
+                {
+                    await Dispatcher.RunAsync(
+                        Windows.UI.Core.CoreDispatcherPriority.Normal,
+                        () => OnReturnedToForeground(sender, e));
+                    return;
+                }
+
+                if (!_isListingActive || _isRefreshingAfterReturn)
+                {
+                    return;
+                }
+
+                _isRefreshingAfterReturn = true;
+                try
+                {
+                    // Resuming and leaving the background can both signal the same return.
+                    await System.Threading.Tasks.Task.Delay(ForegroundRefreshDelay);
+                    if (!_isListingActive)
+                    {
+                        return;
+                    }
+
+                    await ViewModel.RefreshAsync();
+
+                    // Device Hub can publish a reconnection shortly after the app returns.
+                    if (_isListingActive && await ViewModel.HasRemovedDevicesAsync())
+                    {
+                        await System.Threading.Tasks.Task.Delay(ForegroundFollowUpDelay);
+                        if (_isListingActive)
+                        {
+                            await ViewModel.RefreshAsync();
+                        }
+                    }
+                }
+                finally
+                {
+                    _isRefreshingAfterReturn = false;
+                }
+            }
+            catch (Exception exception)
+            {
+                NokiaGadgets.Uwp.Runtime.Services.RuntimeExceptionLog.Write("DevicesPage.ReturnedToForeground", exception);
+            }
         }
 
         public void ApplySearch(string query)
@@ -128,6 +200,17 @@ namespace NokiaGadgets.Uwp.Views
             ConnectedDeviceRows.Padding = listingPadding;
             ConnectedDeviceList.Visibility = usesList ? Visibility.Collapsed : Visibility.Visible;
             ConnectedDeviceRows.Visibility = usesList ? Visibility.Visible : Visibility.Collapsed;
+            var activeListing = usesList ? (ListViewBase)ConnectedDeviceRows : ConnectedDeviceList;
+            var inactiveListing = usesList ? (ListViewBase)ConnectedDeviceList : ConnectedDeviceRows;
+            if (inactiveListing.ItemsSource != null)
+            {
+                inactiveListing.ItemsSource = null;
+            }
+
+            if (!ReferenceEquals(activeListing.ItemsSource, ViewModel.Tiles))
+            {
+                activeListing.ItemsSource = ViewModel.Tiles;
+            }
             ApplyListingItemContainer(usesList);
             ApplyListingWrap(usesList, inset);
             var listWidth = usesList ? ResolveListItemWidth() : TileLayout.MaxSize;
@@ -160,6 +243,32 @@ namespace NokiaGadgets.Uwp.Views
             ScrollViewer.SetVerticalScrollBarVisibility(
                 listing,
                 chainHeader ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto);
+        }
+
+        private void Tiles_CollectionChanged(
+            object sender,
+            System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        {
+            if (!_isListingActive)
+            {
+                return;
+            }
+
+            var windowWidth = ActualWidth > 0
+                ? ActualWidth
+                : Window.Current == null ? 0 : Window.Current.Bounds.Width;
+            if (!ListingLayout.ChainsHeaderWithListing(ActualHeight, windowWidth))
+            {
+                return;
+            }
+
+            // The saved devices arrive before the background scan finishes.
+            var listing = _usesList ? (ListViewBase)ConnectedDeviceRows : ConnectedDeviceList;
+            var height = ResolveChainedListingHeight(_usesList);
+            if (listing.Height != height)
+            {
+                listing.Height = height;
+            }
         }
 
         private double ResolveChainedListingHeight(bool usesList)
@@ -219,10 +328,19 @@ namespace NokiaGadgets.Uwp.Views
 
         private void ApplyListingItemContainer(bool usesList)
         {
-            ConnectedDeviceList.ItemContainerStyle = (Style)Resources["TileItemContainerStyle"];
+            var tileStyle = (Style)Resources["TileItemContainerStyle"];
+            if (!ReferenceEquals(ConnectedDeviceList.ItemContainerStyle, tileStyle))
+            {
+                ConnectedDeviceList.ItemContainerStyle = tileStyle;
+            }
+
             if (usesList)
             {
-                ConnectedDeviceRows.ItemContainerStyle = (Style)Resources["ListItemContainerStyle"];
+                var listStyle = (Style)Resources["ListItemContainerStyle"];
+                if (!ReferenceEquals(ConnectedDeviceRows.ItemContainerStyle, listStyle))
+                {
+                    ConnectedDeviceRows.ItemContainerStyle = listStyle;
+                }
             }
         }
 

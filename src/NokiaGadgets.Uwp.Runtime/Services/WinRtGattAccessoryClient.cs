@@ -323,12 +323,23 @@ namespace NokiaGadgets.Uwp.Services
                     device = await BluetoothLEDevice.FromBluetoothAddressAsync(address);
                     if (device != null)
                     {
-                        await HoldConnectionAsync(bluetoothAddress, device).ConfigureAwait(true);
+                        CheckDisconnect(bluetoothAddress);
+                        var supportsDeviceId = WinRtGattSessions.SupportsBluetoothDeviceId;
+                        if (supportsDeviceId)
+                        {
+                            await HoldConnectionAsync(bluetoothAddress, device, null).ConfigureAwait(true);
+                        }
+
                         var services = await GetServicesAsync(device, serviceUuid).ConfigureAwait(true);
                         if (services != null && services.Status == GattCommunicationStatus.Success && services.Services.Count > 0)
                         {
                             try
                             {
+                                if (!supportsDeviceId)
+                                {
+                                    await HoldConnectionAsync(bluetoothAddress, device, services.Services[0]).ConfigureAwait(true);
+                                }
+
                                 await action(services.Services[0]).ConfigureAwait(true);
                                 return;
                             }
@@ -408,11 +419,22 @@ namespace NokiaGadgets.Uwp.Services
 
             try
             {
-                await HoldConnectionAsync(bluetoothAddress, device).ConfigureAwait(true);
+                CheckDisconnect(bluetoothAddress);
+                var supportsDeviceId = WinRtGattSessions.SupportsBluetoothDeviceId;
+                if (supportsDeviceId)
+                {
+                    await HoldConnectionAsync(bluetoothAddress, device, null).ConfigureAwait(true);
+                }
+
                 var services = await GetServicesAsync(device, serviceUuid).ConfigureAwait(true);
                 if (services == null || services.Status != GattCommunicationStatus.Success || services.Services.Count == 0)
                 {
                     return false;
+                }
+
+                if (!supportsDeviceId)
+                {
+                    await HoldConnectionAsync(bluetoothAddress, device, services.Services[0]).ConfigureAwait(true);
                 }
 
                 var characteristics = await GetCharacteristicsAsync(services.Services[0], characteristicUuid).ConfigureAwait(true);
@@ -472,13 +494,22 @@ namespace NokiaGadgets.Uwp.Services
             return BluetoothDisconnectHoldStore.Contains(folder, normalized);
         }
 
-        private static async Task HoldConnectionAsync(string bluetoothAddress, BluetoothLEDevice device)
+        private static void CheckDisconnect(string bluetoothAddress)
         {
             var normalized = ConnectedDevice.NormalizeAddress(bluetoothAddress);
             if (IsDisconnecting(normalized))
             {
                 throw new InvalidOperationException("O acessório foi desconectado: " + normalized);
             }
+        }
+
+        private static async Task HoldConnectionAsync(
+            string bluetoothAddress,
+            BluetoothLEDevice device,
+            GattDeviceService service)
+        {
+            var normalized = ConnectedDevice.NormalizeAddress(bluetoothAddress);
+            CheckDisconnect(bluetoothAddress);
 
             GattSession session;
             lock (SessionGate)
@@ -488,9 +519,10 @@ namespace NokiaGadgets.Uwp.Services
 
             if (session == null)
             {
-                session = await GattSession.FromDeviceIdAsync(device.BluetoothDeviceId);
+                session = await WinRtGattSessions.OpenAsync(device, service).ConfigureAwait(true);
                 if (session == null)
                 {
+                    CheckDisconnect(bluetoothAddress);
                     return;
                 }
 
@@ -506,7 +538,14 @@ namespace NokiaGadgets.Uwp.Services
                 }
             }
 
-            session.MaintainConnection = true;
+            try
+            {
+                session.MaintainConnection = true;
+            }
+            catch (Exception exception) when (GattSessionCompatibility.IsMissingInterface(exception))
+            {
+                NokiaGadgets.Uwp.Runtime.Services.RuntimeDiagnosticLog.Write("gatt", exception);
+            }
         }
 
         private static async Task<bool> IsMockDeviceAsync(string bluetoothAddress)

@@ -9,6 +9,20 @@ public static class AutoWizardPolicy
         return NokiaAccessoryCatalog.Resolve(deviceName).Kind != AccessoryKind.Unknown || isBluetoothAudio;
     }
 
+    // A restored Bluetooth device is a new entry and starts setup again, including generic accessories.
+    public static bool ShouldLaunchRestored(
+        bool settingEnabled,
+        ConnectedDevice device,
+        bool oobeCompleted,
+        bool hidden)
+    {
+        return settingEnabled
+            && device.IsConnected
+            && !oobeCompleted
+            && !hidden
+            && ConnectedDevice.IsBluetoothAddress(device.BluetoothAddress);
+    }
+
     public static bool ShouldLaunch(
         bool settingEnabled,
         bool isConnected,

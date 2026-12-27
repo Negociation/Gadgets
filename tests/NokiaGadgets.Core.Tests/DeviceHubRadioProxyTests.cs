@@ -45,7 +45,7 @@ public sealed class DeviceHubRadioProxyTests
     {
         var manifest = File.ReadAllText(RepoFile("src", "NokiaGadgets.Uwp", "Package.appxmanifest"));
         Assert.Contains(@"rescap:Capability Name=""interopServices""", manifest);
-        Assert.Contains(@"Version=""1.0.19.0""", manifest);
+        Assert.Contains(@"Version=""1.0.23.0""", manifest);
     }
 
     private static string RepoFile(params string[] parts)

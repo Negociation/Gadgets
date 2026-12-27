@@ -123,15 +123,11 @@ internal sealed class AutoWizardConnectionWatcher
                 continue;
             }
 
-            var snapshot = snapshots.FirstOrDefault(item =>
-                string.Equals(item.BluetoothAddress, address, StringComparison.OrdinalIgnoreCase));
-            if (AutoWizardPolicy.ShouldLaunch(
+            if (AutoWizardPolicy.ShouldLaunchRestored(
                     true,
-                    device.IsConnected,
+                    device,
                     await _store.IsOobeCompletedAsync(address).ConfigureAwait(false),
-                    false,
-                    device.Name,
-                    device.AudioLink == AudioLink.Bluetooth || snapshot?.IsBluetoothAudio == true))
+                    false))
             {
                 await LaunchWizardAsync(address).ConfigureAwait(false);
             }

@@ -241,6 +241,7 @@ public sealed partial class SqliteDeviceStore : IDeviceStore
             await _connection.CreateTableAsync<NfcAccessoryRow>().ConfigureAwait(false);
             await EnsureChargingColumnAsync(_connection).ConfigureAwait(false);
             await EnsureAudioColumnsAsync(_connection).ConfigureAwait(false);
+            await MigrateRemovedBluetoothDevicesAsync(_connection).ConfigureAwait(false);
             await _connection.CreateTableAsync<DeletedDeviceRow>().ConfigureAwait(false);
             await _connection.CreateTableAsync<LastKnownLocationRow>().ConfigureAwait(false);
             await _connection.CreateTableAsync<TreasureTagReminderRow>().ConfigureAwait(false);

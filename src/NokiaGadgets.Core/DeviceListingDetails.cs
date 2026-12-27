@@ -28,7 +28,7 @@ public sealed class DeviceListingDetails
         ShowsHardwareName = !string.IsNullOrWhiteSpace(hardwareName)
             && !string.Equals(hardwareName, displayName, StringComparison.Ordinal);
         ShowsAddress = showsAddress;
-        ShowsBattery = batteryPercent is >= 0 and <= 100;
+        ShowsBattery = isConnected && batteryPercent is >= 0 and <= 100;
         ShowsLastLocation = !string.IsNullOrWhiteSpace(lastLocation);
         ShowsSerial = !string.IsNullOrWhiteSpace(serialNumber);
         ShowsFirmware = !string.IsNullOrWhiteSpace(firmwareVersion);

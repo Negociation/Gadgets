@@ -19,6 +19,11 @@ public sealed class DiagnosticLog
 
     public void Write(string source, string message)
     {
+        WriteAndGetLine(source, message);
+    }
+
+    public string WriteAndGetLine(string source, string message)
+    {
         var line = DateTime.UtcNow.ToString("o") + " " + (source ?? string.Empty) + " " + (message ?? string.Empty);
         lock (_gate)
         {
@@ -32,6 +37,7 @@ public sealed class DiagnosticLog
         }
 
         Changed?.Invoke();
+        return line;
     }
 
     public string Snapshot()

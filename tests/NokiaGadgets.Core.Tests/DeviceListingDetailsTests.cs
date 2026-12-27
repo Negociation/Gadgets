@@ -69,7 +69,30 @@ public sealed class DeviceListingDetailsTests
         Assert.Equal("1.0.4", details.SoftwareVersion);
         Assert.True(details.ShowsAddress);
         Assert.Equal("F5:11:82:D1:F4:A7", details.Address);
-        Assert.True(details.ShowsBattery);
-        Assert.Equal(64, details.BatteryPercent);
+        Assert.False(details.ShowsBattery);
+    }
+
+    [Theory]
+    [InlineData(true, 0, true)]
+    [InlineData(true, 64, true)]
+    [InlineData(true, null, false)]
+    [InlineData(false, 0, false)]
+    [InlineData(false, 64, false)]
+    [InlineData(false, null, false)]
+    public void Details_show_battery_only_for_connected_devices(bool isConnected, int? battery, bool expected)
+    {
+        var details = DeviceListingDetails.From(
+            "EDIFIER W820BT", "EDIFIER W820BT", "60:F4:3A:B4:9A:6F",
+            isConnected, battery, null, null, null, null);
+        var badge = BatteryBadge.ForDevice(
+            ConnectedDevice.Create("60:F4:3A:B4:9A:6F", "EDIFIER W820BT", isConnected, battery));
+
+        Assert.Equal(expected, details.ShowsBattery);
+        Assert.Equal(isConnected, badge.IsVisible);
+        if (!isConnected)
+        {
+            Assert.Equal(string.Empty, badge.Text);
+            Assert.Equal(string.Empty, badge.Glyph);
+        }
     }
 }
