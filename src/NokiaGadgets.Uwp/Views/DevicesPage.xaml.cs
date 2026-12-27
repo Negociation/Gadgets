@@ -453,7 +453,11 @@ namespace NokiaGadgets.Uwp.Views
             var dialog = new GadgetContentDialog
             {
                 Title = UiCopy.Get(UiStringKeys.ListingRemoveTitle),
-                Content = UiCopy.Format(UiStringKeys.ListingRemoveBody, tile.DisplayName),
+                Content = UiCopy.Format(
+                    NokiaGadgets.Domain.ConnectedDevice.IsBluetoothAddress(tile.BluetoothAddress)
+                        ? UiStringKeys.ListingRemoveBluetoothBody
+                        : UiStringKeys.ListingRemoveBody,
+                    tile.DisplayName),
                 PrimaryButtonText = UiCopy.Get(UiStringKeys.ListingRemove),
                 CloseButtonText = UiCopy.Get(UiStringKeys.ListingCancel)
             };

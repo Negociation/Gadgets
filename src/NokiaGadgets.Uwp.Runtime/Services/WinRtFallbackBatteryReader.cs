@@ -75,6 +75,13 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                 return SharedGattBatterySnapshot.Empty;
             }
 
+            if (BluetoothDisconnectHoldStore.Contains(
+                    Windows.Storage.ApplicationData.Current.LocalFolder.Path,
+                    device.BluetoothAddress))
+            {
+                return SharedGattBatterySnapshot.Empty;
+            }
+
             var address = device.BluetoothAddress;
             var gate = DeviceGates.GetOrAdd(address, _ => new SemaphoreSlim(1, 1));
             await gate.WaitAsync().ConfigureAwait(false);

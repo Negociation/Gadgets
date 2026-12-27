@@ -1,9 +1,12 @@
+using System;
+using System.Linq;
 using System.Threading.Tasks;
 using NokiaGadgets.Core;
+using NokiaGadgets.Uwp.Runtime.Services;
 
 namespace NokiaGadgets.Uwp.Services
 {
-    public sealed class DesktopAccessoryConnectionRadio : IAccessoryConnectionRadio
+    public sealed class DesktopAccessoryConnectionRadio : IAccessoryConnectionRadio, IAccessoryRemovalRadio
     {
         public bool UsesDeviceSessions => true;
 
@@ -18,9 +21,21 @@ namespace NokiaGadgets.Uwp.Services
                 isLowEnergy ? BluetoothRadioAction.ReleaseBle : BluetoothRadioAction.Disconnect,
                 bluetoothAddress);
         }
+
+        public Task<bool> IsReportedConnectedAsync(string bluetoothAddress)
+        {
+            return Task.FromResult(false);
+        }
+
+        public Task DisconnectRemovedDeviceAsync(string bluetoothAddress, bool isLowEnergy)
+        {
+            return WinRtBluetoothRadioBridge.ApplyAsync(
+                isLowEnergy ? BluetoothRadioAction.ReleaseBle : BluetoothRadioAction.DisconnectRemovedDevice,
+                bluetoothAddress);
+        }
     }
 
-    public sealed class MobileAccessoryConnectionRadio : IAccessoryConnectionRadio
+    public class MobileAccessoryConnectionRadio : IAccessoryConnectionRadio, IAccessoryRemovalRadio
     {
         public bool UsesDeviceSessions => false;
 
@@ -34,6 +49,27 @@ namespace NokiaGadgets.Uwp.Services
         {
             WinRtBtRadioController.Disconnect(bluetoothAddress);
             return Task.CompletedTask;
+        }
+
+        public virtual Task<bool> IsReportedConnectedAsync(string bluetoothAddress)
+        {
+            return Task.FromResult(false);
+        }
+
+        public Task DisconnectRemovedDeviceAsync(string bluetoothAddress, bool isLowEnergy)
+        {
+            return DisconnectAsync(bluetoothAddress, isLowEnergy);
+        }
+    }
+
+    public sealed class ModernMobileAccessoryConnectionRadio : MobileAccessoryConnectionRadio
+    {
+        public override async Task<bool> IsReportedConnectedAsync(string bluetoothAddress)
+        {
+            var files = await WinRtDeviceHubDropReader.ReadAsync().ConfigureAwait(true);
+            return files.Any(file =>
+                file.IsConnected
+                && string.Equals(file.BluetoothAddress, bluetoothAddress, StringComparison.OrdinalIgnoreCase));
         }
     }
 }

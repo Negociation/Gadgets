@@ -23,6 +23,8 @@ namespace NokiaGadgets.Uwp.Services
         private readonly WinRtSharedGattBatteryReader _sharedGattBattery;
         private readonly IBluetoothScanSource _source;
         private readonly IAccessoryDeviceBatteryReader _battery;
+        private NokiaGadgets.Persistence.SqliteDeviceStore _deletionStore;
+        private HashSet<string> _deletedAddresses = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public WinRtBluetoothScanner(
             IGattAccessoryClient gatt,
@@ -40,6 +42,7 @@ namespace NokiaGadgets.Uwp.Services
         public async Task<IReadOnlyList<ConnectedDevice>> GetConnectedDevicesAsync()
         {
             var devices = new Dictionary<string, ConnectedDevice>(StringComparer.OrdinalIgnoreCase);
+            await LoadDeletedAddressesAsync().ConfigureAwait(true);
             var dropFiles = await _source.ReadDeviceHubAsync().ConfigureAwait(true);
             var useModernClient = _source.UsesDeviceHub;
             RuntimeDiagnosticLog.Write(
@@ -83,6 +86,32 @@ namespace NokiaGadgets.Uwp.Services
                 .ToList();
         }
 
+        private async Task LoadDeletedAddressesAsync()
+        {
+            try
+            {
+                if (_deletionStore == null)
+                {
+                    _deletionStore = WinRtDeviceStoreFactory.Create();
+                    await _deletionStore.InitializeAsync().ConfigureAwait(true);
+                }
+
+                var hidden = await _deletionStore.LoadHiddenAddressesAsync().ConfigureAwait(true);
+                _deletedAddresses = new HashSet<string>(hidden, StringComparer.OrdinalIgnoreCase);
+            }
+            catch (Exception exception)
+            {
+                _deletionStore = null;
+                RuntimeExceptionLog.Write("WinRtBluetoothScanner.LoadDeletedAddresses", exception);
+            }
+        }
+
+        private bool ShouldSkipBatteryRead(string address)
+        {
+            return _deletedAddresses.Contains(address)
+                || BluetoothDisconnectHoldStore.Contains(ApplicationData.Current.LocalFolder.Path, address);
+        }
+
         private async Task<IReadOnlyList<ConnectedDevice>> FillMissingBatteryAsync(
             IReadOnlyList<ConnectedDevice> devices,
             IReadOnlyList<ConnectedDevice> mocks)
@@ -92,6 +121,7 @@ namespace NokiaGadgets.Uwp.Services
             foreach (var device in devices)
             {
                 if (!AccessoryBatteryRefreshService.NeedsBattery(device)
+                    || ShouldSkipBatteryRead(device.BluetoothAddress)
                     || BluetoothMockDeviceCatalog.Contains(mocks, device.BluetoothAddress))
                 {
                     filled.Add(device);
@@ -121,7 +151,8 @@ namespace NokiaGadgets.Uwp.Services
             var filled = new List<ConnectedDevice>(devices.Count);
             foreach (var device in devices)
             {
-                if (!DeviceHubProxyPolicy.ShouldFallbackClassicRfcomm(device.IsConnected, device.BatteryPercent)
+                if (ShouldSkipBatteryRead(device.BluetoothAddress)
+                    || !DeviceHubProxyPolicy.ShouldFallbackClassicRfcomm(device.IsConnected, device.BatteryPercent)
                     || !ClassicBatteryRfcomm.ShouldQuery(device))
                 {
                     RuntimeDiagnosticLog.Write(
@@ -239,32 +270,37 @@ namespace NokiaGadgets.Uwp.Services
                 var deviceHubHasBattery = useModernClient && dropFiles.Any(file =>
                     string.Equals(file.BluetoothAddress, address, StringComparison.OrdinalIgnoreCase)
                     && file.BatteryPercent.HasValue);
-                if (deviceHubHasBattery)
+                // Do not open a battery channel to a removed or disconnecting device.
+                if (!ShouldSkipBatteryRead(address))
                 {
-                    battery = dropFiles.First(file =>
-                        string.Equals(file.BluetoothAddress, address, StringComparison.OrdinalIgnoreCase)
-                        && file.BatteryPercent.HasValue).BatteryPercent;
-                }
-                else if (DeviceHubProxyPolicy.ShouldAttachOpenGatt(useModernClient, connected, battery))
-                {
-                    var shared = AccessoryGattBatteryPolicy.UsesGenericBattery(
-                            ConnectedDevice.Create(address, device.Name ?? info.Name, connected))
-                        ? await ReadSharedGattBatteryAsync(address, true).ConfigureAwait(true)
-                        : await ReadSharedGattBatteryAsync(address).ConfigureAwait(true);
-                    battery = shared.Percent;
-                    charging = shared.IsCharging;
-                }
-                else if (connected && battery == null && !skipLocalRadio)
-                {
-                    battery = await ReadGattBatteryAsync(
-                        address,
-                        AccessoryGattBatteryPolicy.UsesGenericBattery(
-                            ConnectedDevice.Create(address, device.Name ?? info.Name, connected))).ConfigureAwait(true);
-                }
+                    if (deviceHubHasBattery)
+                    {
+                        battery = dropFiles.First(file =>
+                            string.Equals(file.BluetoothAddress, address, StringComparison.OrdinalIgnoreCase)
+                            && file.BatteryPercent.HasValue).BatteryPercent;
+                    }
+                    else if (DeviceHubProxyPolicy.ShouldAttachOpenGatt(useModernClient, connected, battery))
+                    {
+                        var shared = AccessoryGattBatteryPolicy.UsesGenericBattery(
+                                ConnectedDevice.Create(address, device.Name ?? info.Name, connected))
+                            ? await ReadSharedGattBatteryAsync(address, true).ConfigureAwait(true)
+                            : await ReadSharedGattBatteryAsync(address).ConfigureAwait(true);
+                        battery = shared.Percent;
+                        charging = shared.IsCharging;
+                    }
+                    else if (connected && battery == null && !skipLocalRadio)
+                    {
+                        battery = await ReadGattBatteryAsync(
+                            address,
+                            AccessoryGattBatteryPolicy.UsesGenericBattery(
+                                ConnectedDevice.Create(address, device.Name ?? info.Name, connected))).ConfigureAwait(true);
+                    }
 
-                if (connected && !skipLocalRadio)
-                {
-                    charging = await ReadGattChargingAsync(address).ConfigureAwait(true);
+                    if (connected && !skipLocalRadio)
+                    {
+                        charging = await ReadGattChargingAsync(address).ConfigureAwait(true);
+                    }
+
                 }
 
                 RuntimeDiagnosticLog.Write(

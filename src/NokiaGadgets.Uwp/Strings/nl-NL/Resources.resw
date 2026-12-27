@@ -757,6 +757,12 @@
   <data name="Listing_RemoveBody" xml:space="preserve">
     <value>{0} uit deze lijst verwijderen? De Windows-koppeling blijft.</value>
   </data>
+  <data name="Listing_RemoveBluetoothBody" xml:space="preserve">
+    <value>{0} uit deze lijst verwijderen? De Bluetooth-verbinding wordt verbroken. De Windows-koppeling blijft.</value>
+  </data>
+  <data name="Listing_RemoveDisconnectFailed" xml:space="preserve">
+    <value>Het apparaat is uit de lijst verwijderd, maar de Bluetooth-verbinding kon niet worden verbroken: {0}</value>
+  </data>
   <data name="Listing_RemoveDevice" xml:space="preserve">
     <value>Apparaat verwijderen</value>
   </data>

@@ -757,6 +757,12 @@
   <data name="Listing_RemoveBody" xml:space="preserve">
     <value>Usunąć {0} z tej listy? Parowanie systemu Windows pozostanie.</value>
   </data>
+  <data name="Listing_RemoveBluetoothBody" xml:space="preserve">
+    <value>Usunąć {0} z tej listy? Połączenie Bluetooth zostanie zakończone. Parowanie systemu Windows pozostanie.</value>
+  </data>
+  <data name="Listing_RemoveDisconnectFailed" xml:space="preserve">
+    <value>Urządzenie zostało usunięte z listy, ale nie udało się zakończyć połączenia Bluetooth: {0}</value>
+  </data>
   <data name="Listing_RemoveDevice" xml:space="preserve">
     <value>Usuń urządzenie</value>
   </data>

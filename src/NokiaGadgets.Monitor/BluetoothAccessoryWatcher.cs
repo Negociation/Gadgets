@@ -13,7 +13,7 @@ internal sealed class BluetoothAccessoryWatcher
 
     private readonly AccessoryChangePublisher _publisher;
     private readonly IAccessoryBatteryReader _battery;
-    private readonly Dictionary<string, WatchedDevice> _devices = new(StringComparer.OrdinalIgnoreCase);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, WatchedDevice> _devices = new(StringComparer.OrdinalIgnoreCase);
     private readonly SqliteDeviceStore _store;
     private static BluetoothAccessoryWatcher? _current;
 
@@ -28,6 +28,17 @@ internal sealed class BluetoothAccessoryWatcher
     public static void ReleaseHeldDevices()
     {
         _current?.DropHeldDevices();
+    }
+
+    public static void ReleaseDevice(string bluetoothAddress)
+    {
+        var current = _current;
+        if (current == null)
+        {
+            return;
+        }
+
+        current.Detach(bluetoothAddress);
     }
 
     private void DropHeldDevices()
@@ -106,7 +117,7 @@ internal sealed class BluetoothAccessoryWatcher
             }
 
             var address = FormatAddress(device.BluetoothAddress);
-            if (!stored.Contains(address) || _devices.ContainsKey(address))
+            if (!stored.Contains(address) || _devices.ContainsKey(address) || IsDisconnectHeld(address))
             {
                 device.Dispose();
                 continue;
@@ -115,6 +126,10 @@ internal sealed class BluetoothAccessoryWatcher
             var watched = new WatchedDevice(address, device.Name ?? info.Name, lowEnergy: false, device, null);
             device.ConnectionStatusChanged += OnClassicConnectionChanged;
             _devices[address] = watched;
+            if (IsDisconnectHeld(address))
+            {
+                Detach(address);
+            }
         }
     }
 
@@ -139,6 +154,10 @@ internal sealed class BluetoothAccessoryWatcher
             var watched = new WatchedDevice(address, device.Name ?? info.Name, lowEnergy: true, null, device);
             device.ConnectionStatusChanged += OnLowEnergyConnectionChanged;
             _devices[address] = watched;
+            if (IsDisconnectHeld(address))
+            {
+                Detach(address);
+            }
         }
     }
 
@@ -235,7 +254,7 @@ internal sealed class BluetoothAccessoryWatcher
 
     private void Detach(string address)
     {
-        if (!_devices.TryGetValue(address, out var watched))
+        if (!_devices.TryRemove(address, out var watched))
         {
             return;
         }
@@ -251,7 +270,6 @@ internal sealed class BluetoothAccessoryWatcher
         }
 
         watched.Dispose();
-        _devices.Remove(address);
         _publisher.Forget(address);
         if (_battery is IMonitorDeviceBatteryReader monitor)
         {

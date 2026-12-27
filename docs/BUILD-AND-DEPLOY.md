@@ -67,7 +67,8 @@ The deployed desktop layout is `src\NokiaGadgets.Uwp\bin\x64\Debug\AppX\`.
 2. Preserve `AppX\NokiaGadgets.Uwp.exe`, the 8704-byte launcher stub.
 3. Copy the managed `NokiaGadgets.Uwp.exe` to `AppX\entrypoint\NokiaGadgets.Uwp.exe`.
 4. Copy the updated libraries and resources into `AppX`, and copy the Monitor build into `AppX\Monitor`.
-5. Register the existing layout: `Add-AppxPackage -Register <path>\AppX\AppxManifest.xml`.
+5. Copy the generated `bin\x64\Debug\AppxManifest.xml` to `AppX\AppxManifest.xml` when the manifest changes. Confirm that the desktop manifest declares `windows.fullTrustProcess` and `runFullTrust`.
+6. Register the existing layout: `Add-AppxPackage -Register <path>\AppX\AppxManifest.xml`.
 
 If removing the package is unavoidable, use `Remove-AppxPackage -PreserveApplicationData` to keep user data. Prefer updating in place.
 

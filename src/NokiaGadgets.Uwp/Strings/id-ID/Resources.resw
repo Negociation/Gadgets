@@ -757,6 +757,12 @@
   <data name="Listing_RemoveBody" xml:space="preserve">
     <value>Hapus {0} dari daftar ini? Pemasangan Windows tetap ada.</value>
   </data>
+  <data name="Listing_RemoveBluetoothBody" xml:space="preserve">
+    <value>Hapus {0} dari daftar ini? Koneksi Bluetooth akan diputuskan. Pemasangan Windows tetap ada.</value>
+  </data>
+  <data name="Listing_RemoveDisconnectFailed" xml:space="preserve">
+    <value>Perangkat telah dihapus dari daftar, tetapi koneksi Bluetooth tidak dapat diputuskan: {0}</value>
+  </data>
   <data name="Listing_RemoveDevice" xml:space="preserve">
     <value>Hapus perangkat</value>
   </data>

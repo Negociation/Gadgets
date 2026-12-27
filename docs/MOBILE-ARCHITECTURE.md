@@ -1,6 +1,6 @@
 # Windows 10 Mobile architecture
 
-This document describes Nokia Gadgets 1.0.18 on Windows 10 Mobile. The reference device is a Lumia 930 (RM-1045), ARM32, running Windows 10 Mobile 10.0.15254. Paths are relative to the repository root.
+This document describes Nokia Gadgets 1.0.19 on Windows 10 Mobile. The reference device is a Lumia 930 (RM-1045), ARM32, running Windows 10 Mobile 10.0.15254. Paths are relative to the repository root.
 
 PC and mobile share one UWP application, one set of device definitions, and one persistence layer. On PC, a full-trust desktop process, `NokiaGadgets.Monitor`, monitors accessories. On mobile, the patched Nokia Device Hub service and a separate Hands-Free patch provide equivalent data to the UWP app through files.
 
@@ -78,7 +78,7 @@ On PC, `DesktopMonitorComposition` creates watchers for Bluetooth accessories, W
 - The Monitor sends notices to `MonitorAppServiceHost` through the app service `com.gadgethello.nokiegadgets.monitor`. The app accepts only callers from the same package family.
 - The app sends radio commands through `bluetooth-radio-command.txt`; `BluetoothRadioCommandWatcher` writes the result to `bluetooth-radio-result.txt`.
 - The Monitor writes `monitor-alive.txt` every 2 seconds. While that heartbeat is at most 8 seconds old, the Monitor owns Treasure Tag GATT access. Otherwise, `WinRtTreasureTagAlertWatcher` in the UWP runtime handles it.
-- The current package manifest does not declare `windows.fullTrustProcess` or `runFullTrust`; those declarations were removed in commit `ca41cb7`. Check the manifest when troubleshooting automatic launch of the Monitor by the desktop app.
+- Desktop builds (every platform except ARM32) generate a manifest from `Package.appxmanifest` that adds `windows.fullTrustProcess` and `runFullTrust`, allowing the app to launch the Monitor. ARM32 builds use the base manifest without these declarations because Windows 10 Mobile does not support full-trust processes. If the Monitor heartbeat is alive, the app sends radio commands to the running Monitor directly.
 
 ## 3. File-based contracts
 
@@ -248,8 +248,12 @@ The database is `LOCAL\nokia-gadgets.db`. On PC, the UWP app and the desktop Mon
 
 1. Removing a device archives it in `deleted_devices`, with its own ID and deletion time, and deletes the active local record.
 2. Related pins, setup state, locations, reminder icons, and external local settings are cleared (`DeletedDeviceDataCleaner`).
-3. The Bluetooth pairing remains in Windows.
-4. If the device was connected when removed, it stays deleted until a disconnection is observed. A later connection restores it as a new record. The user can also add it manually.
+3. After deleting the local record, `DeviceRemoval` disconnects a Bluetooth accessory through `WinRtBluetoothConnectionController`. The Bluetooth pairing remains in Windows. The legacy Nokia Gadgets app removed devices by unpairing them. NFC and wired devices are only deleted locally.
+   - Both platforms release the app's GATT sessions and Treasure Tag subscriptions, including the GATT services those subscriptions opened.
+   - On mobile, the OEM radio controller disconnects the device. In modern mode, a connection reported only by Device Hub also triggers this disconnection.
+   - On PC, the Monitor releases its own sessions and sends `IOCTL_BTH_DISCONNECT_DEVICE`. Removal keeps classic audio services enabled, whereas the separate manual Disconnect action disables them until the user connects again.
+   - If disconnection fails, the device remains removed and the app shows an error. Windows or another application can still keep a BLE connection open.
+4. If the device was connected when removed, it stays deleted until a disconnection is observed. A later connection restores it as a new record. The user can also add it manually. Scans do not read battery data from deleted devices.
 5. Events that occurred before the deletion are ignored.
 6. A restored Bluetooth device is marked as pending setup, and the setup wizard starts again. In the background, the app can show a setup notification.
 

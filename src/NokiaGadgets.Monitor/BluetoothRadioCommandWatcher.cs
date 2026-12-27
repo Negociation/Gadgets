@@ -59,14 +59,28 @@ internal sealed class BluetoothRadioCommandWatcher
         var resultPath = Path.Combine(folder, LocalSettingsConstants.BluetoothRadioResultFileName);
         try
         {
-            if (command.Action == BluetoothRadioAction.ReleaseBle)
+            if (command.Action != BluetoothRadioAction.Connect)
             {
                 BluetoothDisconnectHoldStore.Add(folder, command.BluetoothAddress);
-                BluetoothAccessoryWatcher.ReleaseHeldDevices();
+                BluetoothAccessoryWatcher.ReleaseDevice(command.BluetoothAddress);
+                TreasureTagGattAlertWatcher.ReleaseDevice(command.BluetoothAddress);
             }
             else
             {
-                ClassicBluetoothRadioController.Apply(command);
+                BluetoothDisconnectHoldStore.Remove(folder, command.BluetoothAddress);
+            }
+
+            switch (command.Action)
+            {
+                case BluetoothRadioAction.ReleaseBle:
+                    ClassicBluetoothRadioController.DisconnectLowEnergy(command.BluetoothAddress);
+                    break;
+                case BluetoothRadioAction.DisconnectRemovedDevice:
+                    ClassicBluetoothRadioController.DisconnectRemovedDevice(command.BluetoothAddress);
+                    break;
+                default:
+                    ClassicBluetoothRadioController.Apply(command);
+                    break;
             }
 
             File.WriteAllText(resultPath, BluetoothRadioCommandResult.Encode(command.RequestId, true, null));

@@ -757,6 +757,12 @@
   <data name="Listing_RemoveBody" xml:space="preserve">
     <value>Rimuovere {0} da questo elenco? L'associazione di Windows rimane.</value>
   </data>
+  <data name="Listing_RemoveBluetoothBody" xml:space="preserve">
+    <value>Rimuovere {0} da questo elenco? La connessione Bluetooth verrà chiusa. L'associazione di Windows rimane.</value>
+  </data>
+  <data name="Listing_RemoveDisconnectFailed" xml:space="preserve">
+    <value>Il dispositivo è stato rimosso dall'elenco, ma non è stato possibile chiudere la connessione Bluetooth: {0}</value>
+  </data>
   <data name="Listing_RemoveDevice" xml:space="preserve">
     <value>Rimuovi dispositivo</value>
   </data>

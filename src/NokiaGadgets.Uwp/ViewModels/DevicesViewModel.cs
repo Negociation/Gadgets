@@ -345,25 +345,53 @@ namespace NokiaGadgets.Uwp.ViewModels
             _navigator.NavigateAndClear(NavigationDestination.Wizard, tile.BluetoothAddress);
         }
 
+        private readonly HashSet<string> _removingAddresses =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         public async Task RemoveAsync(DeviceTileViewModel tile)
         {
-            var wasPinned = await _catalog.IsPinnedAsync(tile.BluetoothAddress);
-            await _catalog.HideAsync(tile.BluetoothAddress);
-            _knownAddresses.Remove(tile.BluetoothAddress);
-            ApplyListingTiles(await _catalog.LoadListingAsync());
-            if (wasPinned)
+            if (tile == null || !_removingAddresses.Add(tile.BluetoothAddress))
             {
-                try
-                {
-                    await _liveTiles.UnpinAsync(tile.BluetoothAddress);
-                }
-                catch (Exception exception)
-                {
-                    RuntimeExceptionLog.Write("DevicesViewModel.Remove.Unpin", exception);
-                }
+                return;
             }
 
-            await RefreshAsync();
+            try
+            {
+                var wasPinned = await _catalog.IsPinnedAsync(tile.BluetoothAddress);
+                var disconnectError = await DeviceRemoval.RemoveAsync(
+                    _catalog,
+                    tile.BluetoothAddress,
+                    _connections.DisconnectRemovedDeviceAsync);
+                _knownAddresses.Remove(tile.BluetoothAddress);
+                ApplyListingTiles(await _catalog.LoadListingAsync());
+                if (wasPinned)
+                {
+                    try
+                    {
+                        await _liveTiles.UnpinAsync(tile.BluetoothAddress);
+                    }
+                    catch (Exception exception)
+                    {
+                        RuntimeExceptionLog.Write("DevicesViewModel.Remove.Unpin", exception);
+                    }
+                }
+
+                await RefreshAsync();
+                if (disconnectError != null)
+                {
+                    RuntimeExceptionLog.Write("DevicesViewModel.Remove.Disconnect", disconnectError);
+                    var message = UiCopy.Format(UiStringKeys.ListingRemoveDisconnectFailed, disconnectError.Message);
+                    StatusText = message;
+                    await _dialogs.ShowMessageAsync(
+                        UiCopy.Get(UiStringKeys.ListingRemoveTitle),
+                        message,
+                        UiCopy.Get(UiStringKeys.ListingDetailsClose));
+                }
+            }
+            finally
+            {
+                _removingAddresses.Remove(tile.BluetoothAddress);
+            }
         }
 
         private async Task<bool> ShowPendingSetupAsync()

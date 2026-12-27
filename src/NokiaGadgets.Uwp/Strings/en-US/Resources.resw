@@ -757,6 +757,12 @@
   <data name="Listing_RemoveBody" xml:space="preserve">
     <value>Remove {0} from this list? Windows pairing stays.</value>
   </data>
+  <data name="Listing_RemoveBluetoothBody" xml:space="preserve">
+    <value>Remove {0} from this list? The Bluetooth connection will be closed. Windows pairing stays.</value>
+  </data>
+  <data name="Listing_RemoveDisconnectFailed" xml:space="preserve">
+    <value>The device was removed from the list, but the Bluetooth connection could not be closed: {0}</value>
+  </data>
   <data name="Listing_RemoveDevice" xml:space="preserve">
     <value>Remove device</value>
   </data>

@@ -58,6 +58,13 @@ public interface IAccessoryConnectionRadio
     Task DisconnectAsync(string bluetoothAddress, bool isLowEnergy);
 }
 
+public interface IAccessoryRemovalRadio
+{
+    Task<bool> IsReportedConnectedAsync(string bluetoothAddress);
+
+    Task DisconnectRemovedDeviceAsync(string bluetoothAddress, bool isLowEnergy);
+}
+
 public interface IAccessoryMonitorLifecycle
 {
     Task StartAsync(bool requestStartup);

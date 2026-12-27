@@ -22,6 +22,9 @@ namespace NokiaGadgets.Uwp.Runtime.Services
             new Dictionary<string, Subscription>(StringComparer.OrdinalIgnoreCase);
         private bool _running;
         private DateTime _nextGattRefreshUtc = DateTime.MinValue;
+        private static readonly List<WeakReference<WinRtTreasureTagAlertWatcher>> Watchers =
+            new List<WeakReference<WinRtTreasureTagAlertWatcher>>();
+        private readonly object _subscriptionGate = new object();
 
         public WinRtTreasureTagAlertWatcher(
             TreasureTagAlertCoordinator alerts,
@@ -29,6 +32,30 @@ namespace NokiaGadgets.Uwp.Runtime.Services
         {
             _alerts = alerts ?? throw new ArgumentNullException(nameof(alerts));
             _loadDevices = loadDevices ?? throw new ArgumentNullException(nameof(loadDevices));
+            lock (Watchers)
+            {
+                Watchers.Add(new WeakReference<WinRtTreasureTagAlertWatcher>(this));
+            }
+        }
+
+        public static void ReleaseDevice(string bluetoothAddress)
+        {
+            var normalized = ConnectedDevice.NormalizeAddress(bluetoothAddress);
+            lock (Watchers)
+            {
+                for (var index = Watchers.Count - 1; index >= 0; index--)
+                {
+                    WinRtTreasureTagAlertWatcher watcher;
+                    if (Watchers[index].TryGetTarget(out watcher))
+                    {
+                        watcher.Detach(normalized);
+                    }
+                    else
+                    {
+                        Watchers.RemoveAt(index);
+                    }
+                }
+            }
         }
 
         public void Start()
@@ -45,12 +72,15 @@ namespace NokiaGadgets.Uwp.Runtime.Services
         public void Stop()
         {
             _running = false;
-            foreach (var subscription in _subscriptions.Values)
+            lock (_subscriptionGate)
             {
-                subscription.Dispose();
-            }
+                foreach (var subscription in _subscriptions.Values)
+                {
+                    subscription.Dispose();
+                }
 
-            _subscriptions.Clear();
+                _subscriptions.Clear();
+            }
         }
 
         private async Task RunAsync()
@@ -98,13 +128,25 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                 }
 
                 wanted.Add(device.BluetoothAddress);
-                if (!_subscriptions.ContainsKey(device.BluetoothAddress))
+                bool attached;
+                lock (_subscriptionGate)
+                {
+                    attached = _subscriptions.ContainsKey(device.BluetoothAddress);
+                }
+
+                if (!attached)
                 {
                     await AttachAsync(device, profile.Kind).ConfigureAwait(false);
                 }
             }
 
-            foreach (var address in new List<string>(_subscriptions.Keys))
+            List<string> current;
+            lock (_subscriptionGate)
+            {
+                current = new List<string>(_subscriptions.Keys);
+            }
+
+            foreach (var address in current)
             {
                 if (!wanted.Contains(address))
                 {
@@ -129,9 +171,13 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                 return;
             }
 
-            if (!_subscriptions.TryGetValue(notice.BluetoothAddress, out var subscription) || !subscription.IsMock)
+            Subscription subscription;
+            lock (_subscriptionGate)
             {
-                return;
+                if (!_subscriptions.TryGetValue(notice.BluetoothAddress, out subscription) || !subscription.IsMock)
+                {
+                    return;
+                }
             }
 
             File.Delete(path);
@@ -144,7 +190,10 @@ namespace NokiaGadgets.Uwp.Runtime.Services
         {
             if (BluetoothMockDeviceCatalog.Contains(ReadMockDevices(), device.BluetoothAddress))
             {
-                _subscriptions[device.BluetoothAddress] = Subscription.ForMock(device.BluetoothAddress, device.Name);
+                lock (_subscriptionGate)
+                {
+                    _subscriptions[device.BluetoothAddress] = Subscription.ForMock(device.BluetoothAddress, device.Name);
+                }
                 return;
             }
 
@@ -161,9 +210,9 @@ namespace NokiaGadgets.Uwp.Runtime.Services
             {
                 if (TreasureTagAlertPolicy.AppliesToFindPhone(kind))
                 {
-                    await WriteKeyPressModeAsync(lowEnergy).ConfigureAwait(false);
+                    await WriteKeyPressModeAsync(subscription).ConfigureAwait(false);
                     subscription.KeyPress = await SubscribeAsync(
-                        lowEnergy,
+                        subscription,
                         NokiaUuids.KeyPress,
                         buffer => OnKeyPress(subscription, buffer)).ConfigureAwait(false);
                 }
@@ -171,7 +220,7 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                 if (TreasureTagAlertPolicy.AppliesToMotion(kind))
                 {
                     subscription.Motion = await SubscribeAsync(
-                        lowEnergy,
+                        subscription,
                         NokiaUuids.MotionSensorAlert,
                         buffer => OnMotion(subscription, buffer)).ConfigureAwait(false);
                 }
@@ -185,7 +234,29 @@ namespace NokiaGadgets.Uwp.Runtime.Services
                     return;
                 }
 
-                _subscriptions[device.BluetoothAddress] = subscription;
+                var folder = ApplicationData.Current.LocalFolder.Path;
+                var currentDevices = await _loadDevices().ConfigureAwait(false);
+                var stillWanted = false;
+                foreach (var current in currentDevices)
+                {
+                    if (string.Equals(current.BluetoothAddress, device.BluetoothAddress, StringComparison.OrdinalIgnoreCase))
+                    {
+                        stillWanted = true;
+                        break;
+                    }
+                }
+
+                lock (_subscriptionGate)
+                {
+                    if (!stillWanted || BluetoothDisconnectHoldStore.Contains(folder, device.BluetoothAddress)
+                        || BluetoothManualDisconnectStore.Contains(folder, device.BluetoothAddress))
+                    {
+                        subscription.Dispose();
+                        return;
+                    }
+
+                    _subscriptions[device.BluetoothAddress] = subscription;
+                }
             }
             catch (Exception exception)
             {
@@ -227,9 +298,9 @@ namespace NokiaGadgets.Uwp.Runtime.Services
             }
         }
 
-        private static async Task WriteKeyPressModeAsync(BluetoothLEDevice device)
+        private static async Task WriteKeyPressModeAsync(Subscription subscription)
         {
-            var characteristic = await FindCharacteristicAsync(device, NokiaUuids.PreciousApplication).ConfigureAwait(false);
+            var characteristic = await FindCharacteristicAsync(subscription, NokiaUuids.PreciousApplication).ConfigureAwait(false);
             if (characteristic == null)
             {
                 return;
@@ -241,11 +312,11 @@ namespace NokiaGadgets.Uwp.Runtime.Services
         }
 
         private static async Task<GattCharacteristic> SubscribeAsync(
-            BluetoothLEDevice device,
+            Subscription subscription,
             Guid characteristicUuid,
             Action<IBuffer> onValue)
         {
-            var characteristic = await FindCharacteristicAsync(device, characteristicUuid).ConfigureAwait(false);
+            var characteristic = await FindCharacteristicAsync(subscription, characteristicUuid).ConfigureAwait(false);
             if (characteristic == null)
             {
                 return null;
@@ -268,9 +339,14 @@ namespace NokiaGadgets.Uwp.Runtime.Services
             return characteristic;
         }
 
-        private static async Task<GattCharacteristic> FindCharacteristicAsync(BluetoothLEDevice device, Guid characteristicUuid)
+        private static async Task<GattCharacteristic> FindCharacteristicAsync(Subscription subscription, Guid characteristicUuid)
         {
-            var services = await device.GetGattServicesForUuidAsync(NokiaUuids.NokiaConfig, BluetoothCacheMode.Uncached);
+            var services = await subscription.Device.GetGattServicesForUuidAsync(NokiaUuids.NokiaConfig, BluetoothCacheMode.Uncached);
+            foreach (var service in services.Services)
+            {
+                subscription.Services.Add(service);
+            }
+
             if (services.Status != GattCommunicationStatus.Success || services.Services.Count == 0)
             {
                 return null;
@@ -298,13 +374,16 @@ namespace NokiaGadgets.Uwp.Runtime.Services
 
         private void Detach(string address)
         {
-            if (!_subscriptions.TryGetValue(address, out var subscription))
+            lock (_subscriptionGate)
             {
-                return;
-            }
+                if (!_subscriptions.TryGetValue(address, out var subscription))
+                {
+                    return;
+                }
 
-            subscription.Dispose();
-            _subscriptions.Remove(address);
+                subscription.Dispose();
+                _subscriptions.Remove(address);
+            }
         }
 
         private sealed class Subscription : IDisposable
@@ -339,8 +418,16 @@ namespace NokiaGadgets.Uwp.Runtime.Services
 
             public GattCharacteristic Motion { get; set; }
 
+            public List<GattDeviceService> Services { get; } = new List<GattDeviceService>();
+
             public void Dispose()
             {
+                foreach (var service in Services)
+                {
+                    service.Dispose();
+                }
+
+                Services.Clear();
                 Device?.Dispose();
             }
         }

@@ -551,6 +551,54 @@
     <VisualStudioVersion>14.0</VisualStudioVersion>
   </PropertyGroup>
   <Import Project="$(MSBuildExtensionsPath)\Microsoft\WindowsXaml\v$(VisualStudioVersion)\Microsoft.Windows.UI.Xaml.CSharp.targets" />
+  <!-- Windows 10 Mobile does not support full-trust processes; desktop builds need them to launch the Monitor. -->
+  <UsingTask TaskName="CreateDesktopMonitorManifest" TaskFactory="CodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.v4.0.dll">
+    <ParameterGroup>
+      <Source ParameterType="System.String" Required="true" />
+      <Destination ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Reference Include="System.Xml" />
+      <Reference Include="System.Xml.Linq" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Xml.Linq" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        var document = XDocument.Load(Source);
+        var root = document.Root;
+        XNamespace ns = root.Name.Namespace;
+        XNamespace desktop = "http://schemas.microsoft.com/appx/manifest/desktop/windows10";
+        XNamespace rescap = "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities";
+        var extensions = root.Element(ns + "Applications").Element(ns + "Application").Element(ns + "Extensions");
+        extensions.Add(new XElement(desktop + "Extension",
+            new XAttribute("Category", "windows.fullTrustProcess"),
+            new XAttribute("Executable", @"Monitor\NokiaGadgets.Monitor.exe")));
+        root.Element(ns + "Capabilities").AddFirst(
+            new XElement(rescap + "Capability", new XAttribute("Name", "runFullTrust")));
+        var content = document.Declaration == null
+            ? document.ToString()
+            : document.Declaration + System.Environment.NewLine + document.ToString();
+        Directory.CreateDirectory(Path.GetDirectoryName(Destination));
+        if (!File.Exists(Destination) || File.ReadAllText(Destination) != content)
+        {
+            File.WriteAllText(Destination, content, new System.Text.UTF8Encoding(false));
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="PrepareDesktopMonitorManifest" BeforeTargets="_CalculateInputsForGenerateCurrentProjectAppxManifest"
+          Condition="'$(Platform)' != 'ARM'">
+    <PropertyGroup>
+      <_DesktopMonitorManifest>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)Package.Desktop.appxmanifest</_DesktopMonitorManifest>
+    </PropertyGroup>
+    <CreateDesktopMonitorManifest Source="$(MSBuildProjectDirectory)\Package.appxmanifest" Destination="$(_DesktopMonitorManifest)" />
+    <ItemGroup>
+      <AppxManifest Remove="@(AppxManifest)" />
+      <AppxManifest Include="$(_DesktopMonitorManifest)" />
+      <FileWrites Include="$(_DesktopMonitorManifest)" />
+    </ItemGroup>
+  </Target>
   <Target Name="BuildDesktopMonitor" BeforeTargets="PrepareForBuild" Condition="'$(Platform)' != 'ARM'">
     <MSBuild Projects="..\NokiaGadgets.Monitor\NokiaGadgets.Monitor.csproj" Properties="Configuration=$(Configuration);Platform=$(Platform)" />
   </Target>

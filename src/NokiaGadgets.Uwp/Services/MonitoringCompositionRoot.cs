@@ -26,7 +26,7 @@ namespace NokiaGadgets.Uwp.Services
                         new DesktopAccessoryMonitorLifecycle(composition));
                     break;
                 case MonitoringPlatform.MobileModern:
-                    services.AddSingleton<IAccessoryConnectionRadio, MobileAccessoryConnectionRadio>();
+                    services.AddSingleton<IAccessoryConnectionRadio, ModernMobileAccessoryConnectionRadio>();
                     services.AddSingleton<IAccessoryMonitorLifecycle>(_ =>
                         new ModernMobileAccessoryMonitorLifecycle(composition));
                     break;

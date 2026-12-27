@@ -12,7 +12,7 @@
   <Identity
     Name="NokiaGadgets.Uwp"
     Publisher="CN=GadgetHello"
-    Version="1.0.18.0" />
+    Version="1.0.19.0" />
 
   <mp:PhoneIdentity PhoneProductId="d44e55f6-0771-4283-d9e0-f1a2b3c4d5e6" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
 

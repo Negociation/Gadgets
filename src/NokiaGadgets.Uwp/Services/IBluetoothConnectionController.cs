@@ -7,5 +7,7 @@ namespace NokiaGadgets.Uwp.Services
         Task ConnectAsync(string bluetoothAddress);
 
         Task DisconnectAsync(string bluetoothAddress);
+
+        Task DisconnectRemovedDeviceAsync(string bluetoothAddress);
     }
 }

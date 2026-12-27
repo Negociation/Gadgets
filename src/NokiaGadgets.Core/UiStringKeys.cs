@@ -29,6 +29,8 @@ public static class UiStringKeys
     public const string ListingDisconnectFailed = "Listing_DisconnectFailed";
     public const string ListingRemoveTitle = "Listing_RemoveTitle";
     public const string ListingRemoveBody = "Listing_RemoveBody";
+    public const string ListingRemoveBluetoothBody = "Listing_RemoveBluetoothBody";
+    public const string ListingRemoveDisconnectFailed = "Listing_RemoveDisconnectFailed";
     public const string ListingRemove = "Listing_Remove";
     public const string ListingCancel = "Listing_Cancel";
     public const string ListingWizard = "Listing_Wizard";
@@ -405,7 +407,7 @@ public static class UiStringKeys
         ListingAddDevice, ListingMore, ListingConnectedOne, ListingConnectedMany, ListingBluetoothFailed,
         ListingPin, ListingUnpin, ListingRemoveDevice, ListingPinnedStatus, ListingUnpinnedStatus,
         ListingTileNotPinned, ListingTileFailed, ListingConnectFailed, ListingDisconnectFailed,
-        ListingRemoveTitle, ListingRemoveBody, ListingRemove, ListingCancel, ListingWizard, ListingDetails,
+        ListingRemoveTitle, ListingRemoveBody, ListingRemoveBluetoothBody, ListingRemoveDisconnectFailed, ListingRemove, ListingCancel, ListingWizard, ListingDetails,
         ListingDetailsClose, ListingDetailsHardwareName, ListingDetailsBattery, ListingLastLocation,
         DeviceLastLocationMap,
         StatusConnected, StatusDisconnected,

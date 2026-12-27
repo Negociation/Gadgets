@@ -9,6 +9,79 @@ internal static class ClassicBluetoothRadioController
     private const uint BluetoothServiceDisable = 0x00;
     private const uint BluetoothServiceEnable = 0x01;
     private const uint IoctlBthDisconnectDevice = 0x0041000C;
+    private const int ErrorDeviceNotConnected = 1167;
+
+    public static void DisconnectRemovedDevice(string bluetoothAddress)
+    {
+        // Keep audio services enabled so a removed device can reconnect later and start a new setup.
+        var result = DisconnectLink(ParseAddress(bluetoothAddress));
+        if (!result.Succeeded)
+        {
+            throw new System.ComponentModel.Win32Exception(
+                result.Error,
+                "Não foi possível desconectar o acessório Bluetooth: "
+                + new System.ComponentModel.Win32Exception(result.Error).Message);
+        }
+    }
+
+    public static void DisconnectLowEnergy(string bluetoothAddress)
+    {
+        var result = DisconnectLink(ParseAddress(bluetoothAddress));
+        if (!result.Succeeded)
+        {
+            // Releasing GATT sessions can still close the link; the app verifies the resulting state.
+            Program.WriteTrace(
+                "bluetooth-radio BLE disconnect " + bluetoothAddress + " error=" + result.Error);
+        }
+    }
+
+    private static DisconnectResult DisconnectLink(ulong address)
+    {
+        var radios = FindRadios();
+        var lastError = 0;
+        var succeeded = false;
+        try
+        {
+            foreach (var radio in radios)
+            {
+                var error = DisconnectAcl(radio, address);
+                if (error == 0 || error == ErrorDeviceNotConnected)
+                {
+                    succeeded = true;
+                }
+                else
+                {
+                    lastError = error;
+                }
+            }
+        }
+        finally
+        {
+            foreach (var radio in radios)
+            {
+                CloseHandle(radio);
+            }
+        }
+
+        if (radios.Count == 0)
+        {
+            throw new InvalidOperationException("Nenhum rádio Bluetooth encontrado neste computador.");
+        }
+
+        return new DisconnectResult(succeeded, lastError);
+    }
+
+    private readonly struct DisconnectResult
+    {
+        public DisconnectResult(bool succeeded, int error)
+        {
+            Succeeded = succeeded;
+            Error = error;
+        }
+
+        public bool Succeeded { get; }
+        public int Error { get; }
+    }
 
     public static void Apply(BluetoothRadioCommand command)
     {
@@ -36,7 +109,12 @@ internal static class ClassicBluetoothRadioController
                 else
                 {
                     SetAudioServices(radio, ref info, BluetoothServiceDisable);
-                    DisconnectAcl(radio, address);
+                    var error = DisconnectAcl(radio, address);
+                    if (error != 0 && error != ErrorDeviceNotConnected)
+                    {
+                        Program.WriteTrace(
+                            "bluetooth-radio disconnect " + command.BluetoothAddress + " error=" + error);
+                    }
                 }
             }
             finally
@@ -60,10 +138,10 @@ internal static class ClassicBluetoothRadioController
         }
     }
 
-    private static void DisconnectAcl(IntPtr radio, ulong address)
+    private static int DisconnectAcl(IntPtr radio, ulong address)
     {
         var buffer = BitConverter.GetBytes(address);
-        DeviceIoControl(
+        var succeeded = DeviceIoControl(
             radio,
             IoctlBthDisconnectDevice,
             buffer,
@@ -72,6 +150,7 @@ internal static class ClassicBluetoothRadioController
             0,
             out _,
             IntPtr.Zero);
+        return succeeded ? 0 : Marshal.GetLastWin32Error();
     }
 
     private static bool TryFindDevice(IntPtr radio, ulong address, out BluetoothDeviceInfo match)

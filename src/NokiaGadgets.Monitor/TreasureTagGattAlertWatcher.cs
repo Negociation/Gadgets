@@ -19,11 +19,26 @@ internal sealed class TreasureTagGattAlertWatcher
     private readonly Dictionary<string, Subscription> _subscriptions = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, GattSession> _sessions = new(StringComparer.OrdinalIgnoreCase);
     private DateTime _nextGattRefreshUtc = DateTime.MinValue;
+    private readonly object _gate = new();
+    private static TreasureTagGattAlertWatcher? _current;
 
     public TreasureTagGattAlertWatcher(AppServiceNoticeClient client)
     {
         _client = client;
         _store = MonitorDeviceStoreFactory.Create();
+        _current = this;
+    }
+
+    public static void ReleaseDevice(string bluetoothAddress)
+    {
+        var current = _current;
+        if (current == null)
+        {
+            return;
+        }
+
+        current.Detach(bluetoothAddress);
+        current.ReleaseSession(bluetoothAddress);
     }
 
     public async Task RunAsync()
@@ -76,7 +91,7 @@ internal sealed class TreasureTagGattAlertWatcher
             }
         }
 
-        foreach (var address in _subscriptions.Keys.ToList())
+        foreach (var address in SubscriptionAddresses())
         {
             if (!wanted.ContainsKey(address))
             {
@@ -84,7 +99,7 @@ internal sealed class TreasureTagGattAlertWatcher
             }
         }
 
-        foreach (var address in _sessions.Keys.ToList())
+        foreach (var address in SessionAddresses())
         {
             if (!wanted.ContainsKey(address))
             {
@@ -95,14 +110,17 @@ internal sealed class TreasureTagGattAlertWatcher
         foreach (var pair in wanted)
         {
             await MaintainAsync(pair.Key).ConfigureAwait(false);
-            if (_subscriptions.ContainsKey(pair.Key))
+            if (HasSubscription(pair.Key))
             {
                 continue;
             }
 
             if (BluetoothMockDeviceCatalog.Contains(mocks, pair.Key))
             {
-                _subscriptions[pair.Key] = Subscription.ForMock(pair.Key, pair.Value.Name);
+                lock (_gate)
+                {
+                    _subscriptions[pair.Key] = Subscription.ForMock(pair.Key, pair.Value.Name);
+                }
                 Program.WriteTrace(pair.Key + " treasure-alert mock subscribed");
                 continue;
             }
@@ -127,7 +145,13 @@ internal sealed class TreasureTagGattAlertWatcher
             return;
         }
 
-        if (!_subscriptions.TryGetValue(notice.BluetoothAddress, out var subscription) || !subscription.IsMock)
+        Subscription? subscription;
+        lock (_gate)
+        {
+            _subscriptions.TryGetValue(notice.BluetoothAddress, out subscription);
+        }
+
+        if (subscription == null || !subscription.IsMock)
         {
             return;
         }
@@ -170,9 +194,9 @@ internal sealed class TreasureTagGattAlertWatcher
             {
                 if (TreasureTagAlertPolicy.AppliesToFindPhone(profile.Kind))
                 {
-                    await WriteKeyPressModeAsync(device).ConfigureAwait(false);
+                    await WriteKeyPressModeAsync(subscription).ConfigureAwait(false);
                     subscription.KeyPress = await SubscribeAsync(
-                        device,
+                        subscription,
                         NokiaUuids.KeyPress,
                         buffer => OnAlert(subscription, TreasureTagAlertKind.KeyPress, buffer)).ConfigureAwait(false);
                 }
@@ -180,7 +204,7 @@ internal sealed class TreasureTagGattAlertWatcher
                 if (TreasureTagAlertPolicy.AppliesToMotion(profile.Kind))
                 {
                     subscription.Motion = await SubscribeAsync(
-                        device,
+                        subscription,
                         NokiaUuids.MotionSensorAlert,
                         buffer => OnAlert(subscription, TreasureTagAlertKind.Motion, buffer)).ConfigureAwait(false);
                 }
@@ -195,7 +219,19 @@ internal sealed class TreasureTagGattAlertWatcher
                     return;
                 }
 
-                _subscriptions[address] = subscription;
+                lock (_gate)
+                {
+                    var folder = ApplicationData.Current.LocalFolder.Path;
+                    if (BluetoothDisconnectHoldStore.Contains(folder, address)
+                        || BluetoothManualDisconnectStore.Contains(folder, address))
+                    {
+                        subscription.Dispose();
+                        return;
+                    }
+
+                    _subscriptions[address] = subscription;
+                }
+
                 Program.WriteTrace(address + " treasure-alert subscribed");
             }
             catch (Exception exception)
@@ -246,9 +282,9 @@ internal sealed class TreasureTagGattAlertWatcher
         }
     }
 
-    private static async Task WriteKeyPressModeAsync(BluetoothLEDevice device)
+    private static async Task WriteKeyPressModeAsync(Subscription subscription)
     {
-        var characteristic = await FindCharacteristicAsync(device, NokiaUuids.PreciousApplication).ConfigureAwait(false);
+        var characteristic = await FindCharacteristicAsync(subscription, NokiaUuids.PreciousApplication).ConfigureAwait(false);
         if (characteristic == null)
         {
             return;
@@ -260,11 +296,11 @@ internal sealed class TreasureTagGattAlertWatcher
     }
 
     private static async Task<GattCharacteristic?> SubscribeAsync(
-        BluetoothLEDevice device,
+        Subscription subscription,
         Guid characteristicUuid,
         Action<IBuffer> onValue)
     {
-        var characteristic = await FindCharacteristicAsync(device, characteristicUuid).ConfigureAwait(false);
+        var characteristic = await FindCharacteristicAsync(subscription, characteristicUuid).ConfigureAwait(false);
         if (characteristic == null)
         {
             return null;
@@ -288,10 +324,14 @@ internal sealed class TreasureTagGattAlertWatcher
     }
 
     private static async Task<GattCharacteristic?> FindCharacteristicAsync(
-        BluetoothLEDevice device,
+        Subscription subscription,
         Guid characteristicUuid)
     {
-        var services = await device.GetGattServicesForUuidAsync(NokiaUuids.NokiaConfig, BluetoothCacheMode.Uncached);
+        var services = await subscription.Device.GetGattServicesForUuidAsync(NokiaUuids.NokiaConfig, BluetoothCacheMode.Uncached);
+        foreach (var service in services.Services)
+        {
+            subscription.Services.Add(service);
+        }
         if (services.Status != GattCommunicationStatus.Success || services.Services.Count == 0)
         {
             return null;
@@ -320,7 +360,7 @@ internal sealed class TreasureTagGattAlertWatcher
     private void ReleaseHeldSubscriptions()
     {
         var folder = ApplicationData.Current.LocalFolder.Path;
-        foreach (var address in _subscriptions.Keys.ToList())
+        foreach (var address in SubscriptionAddresses())
         {
             if (BluetoothDisconnectHoldStore.Contains(folder, address)
                 || BluetoothManualDisconnectStore.Contains(folder, address))
@@ -334,10 +374,20 @@ internal sealed class TreasureTagGattAlertWatcher
 
     private async Task MaintainAsync(string address)
     {
-        if (_sessions.ContainsKey(address))
+        lock (_gate)
         {
-            _sessions[address].MaintainConnection = true;
-            return;
+            var folder = ApplicationData.Current.LocalFolder.Path;
+            if (BluetoothDisconnectHoldStore.Contains(folder, address)
+                || BluetoothManualDisconnectStore.Contains(folder, address))
+            {
+                return;
+            }
+
+            if (_sessions.TryGetValue(address, out var existing))
+            {
+                existing.MaintainConnection = true;
+                return;
+            }
         }
 
         var rawAddress = Convert.ToUInt64(address.Replace(":", string.Empty), 16);
@@ -355,8 +405,20 @@ internal sealed class TreasureTagGattAlertWatcher
                 return;
             }
 
-            session.MaintainConnection = true;
-            _sessions[address] = session;
+            lock (_gate)
+            {
+                var folder = ApplicationData.Current.LocalFolder.Path;
+                if (BluetoothDisconnectHoldStore.Contains(folder, address)
+                    || BluetoothManualDisconnectStore.Contains(folder, address))
+                {
+                    session.MaintainConnection = false;
+                    session.Dispose();
+                    return;
+                }
+
+                session.MaintainConnection = true;
+                _sessions[address] = session;
+            }
             Program.WriteTrace(address + " treasure-alert maintaining");
         }
         finally
@@ -365,27 +427,57 @@ internal sealed class TreasureTagGattAlertWatcher
         }
     }
 
+    private List<string> SubscriptionAddresses()
+    {
+        lock (_gate)
+        {
+            return _subscriptions.Keys.ToList();
+        }
+    }
+
+    private List<string> SessionAddresses()
+    {
+        lock (_gate)
+        {
+            return _sessions.Keys.ToList();
+        }
+    }
+
+    private bool HasSubscription(string address)
+    {
+        lock (_gate)
+        {
+            return _subscriptions.ContainsKey(address);
+        }
+    }
+
     private void ReleaseSession(string address)
     {
-        if (!_sessions.TryGetValue(address, out var session))
+        lock (_gate)
         {
-            return;
-        }
+            if (!_sessions.TryGetValue(address, out var session))
+            {
+                return;
+            }
 
-        session.MaintainConnection = false;
-        session.Dispose();
-        _sessions.Remove(address);
+            session.MaintainConnection = false;
+            session.Dispose();
+            _sessions.Remove(address);
+        }
     }
 
     private void Detach(string address)
     {
-        if (!_subscriptions.TryGetValue(address, out var subscription))
+        lock (_gate)
         {
-            return;
-        }
+            if (!_subscriptions.TryGetValue(address, out var subscription))
+            {
+                return;
+            }
 
-        subscription.Dispose();
-        _subscriptions.Remove(address);
+            subscription.Dispose();
+            _subscriptions.Remove(address);
+        }
     }
 
     private sealed class Subscription : IDisposable
@@ -420,8 +512,16 @@ internal sealed class TreasureTagGattAlertWatcher
 
         public GattCharacteristic? Motion { get; set; }
 
+        public List<GattDeviceService> Services { get; } = new();
+
         public void Dispose()
         {
+            foreach (var service in Services)
+            {
+                service.Dispose();
+            }
+
+            Services.Clear();
             Device?.Dispose();
         }
     }

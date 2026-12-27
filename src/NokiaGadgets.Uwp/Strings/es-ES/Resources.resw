@@ -757,6 +757,12 @@
   <data name="Listing_RemoveBody" xml:space="preserve">
     <value>¿Quitar {0} de esta lista? El emparejamiento de Windows se mantiene.</value>
   </data>
+  <data name="Listing_RemoveBluetoothBody" xml:space="preserve">
+    <value>¿Quitar {0} de esta lista? Se cerrará la conexión Bluetooth. El emparejamiento de Windows se mantiene.</value>
+  </data>
+  <data name="Listing_RemoveDisconnectFailed" xml:space="preserve">
+    <value>El dispositivo se quitó de la lista, pero no se pudo cerrar la conexión Bluetooth: {0}</value>
+  </data>
   <data name="Listing_RemoveDevice" xml:space="preserve">
     <value>Quitar dispositivo</value>
   </data>
